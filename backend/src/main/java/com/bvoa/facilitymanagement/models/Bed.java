@@ -15,6 +15,7 @@ public class Bed {
 
     private String guestTypeAllowed; // Emergency, CIP, Reserved
     private String reservedCutoffTime; // Reserved bed deadline (e.g., 19:45)
+    private Integer bedNumber;
 
     @ManyToOne
     private Room room; // Parent room
