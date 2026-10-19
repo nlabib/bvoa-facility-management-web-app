@@ -18,6 +18,7 @@ public class StorageBin {
     private LocalDate lastUsedDate; // When the bin was last assigned
     private LocalDate lastWashedDate; // When linens were last washed
     private Boolean linensFresh; // True if linens are clean and unused
+    private Integer binNumber;
 
     @ManyToOne
     private Facility facility; // Parent facility
