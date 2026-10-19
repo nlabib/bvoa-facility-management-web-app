@@ -10,12 +10,38 @@ Web application built to manage guests and facility resources, assign workers ro
 - Vite
 - Axios
 - ESLint
+- React Router
+- Material UI
+- React Hook Form
+- Zod
+- TanStack Query
 
 ### Backend
 - Java 21
 - Spring Boot
 - Spring Data JPA
+- Spring Security
+- Spring Boot Actuator
+- springdoc-openapi
 - Maven
+
+### Database
+- Supabase (PostgreSQL)
+- Flyway
+- Flyway PostgreSQL Module
+
+### Hosting & Deployment
+- Vercel (Frontend)
+- Render or Railway (Backend)
+- Docker Compose
+- GitHub Actions
+
+### Testing
+- JUnit
+- Mockito
+- Vitest
+- React Testing Library
+- Playwright
 
 ### Database
 - Supabase (PostgreSQL)
