@@ -17,7 +17,6 @@ import java.util.List;
     private String name; //Facility name
     private String address; //Physical address
     
-    private String dinnerCutoffTime; // Time before which guests get dinner
     private Boolean roomAssignmentEnabled; //For future development
     private Integer binCount; //Number of storage bins available
 
