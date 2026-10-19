@@ -1,22 +1,90 @@
-# React / TypeScript
-node_modules/
-dist/
+# =================(
+# Operating System & Editor Files
+# =================)
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+~
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.iml
+*.sublime-workspace
+*.sublime-project
+*.swp
+*.swo
+
+# =================(
+# Environment & Secrets
+# =================)
 .env
+.env.local
 .env.*
+.env.*.local
 !.env.example
+*.secret
+*.pem
+*.key
+
+# =================(
+# Logs & Databases
+# =================)
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.sqlite
+*.sqlite3
+
+# =================(
+# Dependencies & Build Outputs
+# =================)
+# Node.js
+node_modules/
+jspm_packages/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.manifest
+*.spec
+dist/
+build/
+*.egg-info/
+.venv/
+venv/
+ENV/
+
+# Compiled code / binaries
+*.com
+*.class
+*.dll
+*.exe
+*.o
+*.so
+*.dmg
+*.tar.gz
+*.zip
 
 # Spring Boot / Java
 target/
-*.class
 *.jar
-
-# IDE
-.idea/
-.vscode/
-*.iml
-
-# macOS
-.DS_Store
-
-# Logs
-*.log
