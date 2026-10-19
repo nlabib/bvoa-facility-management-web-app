@@ -1,0 +1,26 @@
+/**
+ * Sidebar component used for navigation to various pages
+ */
+
+import { Link } from "@tanstack/react-router";
+
+function Sidebar() {
+  return (
+    <aside className="w-64 shrink-0 bg-gray-800 p-4 text-white">
+      <h2 className="mb-4 text-lg font-bold">Sidebar</h2>
+
+      <ul>
+        <li className="mb-2">
+          <Link
+            to="/dashboard"
+            className="block w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+          >
+            Dashboard
+          </Link>
+        </li>
+      </ul>
+    </aside>
+  );
+}
+
+export { Sidebar };
