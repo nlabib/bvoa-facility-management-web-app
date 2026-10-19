@@ -36,6 +36,9 @@ export interface Bed {
   id: number;
   guestTypeAllowed: string;
   reservedCutoffTime: string;
+  bedNumber: number;
+  disabilityAccessible: boolean;
+  tags: Tag[];
 }
 
 /**
@@ -46,6 +49,9 @@ export interface StorageBin {
   lastUsedDate: string;
   lastWashedDate: string;
   linensFresh: boolean;
+  binNumber: number;
+  tags: Tag[];
+  assignedGuest?: Guest; // optional until check-in
 }
 
 /**
@@ -56,4 +62,21 @@ export interface FacilitySettings {
   dinnerCutoffTime: string;
   activityScheduleJson: any; // JSONB from backend
   noShowRulesJson: any; // JSONB from backend
+}
+
+/**
+ * Tag model
+ */
+export interface Tag {
+  id: number;
+  name: string;
+  description?: string;
+}
+
+/**
+ * Minimal guest profile used for a storage-bin assignment.
+ */
+export interface Guest {
+  id: number;
+  name: string;
 }

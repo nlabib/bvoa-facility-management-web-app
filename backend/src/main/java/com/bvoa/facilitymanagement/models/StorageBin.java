@@ -2,6 +2,7 @@ package com.bvoa.facilitymanagement.models;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Storage bins are the REAL assigned resource.
@@ -20,8 +21,20 @@ public class StorageBin {
     private Boolean linensFresh; // True if linens are clean and unused
     private Integer binNumber;
 
+    @OneToOne
+    @JoinColumn(name = "assigned_guest_id", unique = true)
+    private Guest assignedGuest;
+
     @ManyToOne
     private Facility facility; // Parent facility
+
+    @ManyToMany
+    @JoinTable(
+        name = "storage_bin_tags",
+        joinColumns = @JoinColumn(name = "storage_bin_id"),
+        inverseJoinColumns = @JoinColumn(name = "tag_id")
+    )
+    private List<Tag> tags;
 
     // getters and setters
 }
