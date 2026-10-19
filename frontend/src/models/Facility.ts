@@ -6,7 +6,6 @@ export interface Facility {
   id: number;
   name: string;
   address: string;
-  dinnerCutoffTime: string;
   roomAssignmentEnabled: boolean;
   binCount: number;
 
