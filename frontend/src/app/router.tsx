@@ -3,6 +3,7 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  redirect,
 } from "@tanstack/react-router";
 
 import { AuthLayout } from "../layouts/AuthLayout";
@@ -29,6 +30,15 @@ const mainLayoutRoute = createRoute({
   component: MainLayout,
 });
 
+// Index route
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  beforeLoad: () => {
+    throw redirect({ to: "/login" });
+  },
+});
+
 // Authentication routes
 const loginRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
@@ -45,6 +55,7 @@ const dashboardRoute = createRoute({
 
 // Combine routes
 const routeTree = rootRoute.addChildren([
+  indexRoute,
   authLayoutRoute.addChildren([
     loginRoute,
   ]),
