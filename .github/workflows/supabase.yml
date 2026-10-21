@@ -1,12 +1,10 @@
 name: Supabase migrations
 
 # PRs: apply every migration to a throwaway Postgres to catch SQL errors.
-# main: push migrations to staging (optional) then production.
+# Production migrations are applied through the Supabase connector or
+# Supabase's GitHub integration, so this workflow needs no secrets.
 on:
   pull_request:
-    paths: ["supabase/**", ".github/workflows/supabase.yml"]
-  push:
-    branches: [main]
     paths: ["supabase/**", ".github/workflows/supabase.yml"]
   workflow_dispatch:
 
@@ -33,35 +31,3 @@ jobs:
             psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f "$f"
           done
 
-  staging:
-    # Runs only when the repository variable SUPABASE_STAGING is "true"
-    if: github.event_name != 'pull_request' && vars.SUPABASE_STAGING == 'true'
-    needs: validate
-    runs-on: ubuntu-latest
-    environment: staging
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
-      - run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_ID }}
-      - run: supabase db push
-
-  production:
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.validate.result == 'success' && (needs.staging.result == 'success' || needs.staging.result == 'skipped') }}
-    needs: [validate, staging]
-    runs-on: ubuntu-latest
-    environment: production
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
-      - run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_ID }}
-      - run: supabase db push
