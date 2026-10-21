@@ -4,7 +4,7 @@
 |---|---|---|
 | React frontend (`frontend/`) | Vercel | Vercel's GitHub integration: preview per PR, production on `main` |
 | Postgres (schema in `supabase/migrations/`) | Supabase | `.github/workflows/supabase.yml` validates on PR; production is migrated through the Supabase connector or Supabase's GitHub integration |
-| Spring Boot API (`backend/`) | Container host (see below) | `docker-publish.yml` builds the image to GHCR; `ci.yml` tests it |
+| Spring Boot API (`backend/`) | Not hosted yet (see below) | `ci.yml` tests it |
 | Tests, lint, build | GitHub Actions | `.github/workflows/ci.yml` |
 
 No GitHub secrets are needed for Vercel or Supabase.
@@ -20,13 +20,11 @@ flowchart LR
     dev([Developer]) -->|push / PR| gh[(GitHub repo)]
 
     subgraph ci [GitHub Actions]
-        ciyml[ci.yml<br/>backend, frontend, docker-build]
+        ciyml[ci.yml<br/>backend, frontend]
         supa[supabase.yml<br/>validate migrations]
-        pub[docker-publish.yml]
     end
     gh -->|PR| ciyml
     gh -->|PR touching supabase/| supa
-    gh -->|main| pub --> ghcr[(GHCR images)]
 
     gh -->|Vercel GitHub app| vercel
     subgraph vercel [Vercel]
@@ -34,7 +32,7 @@ flowchart LR
         prod[Production on main]
     end
 
-    ghcr -.->|planned| host[Container host<br/>Render / Railway<br/>Spring Boot API]
+    gh -.->|planned| host[Backend host<br/>Render / Railway<br/>Spring Boot API]
 
     user([Browser]) --> prod
     prod -->|VITE_API_URL| host
@@ -44,7 +42,7 @@ flowchart LR
 
 Dashed lines are manual or not set up yet: the backend has no host, and production migrations are applied on demand.
 
-**The backend does not run on Vercel.** Vercel has no Java runtime, so the Spring Boot API needs a container host (Render, Railway, Fly.io, or a VM) running the image from GHCR, with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` pointing at Supabase and `CORS_ALLOWED_ORIGINS` including the Vercel URLs. Until that host exists, the Vercel site has no API to call.
+**The backend does not run on Vercel.** Vercel has no Java runtime, so the Spring Boot API needs its own host (Render, Railway, Fly.io, or a VM), with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` pointing at Supabase and `CORS_ALLOWED_ORIGINS` including the Vercel URLs. Until that host exists, the Vercel site has no API to call.
 
 ## One-time setup
 
@@ -59,14 +57,16 @@ Dashed lines are manual or not set up yet: the backend has no host, and producti
 
 On the Hobby plan, Vercel blocks deploys of commits whose author is not a member of the Vercel team. Move to Pro or add collaborators to the team if others push branches.
 
-Branch protection on `main`: require the `backend`, `frontend`, `docker-build` and `validate` checks.
+Branch protection on `main`: require the `backend`, `frontend` and `validate` checks.
 
 ## How it works
 - **Pull request:** CI runs, Vercel builds a preview and links it on the PR, and any change under `supabase/` is applied to a throwaway Postgres to catch SQL errors.
-- **Merge to main:** Vercel deploys production, and backend and frontend images are published to GHCR. Apply new migrations to production through the Supabase connector (or let Supabase's GitHub integration do it).
+- **Merge to main:** Vercel deploys production. Apply new migrations to production through the Supabase connector (or let Supabase's GitHub integration do it).
 
 ## Database changes
-Add a new file `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`; never edit one that has been applied. Spring Boot's `DDL_AUTO` defaults to `update` for local Docker; set `DDL_AUTO=none` against Supabase so migrations are the only thing changing the schema. The legacy `backend/src/main/resources/db/migration/V1__create_facility_tables.sql` is unused (Flyway is not wired); the same SQL is the first Supabase migration.
+Add a new file `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`; never edit one that has been applied. Spring Boot's `DDL_AUTO` defaults to `update` for local development; set `DDL_AUTO=none` against Supabase so migrations are the only thing changing the schema. The legacy `backend/src/main/resources/db/migration/V1__create_facility_tables.sql` is unused (Flyway is not wired); the same SQL is the first Supabase migration.
 
 ## Local development
-`cp .env.example .env && docker compose up --build` runs Postgres, the API (8080) and the frontend (3000) without any cloud account.
+1. Run Postgres locally (database `bvoa`, user `bvoa`), or point `DB_URL` at the Supabase session pooler. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` in your shell; see `.env.example`.
+2. Backend: `cd backend && ./mvnw spring-boot:run` (API on 8080).
+3. Frontend: `cd frontend && npm ci && npm run dev` (Vite on 5173).
