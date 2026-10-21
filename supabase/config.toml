@@ -1,0 +1,13 @@
+# Supabase CLI project config. Migrations in supabase/migrations are the source of truth
+# for the hosted database (applied by .github/workflows/supabase.yml).
+project_id = "bvoa-facility-management"
+
+[api]
+enabled = true
+
+[db]
+port = 54322
+major_version = 17
+
+[db.migrations]
+enabled = true
