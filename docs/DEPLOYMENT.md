@@ -9,6 +9,37 @@
 
 No GitHub secrets are needed for Vercel or Supabase.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    dev([Developer]) -->|push / PR| gh[(GitHub repo)]
+
+    subgraph ci [GitHub Actions]
+        ciyml[ci.yml<br/>backend, frontend, docker-build]
+        supa[supabase.yml<br/>validate migrations]
+        pub[docker-publish.yml]
+    end
+    gh -->|PR| ciyml
+    gh -->|PR touching supabase/| supa
+    gh -->|main| pub --> ghcr[(GHCR images)]
+
+    gh -->|Vercel GitHub app| vercel
+    subgraph vercel [Vercel]
+        preview[Preview per PR]
+        prod[Production on main]
+    end
+
+    ghcr -.->|planned| host[Container host<br/>Render / Railway<br/>Spring Boot API]
+
+    user([Browser]) --> prod
+    prod -->|VITE_API_URL| host
+    host -->|JDBC, session pooler| db[(Supabase Postgres)]
+    gh -.->|migrations via Supabase connector<br/>or Supabase GitHub integration| db
+```
+
+Dashed lines are manual or not set up yet: the backend has no host, and production migrations are applied on demand.
+
 **The backend does not run on Vercel.** Vercel has no Java runtime, so the Spring Boot API needs a container host (Render, Railway, Fly.io, or a VM) running the image from GHCR, with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` pointing at Supabase and `CORS_ALLOWED_ORIGINS` including the Vercel URLs. Until that host exists, the Vercel site has no API to call.
 
 ## One-time setup

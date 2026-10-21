@@ -154,7 +154,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Frontend: http://localhost:3000, API: http://localhost:8080. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the Vercel + Supabase pipeline and the secrets it needs.
+Frontend: http://localhost:3000, API: http://localhost:8080. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the architecture diagram and the Vercel + Supabase pipeline.
 
 ## Development Commands
 
