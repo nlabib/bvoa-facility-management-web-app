@@ -147,6 +147,15 @@ The frontend typically runs at:
 
 `http://localhost:5173`
 
+### Run with Docker (no local Java/Node needed)
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Frontend: http://localhost:3000, API: http://localhost:8080. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for CI/CD, GitHub Pages and one-time GitHub settings.
+
 ## Development Commands
 
 ### Frontend

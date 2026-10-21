@@ -56,6 +56,7 @@ const routeTree = rootRoute.addChildren([
 // Create router
 export const router = createRouter({
   routeTree,
+  basepath: import.meta.env.BASE_URL,
   defaultPreload: "intent",
 });
 

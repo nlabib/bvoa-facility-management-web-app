@@ -60,8 +60,8 @@ export interface StorageBin {
 export interface FacilitySettings {
   id: number;
   dinnerCutoffTime: string;
-  activityScheduleJson: any; // JSONB from backend
-  noShowRulesJson: any; // JSONB from backend
+  activityScheduleJson: unknown; // JSONB from backend
+  noShowRulesJson: unknown; // JSONB from backend
 }
 
 /**
