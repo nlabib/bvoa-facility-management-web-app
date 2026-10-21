@@ -33,7 +33,6 @@ Web application built to manage guests and facility resources, assign workers ro
 ### Hosting & Deployment
 - Vercel (Frontend)
 - Render or Railway (Backend)
-- Docker Compose
 - GitHub Actions
 
 ### Testing
@@ -147,14 +146,7 @@ The frontend typically runs at:
 
 `http://localhost:5173`
 
-### Run with Docker (no local Java/Node needed)
-
-```bash
-cp .env.example .env
-docker compose up --build
-```
-
-Frontend: http://localhost:3000, API: http://localhost:8080. See the [architecture diagram](docs/architecture/bvoa-architecture.png) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the Vercel + Supabase pipeline.
+See the [architecture diagram](docs/architecture/bvoa-architecture.png) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the Vercel + Supabase pipeline.
 
 ## Development Commands
 
