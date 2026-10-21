@@ -11,6 +11,10 @@ No GitHub secrets are needed for Vercel or Supabase.
 
 ## Architecture
 
+![BVoA architecture](architecture/bvoa-architecture.png)
+
+The editable source is [architecture/bvoa-architecture.drawio](architecture/bvoa-architecture.drawio); open it with [diagrams.net](https://app.diagrams.net). The Mermaid version below shows the deployment pipeline.
+
 ```mermaid
 flowchart LR
     dev([Developer]) -->|push / PR| gh[(GitHub repo)]
