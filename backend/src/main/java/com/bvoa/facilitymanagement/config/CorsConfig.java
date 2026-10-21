@@ -6,7 +6,7 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Lets the separately hosted frontend (Docker, GitHub Pages, Vite dev server) call the API.
+ * Lets the separately hosted frontend (Docker, Vercel, Vite dev server) call the API.
  * Origins come from CORS_ALLOWED_ORIGINS as a comma-separated list.
  */
 @Configuration
