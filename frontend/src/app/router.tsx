@@ -10,6 +10,7 @@ import { MainLayout } from "../layouts/MainLayout";
 
 import LoginPage from "../pages/LoginPage";
 import DashboardPage from "../pages/DashboardPage";
+import ActivityLogPage from "../pages/ActivityLogPage";
 
 // Root route
 const rootRoute = createRootRoute({
@@ -43,13 +44,20 @@ const dashboardRoute = createRoute({
   component: DashboardPage,
 });
 
+const activityRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/activities",
+  component: ActivityLogPage,
+});
+
 // Combine routes
 const routeTree = rootRoute.addChildren([
   authLayoutRoute.addChildren([
     loginRoute,
   ]),
   mainLayoutRoute.addChildren([
-    dashboardRoute,
+  dashboardRoute,
+  activityRoute,
   ]),
 ]);
 
