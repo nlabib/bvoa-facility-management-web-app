@@ -1,9 +1,6 @@
 package com.bvoa.facilitymanagement.models;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -23,7 +20,7 @@ import jakarta.persistence.UniqueConstraint;
     name = "facility_staff_roles",
     uniqueConstraints = @UniqueConstraint(
         name = "uq_facility_staff_role",
-        columnNames = {"staff_user_id", "facility_id", "role"}
+        columnNames = {"staff_user_id", "facility_id", "role_id"}
     )
 )
 public class FacilityStaffRole {
@@ -40,9 +37,9 @@ public class FacilityStaffRole {
     @JoinColumn(name = "facility_id", nullable = false)
     private Facility facility;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 50)
-    private FacilityRole role;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "role_id", nullable = false)
+    private ApplicationRole role;
 
     public Long getId() {
         return id;
@@ -64,11 +61,11 @@ public class FacilityStaffRole {
         this.facility = facility;
     }
 
-    public FacilityRole getRole() {
+    public ApplicationRole getRole() {
         return role;
     }
 
-    public void setRole(FacilityRole role) {
+    public void setRole(ApplicationRole role) {
         this.role = role;
     }
 }

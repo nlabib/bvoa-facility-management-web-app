@@ -44,6 +44,18 @@ Dashed lines are manual or not set up yet: the backend has no host, and producti
 
 **The backend does not run on Vercel.** Vercel has no Java runtime, so the Spring Boot API needs its own host (Render, Railway, Fly.io, or a VM), with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` pointing at Supabase and `CORS_ALLOWED_ORIGINS` including the Vercel URLs. Until that host exists, the Vercel site has no API to call.
 
+## Browser-session security deployment
+
+The frontend and backend use browser session cookies and CSRF protection. Configure the deployment as follows:
+
+1. Set `VITE_API_URL` to the public API origin, without `/api`.
+2. Set `CORS_ALLOWED_ORIGINS` to exact frontend origins. Do not use `*`; credentialed requests require explicit origins.
+3. Prefer a shared parent domain for frontend/API subdomains. If the services are cross-site, use HTTPS and set `SESSION_COOKIE_SAME_SITE=None` and `SESSION_COOKIE_SECURE=true`.
+4. Apply `20261023210000_add_staff_accounts_and_facility_roles.sql` before deploying the sign-in feature, then provision an enabled staff account with a BCrypt password hash.
+5. Set `DDL_AUTO=none` in Supabase/production so only migrations alter the schema.
+
+The browser obtains `/api/auth/csrf`, then posts credentials to `/api/auth/login`. Every other protected API call needs the resulting session cookie; state-changing calls also send `X-XSRF-TOKEN`. See [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md) for the full contract.
+
 ## One-time setup
 
 ### 1. Supabase
