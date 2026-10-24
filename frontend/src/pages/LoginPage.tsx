@@ -1,23 +1,50 @@
 
 import { useNavigate } from "@tanstack/react-router";
+import axios from "axios";
+import { useState, type FormEvent } from "react";
+import { signIn } from "../services/auth";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
 
-    // TODO: Authenticate with Spring Boot backend
+    const form = new FormData(e.currentTarget);
+    const email = String(form.get("email") ?? "");
+    const password = String(form.get("password") ?? "");
 
-    navigate({ to: "/dashboard" });
+    try {
+      await signIn(email, password);
+      await navigate({ to: "/dashboard" });
+    } catch (loginError) {
+      setError(
+        axios.isAxiosError(loginError) && loginError.response?.status === 401
+          ? "Email or password is incorrect."
+          : "Unable to sign in. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <form onSubmit={handleLogin} className="space-y-4">
       <h1 className="text-2xl font-bold">Login</h1>
 
+      {error && (
+        <p className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700" role="alert">
+          {error}
+        </p>
+      )}
+
       <input
         type="email"
+        name="email"
         placeholder="Email"
         required
         className="w-full rounded border p-2"
@@ -25,6 +52,7 @@ export default function LoginPage() {
 
       <input
         type="password"
+        name="password"
         placeholder="Password"
         required
         className="w-full rounded border p-2"
@@ -32,9 +60,10 @@ export default function LoginPage() {
 
       <button
         type="submit"
+        disabled={isSubmitting}
         className="w-full cursor-pointer rounded bg-blue-600 p-2 text-white hover:bg-blue-700"
       >
-        Login
+        {isSubmitting ? "Signing in…" : "Login"}
       </button>
     </form>
   );

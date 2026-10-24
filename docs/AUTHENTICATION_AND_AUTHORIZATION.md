@@ -1,0 +1,97 @@
+# Authentication, Sessions, and Facility Permissions
+
+**Status:** Implemented in the application; production activation still requires the Supabase migration and at least one provisioned staff account.
+
+## What is protected
+
+The backend uses Spring Security and server-side HTTP sessions. All `/api/**` routes require an authenticated session except:
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/auth/csrf` | Creates/exposes the browser CSRF token. |
+| `POST /api/auth/login` | Processes form-encoded credentials. |
+| `GET /actuator/health` | Health probe. |
+
+An unauthenticated request to any other API route receives `401 Unauthorized`. The security configuration is in `backend/src/main/java/com/bvoa/facilitymanagement/config/SecurityConfig.java`.
+
+## Browser sign-in flow
+
+1. The frontend calls `GET /api/auth/csrf`.
+2. The backend supplies an `XSRF-TOKEN` cookie.
+3. The frontend sends form-encoded `username` and `password` to `POST /api/auth/login`, including the cookie value in the `X-XSRF-TOKEN` header.
+4. On success, Spring Security creates an HTTP session and returns `204 No Content`.
+5. Protected routes use `GET /api/auth/me` to confirm the session. Logout posts to `/api/auth/logout`, which invalidates the server session and clears `JSESSIONID`.
+
+The Axios configuration (`frontend/src/services/api.ts`) uses `withCredentials` and never stores an authentication token in local or session storage. `frontend/src/app/router.tsx` protects the application layout by calling `/api/auth/me`; client-side route hiding is therefore not the access-control boundary—the API is.
+
+## CSRF protection
+
+CSRF protection is enabled for all state-changing requests, including login and logout. The SPA CSRF handler accepts the raw cookie value sent by Axios in `X-XSRF-TOKEN`; this is necessary because Spring Security's default masked-token handler is intended for server-rendered forms.
+
+Do not disable CSRF to resolve a `403`. First obtain a token from `/api/auth/csrf`, retain the `XSRF-TOKEN` cookie, and send its value in the configured header.
+
+## Staff accounts and password handling
+
+`staff_users` holds global sign-in identities:
+
+- `email` is unique and normalized to lowercase by the entity.
+- `password_hash` must contain a BCrypt hash; never store or commit plaintext passwords.
+- `enabled=false` prevents sign-in.
+
+`StaffUserDetailsService` loads this record for Spring Security. A staff account alone does not grant access to a facility.
+
+## Configurable facility-scoped authorization
+
+The migration `supabase/migrations/20261023210000_add_staff_accounts_and_facility_roles.sql` defines a data-driven model rather than a fixed Java role enum:
+
+```text
+staff_users
+  └─ facility_staff_roles ──> roles ──> role_permissions ──> permissions
+
+staff_users + facility + permission
+  └─ facility_staff_permission_overrides
+```
+
+- A staff member may have multiple roles at one facility and different roles at another.
+- Roles and permissions can be created later through administrative UI/API work without a schema or source-code change.
+- A role's permissions apply at every facility where that role is assigned.
+- A direct facility/user override takes precedence over role-derived permission: `granted=true` adds a permission and `granted=false` removes it.
+
+`FacilityPermissionService` resolves this effective permission. Future facility-scoped controller methods should use it with method security, for example:
+
+```java
+@PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'RESERVATION_CREATE')")
+```
+
+Do not use global role checks for facility resources. The route or loaded resource must supply the authoritative facility ID. Current guest routes are authenticated but do not yet carry facility context, so facility-permission checks have not been attached to them.
+
+## Configuration and deployment
+
+| Variable | Local default | Production guidance |
+| --- | --- | --- |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Exact frontend origins, comma-separated; never `*` with sessions. |
+| `VITE_API_URL` | `http://localhost:8080` | Public API origin, without `/api`. |
+| `SESSION_COOKIE_SAME_SITE` | `Lax` | Use `None` only for a cross-site HTTPS deployment. |
+| `SESSION_COOKIE_SECURE` | `false` | Set `true` in HTTPS production, especially with `SameSite=None`. |
+
+Prefer frontend and API subdomains under one parent site (for example, `app.example.org` and `api.example.org`). If they are on unrelated sites, modern browsers can restrict session cookies even when CORS is correct.
+
+Before production activation:
+
+1. Apply the Supabase migration. Never edit it after it has been applied; create a new migration for later changes.
+2. Create an enabled staff account with a BCrypt password hash through a controlled administrative procedure.
+3. Set the exact production frontend origin(s) in `CORS_ALLOWED_ORIGINS`.
+4. Set cookie security variables appropriate to the deployment topology.
+5. Set `DDL_AUTO=none` against Supabase so schema changes are migration-controlled.
+
+## Security-test coverage
+
+`backend/src/test/java/com/bvoa/management_api/GuestSecurityTests.java` verifies:
+
+- anonymous protected reads return `401`;
+- an authenticated staff identity can read protected data;
+- a state-changing request without CSRF receives `403`;
+- a matching CSRF cookie/header permits a protected mutation;
+- a successful password login creates a session that can access a protected endpoint.
+
+The tests use the in-memory H2 configuration in `backend/src/test/resources/application.properties`. They validate application security behavior but do not prove that Supabase migrations or PostgreSQL-specific behavior work; use PostgreSQL-backed integration testing for that deployment-level confidence.
