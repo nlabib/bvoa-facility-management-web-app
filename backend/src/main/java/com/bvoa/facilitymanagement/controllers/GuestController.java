@@ -3,8 +3,9 @@ package com.bvoa.facilitymanagement.controllers;
 import com.bvoa.facilitymanagement.models.Guest;
 import com.bvoa.facilitymanagement.services.GuestService;
 import jakarta.validation.Valid;
-import java.util.List;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,8 +33,11 @@ public class GuestController {
     }
 
     @GetMapping
-    public List<Guest> getGuests() {
-        return guestService.getGuests();
+    public Page<Guest> getGuests(
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size
+    ) {
+        return guestService.getGuests(page, size);
     }
 
     @GetMapping("/{id}")
@@ -46,8 +50,18 @@ public class GuestController {
         return guestService.updateGuest(id, guest);
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteGuest(@PathVariable Long id) {
+        guestService.deleteGuest(id);
+    }
+
     @GetMapping("/search")
-    public List<Guest> searchGuests(@RequestParam String name) {
-        return guestService.searchGuests(name);
+    public Page<Guest> searchGuests(
+        @RequestParam String name,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size
+    ) {
+        return guestService.searchGuests(name, page, size);
     }
 }
