@@ -15,7 +15,7 @@ The intended core deliverable is the daily shelter workflow: guest management an
 
 | Source ID | Source | How it is used |
 | --- | --- | --- |
-| SRC-01 | User-supplied *Guest Profile Management* requirements | Authoritative FR, NFR, and nice-to-have identifiers and statements. |
+| SRC-01 | Drafted Software Requirements | Authoritative FR, NFR, and nice-to-have identifiers and statements. |
 | SRC-02 | [Milestone-1_Feedback.md](Milestone-1_Feedback.md) | Operational rules, workflow details, exceptions, and reporting measures. |
 | SRC-03 | [README.md](../README.md) | Product purpose and planned technology architecture. |
 | SRC-04 | [TESTING.md](TESTING.md) | Acceptance-test process, privacy constraints, and evidence expectations. |
