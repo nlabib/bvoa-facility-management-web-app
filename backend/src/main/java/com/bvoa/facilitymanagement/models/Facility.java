@@ -9,6 +9,13 @@ import java.util.List;
  */
 @Entity
   public class Facility{
+
+    public Facility() {
+    }
+
+    public Facility(String name) {
+        this.name = name;
+    }
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -49,6 +56,14 @@ import java.util.List;
     private FacilitySettings settings;
 
     // getters and setters
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
     
   }
 

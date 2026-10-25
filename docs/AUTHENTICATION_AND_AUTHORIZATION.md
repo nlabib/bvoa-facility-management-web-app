@@ -40,6 +40,14 @@ Do not disable CSRF to resolve a `403`. First obtain a token from `/api/auth/csr
 
 `StaffUserDetailsService` loads this record for Spring Security. A staff account alone does not grant access to a facility.
 
+For local development, run `docker compose up -d` from the repository root and
+start the backend with the `local` Spring profile. The local-only initializer
+creates `admin@localhost` with the default password `local-admin`, creates a
+local facility if needed, and assigns the `ADMIN` role to the account at every
+facility. The `ADMIN` role grants all facility permission codes. Set
+`LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD` to override the default login.
+Do not activate this profile or use these credentials in production.
+
 ## Configurable facility-scoped authorization
 
 The migration `supabase/migrations/20261023210000_add_staff_accounts_and_facility_roles.sql` defines a data-driven model rather than a fixed Java role enum:
