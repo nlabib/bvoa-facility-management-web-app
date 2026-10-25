@@ -13,6 +13,7 @@ import LoginPage from "../pages/LoginPage";
 import DashboardPage from "../pages/DashboardPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
 import GuestProfilePage from "../pages/guest/GuestProfilePage";
+import { getCurrentStaffMember } from "../services/auth";
 
 // Root route
 const rootRoute = createRootRoute({
@@ -30,6 +31,13 @@ const mainLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "main",
   component: MainLayout,
+  beforeLoad: async () => {
+    try {
+      await getCurrentStaffMember();
+    } catch {
+      throw redirect({ to: "/login" });
+    }
+  },
 });
 
 // Index route
@@ -37,7 +45,7 @@ const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/login" });
+    throw redirect({ to: "/dashboard" });
   },
 });
 
