@@ -1,7 +1,7 @@
 /**
  * Navbar component that renders the navigation bar for the application.
  */
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { signOut } from "../../services/auth";
 
@@ -18,11 +18,17 @@ function Navbar() {
       setIsSigningOut(false);
     }
   };
+
   return (
     <nav className="bg-gray-800 text-white p-4">
       <div className="container mx-auto flex justify-between items-center">
         <div className="text-lg font-bold">BVOA Facility Management</div>
         <ul className="flex space-x-4">
+          <li className="cursor-pointer">
+            <Link to="/dashboard" className="hover:text-gray-400">
+              Home
+            </Link>
+          </li>
           <li>
             <button
               type="button"
