@@ -1,9 +1,9 @@
 # Requirements Traceability Matrix (RTM)
 
 **Project:** BVoA Facility Management Web App  
-**Version:** 0.1  
-**Prepared:** October 23, 2026  
-**Status convention:** `Planned — not verified` means the requirement is in the approved working baseline but has not yet been verified as delivered. This matrix must be updated as work is designed, implemented, and accepted.
+**Version:** 0.2
+**Updated:** October 25, 2026
+**Status convention:** `Planned — not verified` means the requirement is in the approved working baseline but has not yet been verified as delivered. `Implemented — pending acceptance` means code and targeted automated evidence exist, but release/feature acceptance remains outstanding.
 
 ## Purpose and scope
 
@@ -20,6 +20,13 @@ The intended core deliverable is the daily shelter workflow: guest management an
 | SRC-03 | [README.md](../README.md) | Product purpose and planned technology architecture. |
 | SRC-04 | [TESTING.md](TESTING.md) | Acceptance-test process, privacy constraints, and evidence expectations. |
 | SRC-05 | [DEPLOYMENT.md](DEPLOYMENT.md) | Deployment architecture and configuration constraints. |
+| SRC-06 | [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md) | Implemented browser-session, CSRF, and configurable facility-authorization design. |
+
+## Implementation update — October 25, 2026
+
+The project now has protected API routes, staff password sign-in, server-side sessions, CSRF protection, credentialed browser requests, and session-aware guest API calls. `GuestSecurityTests` provides passing automated evidence for unauthenticated rejection, CSRF enforcement, authenticated reads/mutations, and password-login session access; see [TESTING.md](TESTING.md).
+
+The configurable authorization database model (roles, permissions, role permissions, facility assignments, and individual facility overrides) is present. Administrative role-management screens/endpoints and resource-level facility-permission checks remain future work, so related requirements are correctly retained as `In progress`.
 
 ## Status values
 
@@ -35,8 +42,8 @@ The intended core deliverable is the daily shelter workflow: guest management an
 
 | ID | Requirement / concise acceptance outcome | Delivery scope | Business-rule trace | Planned verification | Status |
 | --- | --- | --- | --- | --- | --- |
-| FR-01 | Authorized users can create, view, and edit guest profiles. | Core | SRC-01; SRC-02 Guest Profile and Intake | AT-FR-01 profile CRUD and denied-access test | Planned — not verified |
-| FR-02 | Staff can search existing guests and create a name-only profile to complete later. | Core | SRC-02 Call-In workflow; Guest Profile and Intake | AT-FR-02 matching search, rapid name-only creation, later completion | Planned — not verified |
+| FR-01 | Authorized users can create, view, and edit guest profiles. | Core | SRC-01; SRC-02 Guest Profile and Intake; SRC-06 | AT-FR-01 profile CRUD and denied-access test | Implemented — pending acceptance |
+| FR-02 | Staff can search existing guests and create a name-only profile to complete later. | Core | SRC-02 Call-In workflow; Guest Profile and Intake | AT-FR-02 matching search, rapid name-only creation, later completion | Implemented — pending acceptance |
 | FR-03 | Staff can attach signed documents and see whether required forms are signed. | Core | SRC-02 Call-In workflow | AT-FR-03 attach, retrieve, and signed-indicator test | Planned — not verified |
 | FR-04 | Staff can record shelter call-ins and maintain a daily request list. | Core | SRC-02 Call-In workflow | AT-FR-04 call-in creation and daily-list test | Planned — not verified |
 | FR-05 | Staff can add searched guests to the nightly list, creating a profile in the same workflow when needed. | Core | SRC-02 Call-In workflow | AT-FR-05 existing/new guest nightly-list workflow | Planned — not verified |
@@ -70,9 +77,9 @@ The intended core deliverable is the daily shelter workflow: guest management an
 | FR-33 | Users can report reservation outcomes, call-ins, and actual stays. | Conditional | SRC-02 Reporting | AT-FR-33 report reconciliation test | Planned — not verified |
 | FR-34 | Users can report service and activity participation. | Conditional | SRC-02 Reporting | AT-FR-34 activity-report accuracy test | Planned — not verified |
 | FR-35 | Users can report selected date ranges. | Conditional | SRC-02 Reporting | AT-FR-35 date-boundary/range test | Planned — not verified |
-| FR-36 | Administrators can assign roles to user accounts. | Conditional | SRC-01 | AT-FR-36 role assignment and effect test | Planned — not verified |
-| FR-37 | Features and guest information are restricted by assigned roles/permissions. | Core | SRC-01; SRC-02 baseline employee visibility | AT-FR-37 feature/data authorization matrix test | Planned — not verified |
-| FR-38 | The system supports administrator, staff, and program-manager access levels. | Core | SRC-01 | AT-FR-38 representative-role access test | Planned — not verified |
+| FR-36 | Administrators can assign roles to user accounts. | Conditional | SRC-01; SRC-06 | AT-FR-36 role-assignment UI/API and effect test | In progress |
+| FR-37 | Features and guest information are restricted by assigned roles/permissions. | Core | SRC-01; SRC-02 baseline employee visibility; SRC-06 | AT-FR-37 facility-permission authorization matrix test | In progress |
+| FR-38 | The system supports administrator, staff, and program-manager access levels. | Core | SRC-01; SRC-06 | AT-FR-38 configured representative-role access test | In progress |
 
 ## Non-functional requirements
 
@@ -81,7 +88,7 @@ The intended core deliverable is the daily shelter workflow: guest management an
 | NFR-01 | Interface is clear and intuitive for routine staff/volunteer work with minimal training. | Core | SRC-01; SRC-02 prototype too click-heavy feedback | AT-NFR-01 task-based usability review | Planned — not verified |
 | NFR-02 | Call-in, intake, and check-in workflows minimize processing time, especially for returning guests. | Core | SRC-02 rapid call-in workflow | AT-NFR-02 timed returning-guest workflow | Planned — not verified |
 | NFR-03 | Avoid unnecessary entry/navigation; retrieve and reuse existing information. | Core | SRC-01; SRC-02 one-click add/search | AT-NFR-03 workflow-step review | Planned — not verified |
-| NFR-04 | Administrators can configure operations without source changes. | Core | SRC-01 | AT-NFR-04 configuration-change test | Planned — not verified |
+| NFR-04 | Administrators can configure operations without source changes. | Core | SRC-01; SRC-06 | AT-NFR-04 configuration-change test | In progress |
 | NFR-05 | Location-specific capacities, eligibility, schedules, and policies are supported. | Core | SRC-01; SRC-02 program rules | AT-NFR-05 two-location configuration test | Planned — not verified |
 | NFR-06 | Supports future facilities with differing capacities, populations, services, and policies. | Core | SRC-01 | AT-NFR-06 architecture/configuration review | Planned — not verified |
 | NFR-07 | Remains reliable and continuously available during operating hours. | Core | SRC-01 | AT-NFR-07 availability/operational smoke-test evidence | Planned — not verified |
@@ -90,17 +97,17 @@ The intended core deliverable is the daily shelter workflow: guest management an
 | NFR-10 | Common real-time operations respond quickly enough for staff interaction. | Core | SRC-01 | AT-NFR-10 response-time test with agreed thresholds | Planned — not verified |
 | NFR-11 | Multiple peak-period check-ins do not significantly degrade service. | Core | SRC-01 | AT-NFR-11 concurrent/volume check-in test | Planned — not verified |
 | NFR-12 | Grows in operational data and users without major architectural redesign. | Core | SRC-01; SRC-03 | AT-NFR-12 scalability architecture review | Planned — not verified |
-| NFR-13 | Sensitive guest information is protected from unauthorized disclosure. | Core | SRC-01 | AT-NFR-13 data-access/security test | Planned — not verified |
-| NFR-14 | Administrative/configuration functions use role-based access control. | Core | SRC-01 | AT-NFR-14 denied non-admin access test | Planned — not verified |
-| NFR-15 | Users receive only functions/data appropriate to their responsibilities. | Core | SRC-01 | AT-NFR-15 least-privilege role test | Planned — not verified |
-| NFR-16 | Sensitive surveys, suspensions, and reports obey assigned permissions. | Core | SRC-01 | AT-NFR-16 sensitive-resource authorization test | Planned — not verified |
-| NFR-17 | Authenticated sessions and protected resources resist unauthorized access. | Core | SRC-01; SRC-03 | AT-NFR-17 session/protected-route security test | Planned — not verified |
+| NFR-13 | Sensitive guest information is protected from unauthorized disclosure. | Core | SRC-01; SRC-06 | AT-NFR-13 data-access/security test | In progress |
+| NFR-14 | Administrative/configuration functions use role-based access control. | Core | SRC-01; SRC-06 | AT-NFR-14 denied non-admin access test | In progress |
+| NFR-15 | Users receive only functions/data appropriate to their responsibilities. | Core | SRC-01; SRC-06 | AT-NFR-15 least-privilege role test | In progress |
+| NFR-16 | Sensitive surveys, suspensions, and reports obey assigned permissions. | Core | SRC-01; SRC-06 | AT-NFR-16 sensitive-resource authorization test | In progress |
+| NFR-17 | Authenticated sessions and protected resources resist unauthorized access. | Core | SRC-01; SRC-03; SRC-06 | AT-NFR-17 session/protected-route security test; `GuestSecurityTests` pass | Implemented — pending acceptance |
 | NFR-18 | Architecture is modular and maintainable. | Core | SRC-01; SRC-03 | AT-NFR-18 code/architecture review | Planned — not verified |
-| NFR-19 | Technical documentation supports maintenance and troubleshooting. | Core | SRC-01; SRC-03–05 | AT-NFR-19 documentation completeness review | Planned — not verified |
+| NFR-19 | Technical documentation supports maintenance and troubleshooting. | Core | SRC-01; SRC-03–06 | AT-NFR-19 documentation completeness review | Implemented — pending acceptance |
 | NFR-20 | Staff/volunteers with varied technical experience can use the system. | Core | SRC-01 | AT-NFR-20 assisted usability review | Planned — not verified |
 | NFR-21 | Workflows are staff-assisted; guests need no personal technology. | Core | SRC-01 | AT-NFR-21 no-guest-device workflow test | Planned — not verified |
 | NFR-22 | Rule acknowledgements do not require electronic/online guest signing. | Core | SRC-01; SRC-02 signed-forms indicator | AT-NFR-22 paper/offline acknowledgement test | Planned — not verified |
-| NFR-23 | New services, fields, facility types, programs, and rules can be introduced without major redevelopment. | Core | SRC-01 | AT-NFR-23 extensibility design review | Planned — not verified |
+| NFR-23 | New services, fields, facility types, programs, and rules can be introduced without major redevelopment. | Core | SRC-01; SRC-06 | AT-NFR-23 extensibility design review | In progress |
 
 ## Nice-to-have requirements
 
@@ -117,7 +124,7 @@ These items are explicitly optional. Promote an item to a committed release scop
 | FR-NTH-07 | Administrators can modify guest intake surveys. | Nice-to-have | SRC-01; SRC-02 intake-survey note | AT-NTH-07 survey-version/configuration test | Planned — not verified |
 | FR-NTH-08 | Users can create advanced statistical, demographic, historical, and comparative reports. | Nice-to-have | SRC-01; SRC-02 Reporting measures | AT-NTH-08 advanced-calculation report test | Planned — not verified |
 | FR-NTH-09 | Users can create geographic origin reports. | Nice-to-have | SRC-01; SRC-02 geographic map | AT-NTH-09 geographic-report data/permission test | Planned — not verified |
-| FR-NTH-10 | Administrators can manage roles and individual permissions. | Nice-to-have | SRC-01 | AT-NTH-10 role/permission lifecycle test | Planned — not verified |
+| FR-NTH-10 | Administrators can manage roles and individual permissions. | Nice-to-have | SRC-01; SRC-06 | AT-NTH-10 role/permission lifecycle UI/API test | In progress |
 
 ## Release-gate checklist
 
