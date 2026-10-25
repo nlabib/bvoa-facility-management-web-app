@@ -11,6 +11,7 @@ import { MainLayout } from "../layouts/MainLayout";
 
 import LoginPage from "../pages/LoginPage";
 import DashboardPage from "../pages/DashboardPage";
+import ActivityLogPage from "../pages/ActivityLogPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
 import GuestProfilePage from "../pages/guest/GuestProfilePage";
 import { getCurrentStaffMember } from "../services/auth";
@@ -63,6 +64,12 @@ const dashboardRoute = createRoute({
   component: DashboardPage,
 });
 
+const activityRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/activities",
+  component: ActivityLogPage,
+});
+
 const guestsRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/guests",
@@ -83,6 +90,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   mainLayoutRoute.addChildren([
     dashboardRoute,
+    activityRoute,
     guestsRoute,
     guestProfileRoute,
   ]),

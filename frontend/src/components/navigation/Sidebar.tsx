@@ -17,6 +17,16 @@ function Sidebar() {
             Dashboard
           </Link>
         </li>
+
+        <li className="mb-2">
+          <Link
+            to="/activities"
+            className="block w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+          >
+            Activities
+          </Link>
+        </li>
+
         <li className="mb-2">
           <Link
             to="/guests"
