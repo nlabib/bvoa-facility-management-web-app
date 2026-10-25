@@ -8,6 +8,8 @@ import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
+
 @RestController
 @RequestMapping("/api/activities")
 public class ActivityController {
@@ -19,20 +21,36 @@ public class ActivityController {
     }
 
     public record CreateActivityRequest(
-        @NotNull Long guestId,
-        @NotNull Long facilityId,
-        @NotBlank String activityType
+            @NotNull Long guestId,
+            @NotNull Long facilityId,
+            @NotBlank String activityType
+    ) {}
+
+    public record ActivityResponse(
+            Long id,
+            Long guestId,
+            Long facilityId,
+            String activityType,
+            LocalDateTime recordedAt
     ) {}
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Activity recordActivity(
-            @Valid @RequestBody CreateActivityRequest request) {
+    public ActivityResponse recordActivity(
+            @Valid @RequestBody CreateActivityRequest request
+    ) {
+        Activity activity = activityService.recordActivity(
+                request.guestId(),
+                request.facilityId(),
+                request.activityType()
+        );
 
-        return activityService.recordActivity(
-            request.guestId(),
-            request.facilityId(),
-            request.activityType()
+        return new ActivityResponse(
+                activity.getId(),
+                request.guestId(),
+                request.facilityId(),
+                activity.getActivityType(),
+                activity.getRecordedAt()
         );
     }
 }
