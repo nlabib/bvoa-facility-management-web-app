@@ -75,6 +75,8 @@ Branch protection on `main`: require the `backend`, `frontend` and `validate` ch
 - **Pull request:** CI runs, Vercel builds a preview and links it on the PR, and any change under `supabase/` is applied to a throwaway Postgres to catch SQL errors.
 - **Merge to main:** Vercel deploys production. Apply new migrations to production through the Supabase connector (or let Supabase's GitHub integration do it).
 
+Vercel reports each deploy to GitHub only as a `Vercel` commit status. `.github/workflows/github-deployments.yml` copies every successful one into the repo's Deployments list: **Production** (https://bvoa-facility-management-web-app.vercel.app) for commits on `main`, and **Preview** for other branches, linking the Vercel inspector page. It uses only `GITHUB_TOKEN`.
+
 ## Database changes
 Add a new file `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`; never edit one that has been applied. Spring Boot's `DDL_AUTO` defaults to `update` for local development; set `DDL_AUTO=none` against Supabase so migrations are the only thing changing the schema. The legacy `backend/src/main/resources/db/migration/V1__create_facility_tables.sql` is unused (Flyway is not wired); the same SQL is the first Supabase migration.
 
