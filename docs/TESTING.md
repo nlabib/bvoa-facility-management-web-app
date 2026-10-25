@@ -45,14 +45,14 @@ Results below were run locally on macOS from the downloaded repository snapshot,
 
 **Interpretation:** The test commands were attempted, but the backend test suite did **not** execute. Do not record the backend tests as passing or failing assertions until compilation succeeds. The lint errors are also outstanding. Assign or link Jira follow-up issues as agreed by the team.
 
-## 4. Security baseline — October 24, 2026
+## 4. Security baseline — October 25, 2026
 
 The backend test configuration now uses an in-memory H2 database in `backend/src/test/resources/application.properties`. This permits repeatable Spring/JPA/security integration tests without a developer's local PostgreSQL credentials. It is not a substitute for validating Supabase migrations or PostgreSQL-specific behavior.
 
 | Check | Result | Evidence / coverage |
 | --- | --- | --- |
-| `cd backend && .\mvnw.cmd test` | PASS | 6 tests passed: application context plus unauthenticated API rejection, authenticated read, CSRF rejection/acceptance, and password-login session access. |
-| Frontend lint/build after session-client changes | Not run | Run before review; no claim is made here about current frontend status. |
+| `cd backend && .\mvnw.cmd test` | PASS | 7 active tests passed (plus one PostgreSQL schema-validation test skipped locally): application context plus unauthenticated API rejection, authenticated read, facility-bound authorization denial, CSRF rejection/acceptance, and password-login session access. |
+| `cd frontend && npm run lint && npm run build` | PASS | ESLint and the TypeScript/Vite production build completed successfully. |
 
 The security tests are in `backend/src/test/java/com/bvoa/management_api/GuestSecurityTests.java`. See [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md) for the browser/session contract.
 

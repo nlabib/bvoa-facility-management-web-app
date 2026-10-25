@@ -22,13 +22,11 @@ Web application built to manage guests and facility resources, assign workers ro
 - Spring Data JPA
 - Spring Security
 - Spring Boot Actuator
-- springdoc-openapi
 - Maven
 
 ### Database
 - Supabase (PostgreSQL)
-- Flyway
-- Flyway PostgreSQL Module
+- Versioned Supabase SQL migrations (validated in CI)
 
 ### Hosting & Deployment
 - Vercel (Frontend)
@@ -149,6 +147,10 @@ The frontend typically runs at:
 `http://localhost:5173`
 
 See the [architecture diagram](docs/architecture/bvoa-architecture.png), [deployment guide](docs/DEPLOYMENT.md), and [authentication and authorization guide](docs/AUTHENTICATION_AND_AUTHORIZATION.md).
+The implemented reservation foundation and planned follow-on work for the
+name-based nightly workflow, transactional bin assignment, and two-station
+check-in are documented in
+[RESERVATIONS_AND_CHECKIN.md](docs/RESERVATIONS_AND_CHECKIN.md).
 
 ## Development Commands
 

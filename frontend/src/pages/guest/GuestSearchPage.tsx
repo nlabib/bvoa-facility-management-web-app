@@ -1,19 +1,15 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Search, Plus, Trash2 } from "lucide-react";
+import { Search, Plus } from "lucide-react";
 
 import { useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
-import DeleteGuestModal from "./DeleteGuestModal";
-import type { Guest } from "../../api/guestApi";
 
 export default function GuestSearchPage() {
   const [searchInput, setSearchInput] = useState("");
   const [searchName, setSearchName] = useState<string | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [guestToDelete, setGuestToDelete] = useState<Guest | null>(null);
-
   const allGuestsQuery = useGuests(searchName === null);
 
   const searchQuery = useGuestSearch(
@@ -37,11 +33,6 @@ export default function GuestSearchPage() {
     const name = searchInput.trim();
 
     setSearchName(name === "" ? null : name);
-  }
-
-  function handleDelete() {
-    // TODO: Implement guest deletion
-    setGuestToDelete(null);
   }
 
   return (
@@ -118,9 +109,6 @@ export default function GuestSearchPage() {
                     Guest Name
                   </th>
 
-                  <th className="px-4 py-3 text-right font-medium">
-                    Actions
-                  </th>
                 </tr>
               </thead>
 
@@ -145,17 +133,6 @@ export default function GuestSearchPage() {
                         {guest.name}
                       </Link>
                     </td>
-
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setGuestToDelete(guest)}
-                        aria-label={`Delete ${guest.name}`}
-                        className="cursor-pointer rounded-md p-2 text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -174,14 +151,6 @@ export default function GuestSearchPage() {
       <CreateGuestModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-      />
-
-      {/* Delete Guest Modal */}
-      <DeleteGuestModal
-        isOpen={guestToDelete !== null}
-        guestName={guestToDelete?.name ?? ""}
-        onClose={() => setGuestToDelete(null)}
-        onConfirm={handleDelete}
       />
     </div>
   );
