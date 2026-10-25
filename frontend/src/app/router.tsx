@@ -3,6 +3,7 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  redirect,
 } from "@tanstack/react-router";
 
 import { AuthLayout } from "../layouts/AuthLayout";
@@ -11,6 +12,9 @@ import { MainLayout } from "../layouts/MainLayout";
 import LoginPage from "../pages/LoginPage";
 import DashboardPage from "../pages/DashboardPage";
 import ActivityLogPage from "../pages/ActivityLogPage";
+import GuestSearchPage from "../pages/guest/GuestSearchPage";
+import GuestProfilePage from "../pages/guest/GuestProfilePage";
+import { getCurrentStaffMember } from "../services/auth";
 
 // Root route
 const rootRoute = createRootRoute({
@@ -28,6 +32,22 @@ const mainLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "main",
   component: MainLayout,
+  beforeLoad: async () => {
+    try {
+      await getCurrentStaffMember();
+    } catch {
+      throw redirect({ to: "/login" });
+    }
+  },
+});
+
+// Index route
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  beforeLoad: () => {
+    throw redirect({ to: "/dashboard" });
+  },
 });
 
 // Authentication routes
@@ -50,21 +70,35 @@ const activityRoute = createRoute({
   component: ActivityLogPage,
 });
 
+const guestsRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/guests",
+  component: GuestSearchPage,
+});
+
+const guestProfileRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/guests/$guestId",
+  component: GuestProfilePage,
+});
+
 // Combine routes
 const routeTree = rootRoute.addChildren([
+  indexRoute,
   authLayoutRoute.addChildren([
     loginRoute,
   ]),
   mainLayoutRoute.addChildren([
-  dashboardRoute,
-  activityRoute,
+    dashboardRoute,
+    activityRoute,
+    guestsRoute,
+    guestProfileRoute,
   ]),
 ]);
 
 // Create router
 export const router = createRouter({
   routeTree,
-  basepath: import.meta.env.BASE_URL,
   defaultPreload: "intent",
 });
 

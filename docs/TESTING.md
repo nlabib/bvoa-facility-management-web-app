@@ -1,0 +1,109 @@
+# Testing Strategy and Acceptance Test Template
+
+**Project:** BVoA Facility Management Web App  
+**Purpose:** Establish repeatable checks and a simple acceptance checklist for student developers.  
+**Scope:** Frontend (React/TypeScript) and backend (Spring Boot/Java).  
+**Status:** Initial baseline; update as features and automated tests are added.
+
+## 1. Testing strategy
+
+We use a small set of repeatable checks for each feature or pull request:
+
+1. **Static checks and build:** Run the frontend lint and build commands to catch style/type errors and compilation problems.
+2. **Automated backend tests:** Run Maven tests to check Java behavior. Record compilation failures separately from failed test assertions.
+3. **Manual acceptance tests:** For each Jira feature, verify the required user workflow against its acceptance criteria, including at least one invalid or denied action where relevant.
+4. **Regression checks:** Recheck affected existing workflows after changes. Prioritize guest lookup, reservations, activity history, and permissions as these features develop.
+5. **Privacy:** Use fictional or sanitized guest records in tests and screenshots; never commit real guest data, secrets, or credentials.
+
+**When to test:** Before requesting review of a pull request, run all applicable automated checks and complete the feature's acceptance checklist. If a check cannot pass because of an existing problem, record the exact failure and notify the team rather than marking it passed.
+
+**Responsibility:** The developer implementing a feature runs and records its checks. A teammate/reviewer confirms the acceptance criteria where practical. Jira issues track blockers and follow-up fixes.
+
+## 2. Commands
+
+Run these from the repository root, unless otherwise stated. Install dependencies before the first frontend check.
+
+| Area | Command | What it checks |
+| --- | --- | --- |
+| Frontend setup | `cd frontend && npm ci` | Installs locked frontend dependencies (setup, not a test) |
+| Frontend lint | `cd frontend && npm run lint` | ESLint code-quality rules |
+| Frontend build | `cd frontend && npm run build` | TypeScript compilation and Vite production build |
+| Backend tests | `cd backend && ./mvnw test` | Compiles Java and runs Maven-configured tests |
+
+**Note:** Execute each command from the repository root, or navigate back to the root between commands. The frontend currently has no `npm test` script in `package.json`; do not claim frontend automated unit tests are configured. Linting and building are useful checks but do not prove feature behavior.
+
+## 3. Historical baseline — October 21, 2026
+
+Results below were run locally on macOS from the downloaded repository snapshot, with Java 25.0.2, Node.js 24.22.1, and npm 11.19.1. The backend `pom.xml` targets Java 21. These results are not a claim about the latest remote branch.
+
+| Check | Result | Evidence / follow-up |
+| --- | --- | --- |
+| `npm ci` | PASS | Installed 208 packages; npm reported 0 vulnerabilities at time of run. An optional `fsevents` install-script warning appeared. |
+| `npm run lint` | FAIL | Two `@typescript-eslint/no-explicit-any` errors in `frontend/src/models/Facility.ts`, lines 63 and 64. |
+| `npm run build` | PASS | TypeScript/Vite production build completed successfully (111 modules transformed). |
+| `./mvnw test` | BLOCKED | Java compilation failed before tests could run: `EntityScan` import/class unresolved in `backend/src/main/java/com/bvoa/management_api/ManagementApiApplication.java`. Investigate Spring Boot 4.1.1 compatibility and dependency configuration with the backend owner. |
+
+**Interpretation:** The test commands were attempted, but the backend test suite did **not** execute. Do not record the backend tests as passing or failing assertions until compilation succeeds. The lint errors are also outstanding. Assign or link Jira follow-up issues as agreed by the team.
+
+## 4. Security baseline — October 24, 2026
+
+The backend test configuration now uses an in-memory H2 database in `backend/src/test/resources/application.properties`. This permits repeatable Spring/JPA/security integration tests without a developer's local PostgreSQL credentials. It is not a substitute for validating Supabase migrations or PostgreSQL-specific behavior.
+
+| Check | Result | Evidence / coverage |
+| --- | --- | --- |
+| `cd backend && .\mvnw.cmd test` | PASS | 6 tests passed: application context plus unauthenticated API rejection, authenticated read, CSRF rejection/acceptance, and password-login session access. |
+| Frontend lint/build after session-client changes | Not run | Run before review; no claim is made here about current frontend status. |
+
+The security tests are in `backend/src/test/java/com/bvoa/management_api/GuestSecurityTests.java`. See [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md) for the browser/session contract.
+
+## 5. Reusable acceptance test checklist
+
+Copy this section into a Jira ticket, pull request, or test record for each feature.
+
+### Feature: [name]
+- **Jira issue:** [key/link]
+- **Requirement(s):** [e.g., FR-12]
+- **Tester / date:** [name / YYYY-MM-DD]
+- **Environment:** [local/staging, branch or commit, relevant versions]
+- **Preconditions / test data:** [fictional guest, user role, facility, etc.]
+
+| # | Action / scenario | Expected result | Actual result | Status (Pass / Fail / Blocked / Not run) |
+| --- | --- | --- | --- | --- |
+| 1 | [normal user workflow] | [observable behavior] | [fill in after testing] | Not run |
+| 2 | [invalid input or edge case] | [clear validation or safe behavior] | [fill in after testing] | Not run |
+| 3 | [permissions or history check, if applicable] | [authorized access only; records preserved] | [fill in after testing] | Not run |
+
+**Automated checks:**
+- [ ] Frontend lint — result: [ ]
+- [ ] Frontend build — result: [ ]
+- [ ] Backend Maven tests — result: [ ]
+- [ ] Not applicable checks explained: [ ]
+
+**Acceptance review:**
+- [ ] All applicable acceptance criteria have been tested.
+- [ ] Expected and actual results are documented.
+- [ ] Failures/blockers are linked to Jira issues or noted for the team.
+- [ ] No real guest data, secrets, or credentials are included in test artifacts.
+- [ ] Reviewer/team agrees the feature is ready, or outstanding work is identified.
+
+**Evidence:** [test output, screenshots with fictional data, PR link]  
+**Decision:** [Accepted / Changes needed / Blocked]  
+**Notes:** [follow-ups]
+
+## 6. Example acceptance scenarios — activity logging (not yet executed)
+
+**Related requirements:** FR-12 (record activity participation), FR-13 (view activity history). FR-14 (admin-configured activity types) should be tested if included in the ticket scope. Confirm the minimum-workflow scope with the Jira owner before treating these as required for the first implementation.
+
+| # | Scenario | Expected result | Status |
+| --- | --- | --- | --- |
+| 1 | Authorized staff select a fictional guest and record participation in dinner. | Participation is saved for the correct guest, activity, and date/time. | Not run |
+| 2 | Staff view the same guest's activity history. | The saved dinner participation appears in that guest's history. | Not run |
+| 3 | Staff attempt to save a record without a required guest or activity. | The application rejects the invalid submission with a clear message. | Not run |
+| 4 | A user without activity-recording permission attempts to create an entry. | The server denies the action; no record is created. | Not run |
+| 5 | Staff record an activity for one guest and inspect another guest's history. | No participation is incorrectly associated with the second guest. | Not run |
+
+These are **proposed** acceptance scenarios, not claims that the activity feature or authorization behavior already exists.
+
+## 7. Updating this document
+
+Rerun checks on the branch/commit being submitted. Replace or append baseline results with date, environment, command, result, and relevant errors. Keep historical failures visible until resolved and verified. Expand automated test coverage as the application grows.

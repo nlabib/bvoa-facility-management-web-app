@@ -6,7 +6,7 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Lets the separately hosted frontend (Docker, GitHub Pages, Vite dev server) call the API.
+ * Lets the separately hosted frontend (Vercel, Vite dev server) call the API.
  * Origins come from CORS_ALLOWED_ORIGINS as a comma-separated list.
  */
 @Configuration
@@ -15,7 +15,7 @@ public class CorsConfig implements WebMvcConfigurer {
     private final String[] allowedOrigins;
 
     public CorsConfig(
-            @Value("${cors.allowed-origins:http://localhost:5173,http://localhost:3000}") String[] allowedOrigins) {
+            @Value("${cors.allowed-origins:http://localhost:5173}") String[] allowedOrigins) {
         this.allowedOrigins = allowedOrigins;
     }
 
@@ -23,6 +23,8 @@ public class CorsConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
                 .allowedOrigins(allowedOrigins)
-                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
+                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                .allowedHeaders("Content-Type", "X-XSRF-TOKEN")
+                .allowCredentials(true);
     }
 }

@@ -6,10 +6,9 @@ import { Link } from "@tanstack/react-router";
 
 function Sidebar() {
   return (
-    <aside className="w-64 shrink-0 bg-gray-800 p-4 text-white">
-      <h2 className="mb-4 text-lg font-bold">Sidebar</h2>
-
-      <ul>
+    <aside className="w-48 h-dvh bg-gray-800 p-4 text-white">
+      <h2 className="mb-4 text-lg font-bold">Navigation</h2>
+      <ul className="text-sm">
         <li className="mb-2">
           <Link
             to="/dashboard"
@@ -25,6 +24,15 @@ function Sidebar() {
             className="block w-full cursor-pointer rounded p-2 hover:bg-gray-600"
           >
             Activities
+          </Link>
+        </li>
+
+        <li className="mb-2">
+          <Link
+            to="/guests"
+            className="block w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+          >
+            Search for Guests
           </Link>
         </li>
       </ul>

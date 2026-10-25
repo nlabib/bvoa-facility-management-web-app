@@ -2,7 +2,10 @@ package com.bvoa.facilitymanagement.services;
 
 import com.bvoa.facilitymanagement.models.Guest;
 import com.bvoa.facilitymanagement.repositories.GuestRepository;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,8 +23,8 @@ public class GuestService {
         return guestRepository.save(guest);
     }
 
-    public List<Guest> getGuests() {
-        return guestRepository.findAll();
+    public Page<Guest> getGuests(int page, int size) {
+        return guestRepository.findAll(createPageRequest(page, size));
     }
 
     public Guest getGuest(Long id) {
@@ -35,7 +38,21 @@ public class GuestService {
         return guestRepository.save(existingGuest);
     }
 
-    public List<Guest> searchGuests(String name) {
-        return guestRepository.findByNameContainingIgnoreCase(name.trim());
+    public void deleteGuest(Long id) {
+        guestRepository.delete(getGuest(id));
+    }
+
+    public Page<Guest> searchGuests(String name, int page, int size) {
+        return guestRepository.findByNameContainingIgnoreCase(name.trim(), createPageRequest(page, size));
+    }
+
+    private Pageable createPageRequest(int page, int size) {
+        if (page < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page must be zero or greater");
+        }
+        if (size < 1 || size > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Size must be between 1 and 100");
+        }
+        return PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
     }
 }

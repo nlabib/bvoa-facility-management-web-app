@@ -33,7 +33,6 @@ Web application built to manage guests and facility resources, assign workers ro
 ### Hosting & Deployment
 - Vercel (Frontend)
 - Render or Railway (Backend)
-- Docker Compose
 - GitHub Actions
 
 ### Testing
@@ -52,6 +51,8 @@ Web application built to manage guests and facility resources, assign workers ro
 project/
 ├── frontend/          # React + TypeScript application
 ├── backend/           # Spring Boot REST API
+├── docs/              # Project, deployment, testing, and security documentation
+├── supabase/          # PostgreSQL schema migrations
 ├── setup.sh           # macOS environment setup
 ├── setup.ps1          # Windows environment setup
 ├── .gitignore
@@ -147,14 +148,7 @@ The frontend typically runs at:
 
 `http://localhost:5173`
 
-### Run with Docker (no local Java/Node needed)
-
-```bash
-cp .env.example .env
-docker compose up --build
-```
-
-Frontend: http://localhost:3000, API: http://localhost:8080. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for CI/CD, GitHub Pages and one-time GitHub settings.
+See the [architecture diagram](docs/architecture/bvoa-architecture.png), [deployment guide](docs/DEPLOYMENT.md), and [authentication and authorization guide](docs/AUTHENTICATION_AND_AUTHORIZATION.md).
 
 ## Development Commands
 
@@ -183,6 +177,12 @@ On Windows, replace `./mvnw` with `.\mvnw.cmd`.
 The application uses Supabase-hosted PostgreSQL.
 
 Spring Boot communicates with the database through Spring Data JPA and the PostgreSQL JDBC driver.
+
+## Authentication and authorization
+
+The API uses staff email/password sign-in with server-side HTTP sessions. All protected `/api/**` routes reject unauthenticated calls with `401`; browser mutations also require a CSRF token. The frontend sends session cookies with credentialed Axios requests and verifies the session before rendering protected routes.
+
+Staff identities are global, while roles and permissions are facility-scoped and data-driven. Apply the staff-account/role migration and provision an enabled staff account before attempting sign-in. See [docs/AUTHENTICATION_AND_AUTHORIZATION.md](docs/AUTHENTICATION_AND_AUTHORIZATION.md) for the request flow, configuration, security model, and production activation steps.
 
 
 ## Git Workflow
@@ -222,5 +222,5 @@ git push -u origin feature/login-page
 
 ## Project Status
 
-Initial project setup is in progress. Database integration, API development, and frontend features will be implemented as development continues.
+Initial project setup is in progress. Guest APIs, browser-session security, configurable authorization data structures, and the supporting security tests are present; core shelter workflows and production deployment still require further implementation and configuration.
 

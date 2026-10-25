@@ -1,47 +1,84 @@
-# Running and deploying the app (Docker + GitHub Actions + GitHub Pages)
+# Deployment: Vercel (frontend) + Supabase (database) + GitHub Actions
 
-Vercel and Supabase are not required. The stack runs from Docker, and GitHub provides CI/CD and hosting for the frontend.
+| Piece | Where it runs | Pipeline |
+|---|---|---|
+| React frontend (`frontend/`) | Vercel | Vercel's GitHub integration: preview per PR, production on `main` |
+| Postgres (schema in `supabase/migrations/`) | Supabase | `.github/workflows/supabase.yml` validates on PR; production is migrated through the Supabase connector or Supabase's GitHub integration |
+| Spring Boot API (`backend/`) | Not hosted yet (see below) | `ci.yml` tests it |
+| Tests, lint, build | GitHub Actions | `.github/workflows/ci.yml` |
 
-| Piece | Where it runs |
-|---|---|
-| Postgres | `db` container (docker-compose) |
-| Spring Boot API (`backend/`) | `backend` container, port 8080 |
-| React frontend (`frontend/`) | `frontend` container (nginx), port 3000, or GitHub Pages |
-| CI (tests, lint, build) | `.github/workflows/ci.yml` |
-| Frontend to Pages | `.github/workflows/pages.yml` |
-| Docker images to GHCR | `.github/workflows/docker-publish.yml` |
+No GitHub secrets are needed for Vercel or Supabase.
 
-## Run everything locally (teammates start here)
+## Architecture
 
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it.
-2. `git clone https://github.com/BVoA-Dev-Team/bvoa-facility-management-web-app.git && cd bvoa-facility-management-web-app`
-3. `cp .env.example .env` (the defaults work as-is; never commit `.env`).
-4. `docker compose up --build`
-5. Open the frontend at http://localhost:3000. The API is at http://localhost:8080 (e.g. `GET /api/guests`).
-6. Stop with `Ctrl+C`; `docker compose down -v` also wipes the database.
+![BVoA architecture](architecture/bvoa-architecture.png)
 
-For day-to-day coding, run only the database in Docker and the apps natively:
-`docker compose up db`, then `cd backend && ./mvnw spring-boot:run` and `cd frontend && npm run dev` (http://localhost:5173).
+The editable source is [architecture/bvoa-architecture.drawio](architecture/bvoa-architecture.drawio); open it with [diagrams.net](https://app.diagrams.net). The Mermaid version below shows the deployment pipeline.
 
-Backend settings come from environment variables: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CORS_ALLOWED_ORIGINS`, `DDL_AUTO`. Defaults point at the local compose database.
+```mermaid
+flowchart LR
+    dev([Developer]) -->|push / PR| gh[(GitHub repo)]
 
-## One-time GitHub setup (repo admin)
+    subgraph ci [GitHub Actions]
+        ciyml[ci.yml<br/>backend, frontend]
+        supa[supabase.yml<br/>validate migrations]
+    end
+    gh -->|PR| ciyml
+    gh -->|PR touching supabase/| supa
 
-1. **Pages:** Settings > Pages > Source: **GitHub Actions**.
-2. **Actions permissions:** Settings > Actions > General > Workflow permissions: **Read and write** (needed to push images to GHCR).
-3. **API URL for Pages (optional until the API is hosted):** Settings > Secrets and variables > Actions > Variables > New: `VITE_API_URL` = the public URL of the backend.
-4. **Branch protection on `main`:** Settings > Branches > require a pull request and require the `backend`, `frontend` and `docker-build` checks to pass.
-5. **Images:** after the first run, Packages shows `...-backend` and `...-frontend`. Set visibility under Package settings if teammates should `docker pull` them without logging in.
-6. Pages on a private repo needs a GitHub plan that supports it (Pro/Team/Enterprise). Otherwise make the repo public or use the Docker route only.
+    gh -->|Vercel GitHub app| vercel
+    subgraph vercel [Vercel]
+        preview[Preview per PR]
+        prod[Production on main]
+    end
 
-The Pages site is served at `https://bvoa-dev-team.github.io/bvoa-facility-management-web-app/`.
+    gh -.->|planned| host[Backend host<br/>Render / Railway<br/>Spring Boot API]
 
-## Hosting the backend
+    user([Browser]) --> prod
+    prod -->|VITE_API_URL| host
+    host -->|JDBC, session pooler| db[(Supabase Postgres)]
+    gh -.->|migrations via Supabase connector<br/>or Supabase GitHub integration| db
+```
 
-GitHub Pages only serves static files, so the Spring Boot API and Postgres need a host that runs containers (a team VM, Render, Railway, Fly.io, etc.). Pull the published image (`ghcr.io/bvoa-dev-team/bvoa-facility-management-web-app-backend:latest`), set the `DB_*` variables and `CORS_ALLOWED_ORIGINS` to include the Pages URL, and point `VITE_API_URL` at it.
+Dashed lines are manual or not set up yet: the backend has no host, and production migrations are applied on demand.
 
-## Troubleshooting
+**The backend does not run on Vercel.** Vercel has no Java runtime, so the Spring Boot API needs its own host (Render, Railway, Fly.io, or a VM), with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` pointing at Supabase and `CORS_ALLOWED_ORIGINS` including the Vercel URLs. Until that host exists, the Vercel site has no API to call.
 
-- Port 5432/8080/3000 already in use: stop the other process or change the port mapping in `docker-compose.yml`.
-- Backend exits at startup: the database is not ready or `DB_*` is wrong; check `docker compose logs backend`.
-- Pages shows a blank page: confirm the workflow ran after Pages was set to GitHub Actions and that `VITE_BASE` matches the repo name.
+## Browser-session security deployment
+
+The frontend and backend use browser session cookies and CSRF protection. Configure the deployment as follows:
+
+1. Set `VITE_API_URL` to the public API origin, without `/api`.
+2. Set `CORS_ALLOWED_ORIGINS` to exact frontend origins. Do not use `*`; credentialed requests require explicit origins.
+3. Prefer a shared parent domain for frontend/API subdomains. If the services are cross-site, use HTTPS and set `SESSION_COOKIE_SAME_SITE=None` and `SESSION_COOKIE_SECURE=true`.
+4. Apply `20261023210000_add_staff_accounts_and_facility_roles.sql` before deploying the sign-in feature, then provision an enabled staff account with a BCrypt password hash.
+5. Set `DDL_AUTO=none` in Supabase/production so only migrations alter the schema.
+
+The browser obtains `/api/auth/csrf`, then posts credentials to `/api/auth/login`. Every other protected API call needs the resulting session cookie; state-changing calls also send `X-XSRF-TOKEN`. See [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md) for the full contract.
+
+## One-time setup
+
+### 1. Supabase
+1. Create a project at [supabase.com/dashboard/projects](https://supabase.com/dashboard/projects) and save its database password.
+2. Backend connection string: Project Settings > Database > Connection string > Session pooler. Use it as `DB_URL` in JDBC form, e.g. `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require`, with `DB_USERNAME=postgres.<project-ref>`.
+3. Optional: connect Supabase's GitHub integration (Project Settings > Integrations > GitHub) to apply migrations from `main` automatically.
+
+### 2. Vercel
+1. Import the GitHub repo at [vercel.com/new](https://vercel.com/new). Set **Root Directory** to `frontend`, framework Vite. Vercel's GitHub app then deploys every PR as a preview and `main` to production; no token is needed.
+2. Project Settings > Environment Variables: add `VITE_API_URL` (the public backend URL) for Production, and for Preview.
+
+On the Hobby plan, Vercel blocks deploys of commits whose author is not a member of the Vercel team. Move to Pro or add collaborators to the team if others push branches.
+
+Branch protection on `main`: require the `backend`, `frontend` and `validate` checks.
+
+## How it works
+- **Pull request:** CI runs, Vercel builds a preview and links it on the PR, and any change under `supabase/` is applied to a throwaway Postgres to catch SQL errors.
+- **Merge to main:** Vercel deploys production. Apply new migrations to production through the Supabase connector (or let Supabase's GitHub integration do it).
+
+## Database changes
+Add a new file `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`; never edit one that has been applied. Spring Boot's `DDL_AUTO` defaults to `update` for local development; set `DDL_AUTO=none` against Supabase so migrations are the only thing changing the schema. The legacy `backend/src/main/resources/db/migration/V1__create_facility_tables.sql` is unused (Flyway is not wired); the same SQL is the first Supabase migration.
+
+## Local development
+1. Run Postgres locally (database `bvoa`, user `bvoa`), or point `DB_URL` at the Supabase session pooler. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` in your shell; see `.env.example`.
+2. Backend: `cd backend && ./mvnw spring-boot:run` (API on 8080).
+3. Frontend: `cd frontend && npm ci && npm run dev` (Vite on 5173).
