@@ -22,7 +22,7 @@ function Navbar() {
   return (
     <nav className="bg-gray-800 text-white p-4">
       <div className="container mx-auto flex justify-between items-center">
-        <div className="text-lg font-bold">My App</div>
+        <div className="text-lg font-bold">BVOA Facility Management</div>
         <ul className="flex space-x-4">
           <li className="cursor-pointer">
             <Link to="/dashboard" className="hover:text-gray-400">

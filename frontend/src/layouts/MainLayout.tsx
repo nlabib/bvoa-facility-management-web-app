@@ -8,11 +8,10 @@ export function MainLayout() {
     <div className="min-h-screen">
       <Navbar />
 
-      <div style={{ display: "flex" }}>
+      <div className="flex min-h-dvh">
         <Sidebar />
 
-        <main className="flex-1 p-6">
-            <h1>Main Layout Works!</h1>
+        <main className="flex-1 p-6 min-w-0">
           <Outlet />
         </main>
       </div>
