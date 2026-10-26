@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createGuest, deleteGuest, getGuest, getGuests, searchGuests } from "../api/guestApi";
+import { createGuest, deleteGuest, getGuest, getGuests, searchGuests, updateGuest } from "../api/guestApi";
 
 export function useGuestSearch(name: string, enabled: boolean = true) {
   return useQuery({
@@ -47,6 +47,21 @@ export function useDeleteGuest() {
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["guests"],
+      });
+    },
+  });
+}
+
+export function useUpdateGuest() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateGuest,
+    onSuccess: (guest) => {
+      queryClient.setQueryData(["guests", guest.id], guest);
+      queryClient.invalidateQueries({
+        queryKey: ["guests"],
+        refetchType: "active",
       });
     },
   });
