@@ -153,10 +153,11 @@ complete check-in.
 
 The frontend route `/reservations` is labeled **Guest list** and provides a
 date-driven, printable call-in table, profile search/add panel, expandable
-profile actions, and in-place editing of the caller name, program, approved
-late-arrival reason, and note. Selecting or creating a profile from search
-stores `listed_guest_id`; it does not complete check-in. The front-entrance API is
-the profile-linking operation: send either an existing `guestId` or
+profile actions, a separate notes panel, and in-place selection of an approved
+late-arrival reason. It intentionally does not edit the caller name or program
+from the list. Selecting or creating a profile from search stores
+`listed_guest_id`; it does not complete check-in. The front-entrance API is the
+profile-linking operation: send either an existing `guestId` or
 `createNameOnlyProfile=true`, never both. Bin assignment is accepted only
 after that front-entrance check-in, reflecting the two physical stations.
 
@@ -165,10 +166,11 @@ internal storage-bin ID. It supports choosing an available bin or clearing an
 existing assignment; the API locks the selected bin and retains the partial
 unique-index guarantee against conflicts.
 
-The Guest List displays check-in confirmation under each guest's name. Moving
-a linked guest to `CHECKED_IN` records the front-entrance confirmation; assigning
-a bin records the storage-area confirmation. The display changes from `0/2` or
-`1/2` to **Fully checked-in** once both confirmations are present.
+The Guest List displays check-in confirmation under each guest's name only for
+`CHECKED_IN` and `OVERFLOW` entries. Moving a linked guest to either status
+records the front-entrance confirmation; assigning a bin or explicitly choosing
+**Unassigned** records the storage-area confirmation. The display changes from
+`0/2` or `1/2` to **Fully checked-in** once both confirmations are present.
 
 The state machine should keep the documented operational statuses (including
 no-show and early cancellation/departure) separate from station confirmations.

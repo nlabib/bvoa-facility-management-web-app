@@ -10,11 +10,8 @@ Web application built to manage guests and facility resources, assign workers ro
 - Vite
 - Axios
 - ESLint
-- React Router
-- Material UI
-- React Hook Form
-- Zod
 - TanStack Query
+- TanStack Router
 
 ### Backend
 - Java 21
@@ -36,9 +33,7 @@ Web application built to manage guests and facility resources, assign workers ro
 ### Testing
 - JUnit
 - Mockito
-- Vitest
-- React Testing Library
-- Playwright
+- ESLint and TypeScript/Vite production builds
 
 ### Database
 - Supabase (PostgreSQL)
@@ -105,11 +100,23 @@ The scripts will:
 
 ### 3. Configure Environment Variables
 
-The backend requires a connection to the Supabase PostgreSQL database.
+Copy `.env.example` to `.env` and replace its placeholder database and local
+administrator values. The backend reads its database settings from the
+environment. Never commit passwords, database connection strings containing
+credentials, or other secrets to GitHub.
 
-Database credentials should be obtained from the project administrator and configured locally.
+For a local database, start the included PostgreSQL container from the
+repository root:
 
-Never commit passwords, database connection strings containing credentials, or other secrets to GitHub.
+```powershell
+docker compose up -d postgres
+```
+
+This starts PostgreSQL on `localhost:5432` with the development database and
+credentials shown in `.env.example`. It runs only the database; start the
+backend and frontend separately in the next steps. Use `docker compose down`
+to stop it. Existing Supabase migrations must be applied to a new local
+database before exercising features that depend on them.
 
 ### 4. Start the Backend
 
@@ -131,7 +138,9 @@ The backend runs at:
 
 `http://localhost:8080`
 
-**Note:** The database connection must be configured before starting the backend with JPA and Flyway enabled.
+**Note:** The database connection must be configured before starting the
+backend. Supabase SQL migrations, rather than Flyway, are the authoritative
+schema history for this project.
 
 ### 5. Start the Frontend
 
@@ -219,10 +228,15 @@ git push -u origin feature/login-page
 - Keep backend code inside `backend/`.
 - Run ESLint before opening a pull request.
 - Compile and test the backend before pushing changes.
-- Use Flyway migrations for database schema changes.
+- Add versioned Supabase SQL migrations for database schema changes; do not
+  edit migrations that have already been applied.
 - Keep `package-lock.json` committed to ensure consistent frontend dependency versions.
 
 ## Project Status
 
-Initial project setup is in progress. Guest APIs, browser-session security, configurable authorization data structures, and the supporting security tests are present; core shelter workflows and production deployment still require further implementation and configuration.
+The project includes guest management, browser-session security,
+facility-scoped authorization, activity recording, and the Guest List's
+call-in, status, check-in, and bin-assignment workflow. Production deployment,
+program-policy automation, capacity reporting, and several administrative
+features remain to be completed.
 

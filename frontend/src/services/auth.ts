@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, clearCsrfToken } from "./api";
 
 export interface AuthenticatedStaffMember {
   email: string;
@@ -17,5 +17,12 @@ export async function getCurrentStaffMember(): Promise<AuthenticatedStaffMember>
 }
 
 export async function signOut(): Promise<void> {
-  await api.post("/auth/logout");
+  try {
+    await api.post("/auth/logout");
+  } finally {
+    // Spring Security removes the previous session's CSRF token during logout.
+    // This must run even if the logout response is interrupted because the UI
+    // still returns to the sign-in screen.
+    clearCsrfToken();
+  }
 }

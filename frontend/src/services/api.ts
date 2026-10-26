@@ -10,6 +10,16 @@ interface CsrfTokenResponse {
 let csrfToken: string | undefined;
 let csrfTokenRequest: Promise<string> | undefined;
 
+/**
+ * Logout invalidates Spring Security's CSRF token. Clear the SPA cache so the
+ * next unsafe request obtains the replacement token instead of sending the
+ * now-invalid value from the previous session.
+ */
+export function clearCsrfToken(): void {
+  csrfToken = undefined;
+  csrfTokenRequest = undefined;
+}
+
 export const api = axios.create({
   baseURL: apiBaseUrl,
   withCredentials: true,
