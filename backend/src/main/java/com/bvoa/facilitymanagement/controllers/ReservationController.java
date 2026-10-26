@@ -13,7 +13,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -67,6 +69,23 @@ public class ReservationController {
         return reservationService.assignLongestUnusedBin(facilityId, reservationId, staff.getUsername());
     }
 
+    @GetMapping("/bins")
+    @PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'BIN_ASSIGN')")
+    public java.util.List<ReservationService.StorageBinOption> getStorageBins(@PathVariable Long facilityId) {
+        return reservationService.getStorageBins(facilityId);
+    }
+
+    @PutMapping("/reservations/{reservationId}/bin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'BIN_ASSIGN')")
+    public void updateBin(
+            @PathVariable Long facilityId,
+            @PathVariable Long reservationId,
+            @RequestBody UpdateBinAssignment request,
+            @AuthenticationPrincipal UserDetails staff) {
+        reservationService.updateBinAssignment(facilityId, reservationId, request.storageBinId(), staff.getUsername());
+    }
+
     @PostMapping("/reservations/{reservationId}/check-in/front-entrance")
     @PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'CHECK_IN_CONFIRM')")
     public ReservationService.CheckInSummary confirmAtFrontEntrance(
@@ -98,6 +117,16 @@ public class ReservationController {
             facilityId, reservationId, request.status(), staff.getUsername());
     }
 
+    /** Removes an entry from the operational list without deleting its history. */
+    @DeleteMapping("/reservations/{reservationId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'RESERVATION_UPDATE')")
+    public void removeFromGuestList(
+            @PathVariable Long facilityId,
+            @PathVariable Long reservationId) {
+        reservationService.removeFromGuestList(facilityId, reservationId);
+    }
+
     public record CreateReservationRequest(
             @NotNull LocalDate serviceDate,
             @NotBlank @Size(max = 255) String requestedName,
@@ -110,6 +139,8 @@ public class ReservationController {
     public record FrontEntranceCheckIn(Long guestId, boolean createNameOnlyProfile) {}
 
     public record UpdateReservationStatus(@NotBlank @Size(max = 30) String status) {}
+
+    public record UpdateBinAssignment(Long storageBinId) {}
 
     public record UpdateReservation(
             @Size(max = 255) String requestedName,

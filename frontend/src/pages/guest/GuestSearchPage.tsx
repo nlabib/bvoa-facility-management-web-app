@@ -128,6 +128,7 @@ export default function GuestSearchPage() {
                         params={{
                           guestId: String(guest.id),
                         }}
+                        search={{ from: undefined }}
                         className="font-medium text-blue-600 hover:underline"
                       >
                         {guest.name}

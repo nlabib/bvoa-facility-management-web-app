@@ -45,9 +45,10 @@ check_in_confirmations
 Every successfully recorded caller creates a reservation with status
 `CALLED_IN`, even if all bins are already assigned. This makes the list a
 complete call-in record rather than a list of only accepted placements. The
-status changes to `CHECKED_IN` at the front entrance and to `BIN_ASSIGNED`
-only after a bin is assigned. A cancellation, no-show, or departure releases
-the bin but leaves the list row and audit history intact.
+status changes to `CHECKED_IN` at the front entrance. The `CALLED_IN`,
+`NO_SHOW`, `CANCELLED_EARLY`, and `CANCELLED_LATE` transitions explicitly
+release an active bin and reset the bin selector; other status changes retain
+the selection and audit history.
 
 `requested_name_normalized` is useful for search (for example, trimmed,
 case-folded, and whitespace-collapsed), but never make it unique. Model the
@@ -87,6 +88,8 @@ POST /api/facilities/{facilityId}/reservation-requests
 GET /api/facilities/{facilityId}/reservations?serviceDate=YYYY-MM-DD
 PATCH /api/facilities/{facilityId}/reservations/{reservationId}
 POST /api/facilities/{facilityId}/reservations/{reservationId}/assign-bin
+GET /api/facilities/{facilityId}/bins
+PUT /api/facilities/{facilityId}/reservations/{reservationId}/bin
 POST /api/facilities/{facilityId}/reservations/{reservationId}/check-in/front-entrance
 POST /api/facilities/{facilityId}/reservations/{reservationId}/check-in/storage-area
 PATCH /api/facilities/{facilityId}/reservations/{reservationId}/status
@@ -127,14 +130,15 @@ the facility roles before enabling the endpoints. The only client identity used
 for audit fields is the authenticated staff session; no staff ID is accepted in
 a request body.
 
-When a reservation becomes no-show, cancelled, or departed, update its status
-and set `released_at`/`release_reason` on the active assignment in the same
-transaction. Never delete the request, reservation, assignment, or station
-confirmation: the nightly list and reports need that history.
+When a reservation becomes called-in again, no-show, or cancelled, update its
+status and set `released_at`/`release_reason` on the active assignment in the
+same transaction. Never delete the request, reservation, or assignment: the
+nightly list and reports need that history.
 
-The status endpoint accepts `NO_SHOW`, `CANCELLED_EARLY`, `CANCELLED_LATE`,
-`LEFT_EARLY`, and `LEFT_LATE`; it releases the active bin in the same
-transaction. The distinct 7:45 reserved-placement and 8:00 ordinary no-show
+The status endpoint accepts `CALLED_IN`, `CHECKED_IN`, `OVERFLOW`, `NO_SHOW`,
+`CANCELLED_EARLY`, `CANCELLED_LATE`, `LEFT_EARLY`, and `LEFT_LATE`. It releases
+the active bin only for called-in, no-show, and cancellation transitions. The
+distinct 7:45 reserved-placement and 8:00 ordinary no-show
 policies belong in a separate scheduled/manual-processing service that selects
 only eligible program and late-arrival rows before calling this operation.
 
@@ -156,6 +160,16 @@ the profile-linking operation: send either an existing `guestId` or
 `createNameOnlyProfile=true`, never both. Bin assignment is accepted only
 after that front-entrance check-in, reflecting the two physical stations.
 
+The Guest List's bin selector shows the public `bin_number` label, never the
+internal storage-bin ID. It supports choosing an available bin or clearing an
+existing assignment; the API locks the selected bin and retains the partial
+unique-index guarantee against conflicts.
+
+The Guest List displays check-in confirmation under each guest's name. Moving
+a linked guest to `CHECKED_IN` records the front-entrance confirmation; assigning
+a bin records the storage-area confirmation. The display changes from `0/2` or
+`1/2` to **Fully checked-in** once both confirmations are present.
+
 The state machine should keep the documented operational statuses (including
 no-show and early cancellation/departure) separate from station confirmations.
 Late-arrival reason/program eligibility should be stored as structured values,
@@ -172,5 +186,17 @@ the normal 8:00 no-show process remain distinct and auditable.
   guest-profile linkage.
 - Releasing a reservation makes its bin available while preserving the nightly
   entry and its check-in confirmations.
+
+The Guest-list **Remove** action is a separate logical removal: it releases an
+active bin, hides the row from the operational list, and retains the underlying
+reservation for reporting and audit. It is implemented by
+`20261026020000_add_guest_list_removal.sql`; it does not delete guest profiles
+or historical reservation data.
+
+An existing guest profile can appear only once on a facility's Guest List for a
+given date. The search UI disables an already-listed profile, the service checks
+again while locking that profile, and the database has a partial unique index as
+the final transactional guarantee. Caller-only reservations remain allowed,
+because they deliberately have no linked profile yet.
 - The front-entrance and storage-area APIs are idempotent per station and show
   a one-of-two discrepancy accurately.

@@ -54,7 +54,7 @@ The reservation foundation is also now implemented: a name-only request is separ
 | FR-08 | Staff can record distinct front-entrance and storage-area check-in confirmations. | Core | SRC-02 Check-In and Safety | AT-FR-08 station confirmations and discrepancy indicator | In progress |
 | FR-09 | The system supports approved late arrivals and separate ordinary/reserved-placement no-show processes. | Core | SRC-02 No-Show Processing; Call-In workflow | AT-FR-09 late exceptions, 7:45 reserved and 8:00 ordinary paths | Planned — not verified |
 | FR-10 | The system supports configurable reservation rules for program participants with special benefits. | Core | SRC-02 Program-Specific Operating Rules | AT-FR-10 program-rule application test | Planned — not verified |
-| FR-11 | Staff can record participation in services and activities. | Conditional | SRC-02 Activity Tracking | AT-FR-11 activity recording and invalid-entry test | Planned — not verified |
+| FR-11 | Staff can record participation in services and activities. | Conditional | SRC-02 Activity Tracking | AT-FR-11 activity recording and invalid-entry test | In progress |
 | FR-12 | Staff can view guest activity and attendance histories. | Conditional | SRC-01; SRC-04 activity scenarios | AT-FR-12 history accuracy and guest-isolation test | Planned — not verified |
 | FR-13 | Administrators can configure additional activity and service types. | Conditional | SRC-01 | AT-FR-13 authorized activity-type configuration | Planned — not verified |
 | FR-14 | The system supports multiple shelter locations. | Core | SRC-01; SRC-05 architecture | AT-FR-14 location-specific data and capacity test | Planned — not verified |

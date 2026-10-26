@@ -71,6 +71,10 @@ and `CHECK_IN_CONFIRM` to the applicable facility roles before enabling the
 nightly-list, check-in, and bin-assignment endpoints. The precise reservation
 routes and workflow are documented in [RESERVATIONS_AND_CHECKIN.md](RESERVATIONS_AND_CHECKIN.md).
 
+Activity recording is also facility-scoped: `POST /api/facilities/{facilityId}/activities`
+requires `ACTIVITY_CREATE`. The facility ID is taken exclusively from the route,
+not from the browser request body.
+
 ## Configuration and deployment
 
 | Variable | Local default | Production guidance |
@@ -81,6 +85,15 @@ routes and workflow are documented in [RESERVATIONS_AND_CHECKIN.md](RESERVATIONS
 | `SESSION_COOKIE_SECURE` | `false` | Set `true` in HTTPS production, especially with `SameSite=None`. |
 
 Prefer frontend and API subdomains under one parent site (for example, `app.example.org` and `api.example.org`). If they are on unrelated sites, modern browsers can restrict session cookies even when CORS is correct.
+
+### Local development administrator
+
+The `local` Spring profile creates a local-only administrator, a development
+facility when none exists, and an explicitly enumerated set of application
+permissions. Set `LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD`; there is no
+default password. Start it with `SPRING_PROFILES_ACTIVE=local`. This initializer
+never runs in the default or production profile and does not make `ADMIN` a
+global permission bypass.
 
 Before production activation:
 

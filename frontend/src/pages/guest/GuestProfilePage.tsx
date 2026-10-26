@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
 import { useGuest } from "../../hooks/useGuests";
@@ -9,6 +9,9 @@ export default function GuestProfilePage() {
   const { guestId } = useParams({
     from: "/main/guests/$guestId",
   });
+  const { from } = useSearch({ from: "/main/guests/$guestId" });
+  const backTo = from === "guest-list" ? "/reservations" : "/guests";
+  const backLabel = from === "guest-list" ? "Back to Guest List" : "Back to Guests";
 
   const id = Number(guestId);
 
@@ -33,10 +36,10 @@ export default function GuestProfilePage() {
 
         <button
           type="button"
-          onClick={() => navigate({ to: "/guests" })}
+          onClick={() => navigate({ to: backTo })}
           className="mt-4 cursor-pointer text-blue-600 hover:underline"
         >
-          Back to Guests
+          {backLabel}
         </button>
       </div>
     );
@@ -47,11 +50,11 @@ export default function GuestProfilePage() {
       {/* Back button */}
       <button
         type="button"
-        onClick={() => navigate({ to: "/guests" })}
+        onClick={() => navigate({ to: backTo })}
         className="mb-6 flex cursor-pointer items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
       >
         <ArrowLeft size={18} />
-        Back to Guests
+        {backLabel}
       </button>
 
       {/* Profile header */}

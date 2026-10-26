@@ -14,6 +14,7 @@ import DashboardPage from "../pages/DashboardPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
 import GuestProfilePage from "../pages/guest/GuestProfilePage";
 import ReservationListPage from "../pages/ReservationListPage";
+import ActivityLogPage from "../pages/ActivityLogPage";
 import { getCurrentStaffMember } from "../services/auth";
 
 // Root route
@@ -74,12 +75,21 @@ const guestProfileRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/guests/$guestId",
   component: GuestProfilePage,
+  validateSearch: (search: Record<string, unknown>) => ({
+    from: search.from === "guest-list" ? "guest-list" : undefined,
+  }),
 });
 
 const reservationListRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/reservations",
   component: ReservationListPage,
+});
+
+const activityLogRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/activities",
+  component: ActivityLogPage,
 });
 
 // Combine routes
@@ -93,6 +103,7 @@ const routeTree = rootRoute.addChildren([
     guestsRoute,
     guestProfileRoute,
     reservationListRoute,
+    activityLogRoute,
   ]),
 ]);
 

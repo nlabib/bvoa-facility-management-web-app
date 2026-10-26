@@ -1,7 +1,7 @@
 
 import { useNavigate } from "@tanstack/react-router";
 import axios from "axios";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { signIn } from "../services/auth";
 
 export default function LoginPage() {
@@ -9,7 +9,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setIsSubmitting(true);

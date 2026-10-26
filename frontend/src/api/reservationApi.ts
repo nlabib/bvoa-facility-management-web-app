@@ -18,7 +18,16 @@ export interface Reservation {
   status: string;
   listedGuestId: number | null;
   checkedInGuestId: number | null;
+  assignedBinId: number | null;
+  assignedBinLabel: number | null;
+  binSelectionMade: boolean;
   confirmationCount: number;
+}
+
+export interface StorageBinOption {
+  id: number;
+  label: number;
+  available: boolean;
 }
 
 export interface ReservationInput {
@@ -47,4 +56,17 @@ export function updateReservation(id: number, input: ReservationInput): Promise<
 
 export function updateReservationStatus(id: number, status: string): Promise<void> {
   return api.patch(`${reservationsPath}/${id}/status`, { status });
+}
+
+export function removeFromGuestList(id: number): Promise<void> {
+  return api.delete(`${reservationsPath}/${id}`);
+}
+
+export function getStorageBins(): Promise<StorageBinOption[]> {
+  return api.get<StorageBinOption[]>(`${reservationsPath.replace(/\/reservations$/, "/bins")}`)
+    .then((response) => response.data);
+}
+
+export function updateReservationBin(id: number, storageBinId: number | null): Promise<void> {
+  return api.put(`${reservationsPath}/${id}/bin`, { storageBinId });
 }
