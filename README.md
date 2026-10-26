@@ -105,27 +105,60 @@ The scripts will:
 3. Install frontend dependencies.
 4. Download backend dependencies and compile the application.
 
-### 3. Configure Environment Variables
+### 3. Start the Local Database
 
-The backend requires a connection to the Supabase PostgreSQL database.
+From the repository root, start the Dockerized PostgreSQL database:
 
-Database credentials should be obtained from the project administrator and configured locally.
+```bash
+docker compose up -d
+```
 
-Never commit passwords, database connection strings containing credentials, or other secrets to GitHub.
+PostgreSQL is available on the standard port `localhost:5432`. If another
+service is already using that port, stop or reconfigure it before starting
+this database.
 
-### 4. Start the Backend
+The local Spring profile connects to this database and creates an enabled
+`admin@localhost` staff account with the `local-admin` password. It assigns the
+`ADMIN` role at every facility and creates a `Local Development Facility` if
+the database has no facilities. Override the login with `LOCAL_ADMIN_EMAIL`
+and `LOCAL_ADMIN_PASSWORD` when starting the backend. These defaults are for
+local development only and must never be used in production.
+
+Stop PostgreSQL with `docker compose down`. The named volume preserves local
+data; `docker compose down -v` removes the local database and its data.
+
+### 4. Configure Environment Variables
+
+The Docker database and the deployed database are separate:
+
+- **Local development:** use the `local` Spring profile. It connects to the
+  Docker database on `localhost:5432` and enables the local-only admin
+  initializer.
+- **Deployment:** continue using Supabase PostgreSQL. Configure the backend
+  host's environment with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from your
+  Supabase session-pooler connection details, plus `DDL_AUTO=none`. For
+  example, Supabase provides a JDBC URL similar to
+  `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require`;
+  use the matching Supabase username and database password. Do not activate
+  the `local` Spring profile in deployment.
+
+Never commit production passwords, database connection strings containing
+credentials, or other secrets to GitHub.
+
+### 5. Start the Backend
 
 **macOS:**
 
 ```bash
 cd backend
-./mvnw spring-boot:run
+SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
 ```
 
 **Windows:**
 
 ```powershell
 cd backend
+$env:SPRING_PROFILES_ACTIVE="local"
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -133,9 +166,10 @@ The backend runs at:
 
 `http://localhost:8080`
 
-**Note:** The database connection must be configured before starting the backend with JPA and Flyway enabled.
+The local profile initializes the schema with Hibernate and provisions the
+local administrator at startup.
 
-### 5. Start the Frontend
+### 6. Start the Frontend
 
 Open a separate terminal:
 
@@ -174,7 +208,10 @@ On Windows, replace `./mvnw` with `.\mvnw.cmd`.
 
 ## Database
 
-The application uses Supabase-hosted PostgreSQL.
+The application uses PostgreSQL. For local development,
+`docker-compose.yml` provides a Dockerized PostgreSQL instance. Production can
+continue to use Supabase-hosted PostgreSQL; the local Compose database does
+not replace or modify the deployed Supabase database.
 
 Spring Boot communicates with the database through Spring Data JPA and the PostgreSQL JDBC driver.
 
@@ -223,4 +260,3 @@ git push -u origin feature/login-page
 ## Project Status
 
 Initial project setup is in progress. Guest APIs, browser-session security, configurable authorization data structures, and the supporting security tests are present; core shelter workflows and production deployment still require further implementation and configuration.
-

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import axios from "axios";
 import { Search, Plus, Trash2 } from "lucide-react";
 
-import { useGuests, useGuestSearch } from "../../hooks/useGuests";
+import { useDeleteGuest, useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
 import DeleteGuestModal from "./DeleteGuestModal";
 import type { Guest } from "../../api/guestApi";
@@ -13,6 +14,7 @@ export default function GuestSearchPage() {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [guestToDelete, setGuestToDelete] = useState<Guest | null>(null);
+  const deleteGuest = useDeleteGuest();
 
   const allGuestsQuery = useGuests(searchName === null);
 
@@ -29,7 +31,14 @@ export default function GuestSearchPage() {
     isLoading,
     isError,
     isFetching,
+    error,
   } = activeQuery;
+  const errorStatus = axios.isAxiosError(error) ? error.response?.status : undefined;
+  const errorMessage = errorStatus === 401
+    ? "You are not authorized to view guests. Please sign in again."
+    : errorStatus === 403
+      ? "You are not authorized to view the guest list. Your account does not have the required permissions."
+      : "Failed to load guests.";
 
   function handleSearch(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,9 +48,26 @@ export default function GuestSearchPage() {
     setSearchName(name === "" ? null : name);
   }
 
-  function handleDelete() {
-    // TODO: Implement guest deletion
+  function openDeleteConfirmation(guest: Guest) {
+    deleteGuest.reset();
+    setGuestToDelete(guest);
+  }
+
+  function closeDeleteConfirmation() {
+    if (deleteGuest.isPending) return;
     setGuestToDelete(null);
+    deleteGuest.reset();
+  }
+
+  async function handleDelete() {
+    if (!guestToDelete) return;
+
+    try {
+      await deleteGuest.mutateAsync(guestToDelete.id);
+      setGuestToDelete(null);
+    } catch {
+      // The confirmation modal displays the mutation error.
+    }
   }
 
   return (
@@ -94,8 +120,8 @@ export default function GuestSearchPage() {
         )}
 
         {isError && (
-          <p className="text-red-500">
-            Failed to load guests.
+          <p role="alert" className="text-red-500">
+            {errorMessage}
           </p>
         )}
 
@@ -149,7 +175,7 @@ export default function GuestSearchPage() {
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
-                        onClick={() => setGuestToDelete(guest)}
+                        onClick={() => openDeleteConfirmation(guest)}
                         aria-label={`Delete ${guest.name}`}
                         className="cursor-pointer rounded-md p-2 text-red-600 hover:bg-red-50"
                       >
@@ -180,7 +206,9 @@ export default function GuestSearchPage() {
       <DeleteGuestModal
         isOpen={guestToDelete !== null}
         guestName={guestToDelete?.name ?? ""}
-        onClose={() => setGuestToDelete(null)}
+        isPending={deleteGuest.isPending}
+        errorMessage={deleteGuest.isError ? "Failed to delete guest. Please try again." : null}
+        onClose={closeDeleteConfirmation}
         onConfirm={handleDelete}
       />
     </div>

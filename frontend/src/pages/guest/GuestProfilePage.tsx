@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { ArrowLeft, Trash2 } from "lucide-react";
 
-import { useGuest } from "../../hooks/useGuests";
+import { useDeleteGuest, useGuest } from "../../hooks/useGuests";
 import DeleteGuestModal from "./DeleteGuestModal";
 
 export default function GuestProfilePage() {
@@ -15,6 +15,7 @@ export default function GuestProfilePage() {
   const id = Number(guestId);
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const deleteGuest = useDeleteGuest();
 
   const {
     data: guest,
@@ -22,9 +23,19 @@ export default function GuestProfilePage() {
     isError,
   } = useGuest(id);
 
-  function handleDelete() {
-    // TODO: Implement guest deletion
-    setShowDeleteConfirm(false);
+  function openDeleteConfirmation() {
+    deleteGuest.reset();
+    setShowDeleteConfirm(true);
+  }
+
+  async function handleDelete() {
+    try {
+      await deleteGuest.mutateAsync(id);
+      setShowDeleteConfirm(false);
+      await navigate({ to: "/guests" });
+    } catch {
+      // The confirmation modal displays the mutation error.
+    }
   }
 
   if (isLoading) {
@@ -77,7 +88,7 @@ export default function GuestProfilePage() {
 
         <button
           type="button"
-          onClick={() => setShowDeleteConfirm(true)}
+          onClick={openDeleteConfirmation}
           className="flex cursor-pointer items-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"
         >
           <Trash2 size={18} />
@@ -118,7 +129,13 @@ export default function GuestProfilePage() {
       <DeleteGuestModal
         isOpen={showDeleteConfirm}
         guestName={guest.name}
-        onClose={() => setShowDeleteConfirm(false)}
+        isPending={deleteGuest.isPending}
+        errorMessage={deleteGuest.isError ? "Failed to delete guest. Please try again." : null}
+        onClose={() => {
+          if (deleteGuest.isPending) return;
+          setShowDeleteConfirm(false);
+          deleteGuest.reset();
+        }}
         onConfirm={handleDelete}
       />
     </div>

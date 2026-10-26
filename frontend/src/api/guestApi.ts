@@ -5,12 +5,16 @@ export interface Guest {
     name: string;
 }
 
+interface GuestPage {
+    content: Guest[];
+}
+
 export function searchGuests(name: string): Promise<Guest[]> {
-    return api.get<Guest[]>(`/guests/search`, { params: { name } }).then((response) => response.data);
+    return api.get<GuestPage>(`/guests/search`, { params: { name } }).then((response) => response.data.content);
 }
 
 export function getGuests(): Promise<Guest[]> {
-    return api.get<Guest[]>(`/guests`).then((response) => response.data);
+    return api.get<GuestPage>(`/guests`).then((response) => response.data.content);
 }   
 
 export function getGuest(id: number): Promise<Guest> {
@@ -25,3 +29,6 @@ export function updateGuest(guest: Guest): Promise<Guest> {
     return api.put<Guest>(`/guests/${guest.id}`, guest).then((response) => response.data);
 }
 
+export function deleteGuest(id: number): Promise<void> {
+    return api.delete<void>(`/guests/${id}`).then(() => undefined);
+}

@@ -8,13 +8,20 @@ import org.springframework.data.repository.query.Param;
 public interface RolePermissionRepository extends JpaRepository<RolePermission, Long> {
 
     @Query("""
-        select count(rolePermission) > 0
-        from FacilityStaffRole assignment, RolePermission rolePermission
+        select count(assignment) > 0
+        from FacilityStaffRole assignment
         where lower(assignment.staffUser.email) = lower(:email)
           and assignment.facility.id = :facilityId
-          and assignment.role = rolePermission.role
           and assignment.role.enabled = true
-          and rolePermission.permission.code = :permissionCode
+          and (
+            assignment.role.code = 'ADMIN'
+            or exists (
+                select rolePermission.id
+                from RolePermission rolePermission
+                where rolePermission.role = assignment.role
+                  and rolePermission.permission.code = :permissionCode
+            )
+          )
         """)
     boolean hasRoleDerivedPermission(
         @Param("email") String email,
