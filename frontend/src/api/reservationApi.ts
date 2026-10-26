@@ -16,12 +16,14 @@ export interface Reservation {
   lateArrivalReason: string | null;
   notes: string | null;
   status: string;
+  listedGuestId: number | null;
   checkedInGuestId: number | null;
   confirmationCount: number;
 }
 
 export interface ReservationInput {
   requestedName: string;
+  guestProfileId?: number;
   programCode?: string;
   lateArrivalReason?: string;
   notes?: string;

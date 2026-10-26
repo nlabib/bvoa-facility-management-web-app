@@ -41,6 +41,10 @@ public class ReservationService {
         String programCode = request.programCode() == null || request.programCode().isBlank()
             ? "EMERGENCY_SHELTER" : request.programCode().trim();
         String lateReason = normalizeLateArrivalReason(request.lateArrivalReason());
+        Long guestProfileId = request.guestProfileId();
+        if (guestProfileId != null && !guestExists(guestProfileId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Guest profile not found");
+        }
 
         Long requestId = jdbc.queryForObject("""
                 INSERT INTO reservation_requests
@@ -51,10 +55,10 @@ public class ReservationService {
                 """, Long.class, facilityId, Date.valueOf(request.serviceDate()), requestedName,
                 normalizedName, programCode, lateReason, blankToNull(request.notes()), staffId);
         Long reservationId = jdbc.queryForObject("""
-                INSERT INTO reservations (request_id, facility_id, service_date)
-                VALUES (?, ?, ?)
+                INSERT INTO reservations (request_id, facility_id, service_date, listed_guest_id)
+                VALUES (?, ?, ?, ?)
                 RETURNING id
-                """, Long.class, requestId, facilityId, Date.valueOf(request.serviceDate()));
+                """, Long.class, requestId, facilityId, Date.valueOf(request.serviceDate()), guestProfileId);
         return new ReservationSummary(reservationId, requestId, request.serviceDate(), requestedName, "CALLED_IN");
     }
 
@@ -62,7 +66,7 @@ public class ReservationService {
     public List<ReservationListItem> getNightlyReservations(Long facilityId, LocalDate serviceDate) {
         return jdbc.query("""
                 SELECT r.id, r.service_date, q.requested_name, q.program_code,
-                       q.late_arrival_reason, q.notes, r.status, r.checked_in_guest_id,
+                       q.late_arrival_reason, q.notes, r.status, r.listed_guest_id, r.checked_in_guest_id,
                        (SELECT COUNT(*) FROM check_in_confirmations c WHERE c.reservation_id = r.id)
                 FROM reservations r JOIN reservation_requests q ON q.id = r.request_id
                 WHERE r.facility_id = ? AND r.service_date = ?
@@ -70,7 +74,8 @@ public class ReservationService {
                 """, (resultSet, rowNum) -> new ReservationListItem(
                     resultSet.getLong(1), resultSet.getObject(2, LocalDate.class), resultSet.getString(3),
                     resultSet.getString(4), resultSet.getString(5), resultSet.getString(6),
-                    resultSet.getString(7), resultSet.getObject(8, Long.class), resultSet.getInt(9)),
+                    resultSet.getString(7), resultSet.getObject(8, Long.class), resultSet.getObject(9, Long.class),
+                    resultSet.getInt(10)),
                 facilityId, Date.valueOf(serviceDate));
     }
 
@@ -235,6 +240,11 @@ public class ReservationService {
         return staff.getId();
     }
 
+    private boolean guestExists(Long guestId) {
+        Integer found = jdbc.queryForObject("SELECT COUNT(*) FROM guests WHERE id = ?", Integer.class, guestId);
+        return found != null && found > 0;
+    }
+
     private static void ensureAssignable(ReservationRow reservation) {
         if (!("CHECKED_IN".equals(reservation.status()) || "BIN_ASSIGNED".equals(reservation.status()))) {
             throw conflict("Reservation is not eligible for a bin assignment");
@@ -284,5 +294,6 @@ public class ReservationService {
     public record ReservationStatusSummary(long reservationId, String status) {}
     public record ReservationListItem(long reservationId, LocalDate serviceDate, String requestedName,
                                       String programCode, String lateArrivalReason, String notes,
-                                      String status, Long checkedInGuestId, int confirmationCount) {}
+                                      String status, Long listedGuestId, Long checkedInGuestId,
+                                      int confirmationCount) {}
 }

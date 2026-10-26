@@ -101,6 +101,7 @@ public class ReservationController {
     public record CreateReservationRequest(
             @NotNull LocalDate serviceDate,
             @NotBlank @Size(max = 255) String requestedName,
+            Long guestProfileId,
             @Size(max = 100) String programCode,
             @Size(max = 30) String lateArrivalReason,
             @Size(max = 4000) String notes) {}

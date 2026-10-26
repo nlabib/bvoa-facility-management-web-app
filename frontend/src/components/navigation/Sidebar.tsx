@@ -19,7 +19,7 @@ function Sidebar() {
         </li>
         <li className="mb-2">
           <Link to="/reservations" className="block w-full cursor-pointer rounded p-2 hover:bg-gray-600">
-            Nightly reservations
+            Guest list
           </Link>
         </li>
         <li className="mb-2">

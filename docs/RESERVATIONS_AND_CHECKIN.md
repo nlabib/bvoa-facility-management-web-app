@@ -31,7 +31,8 @@ reservation_requests
 
 reservations
   id, request_id (unique), facility_id, service_date, status,
-  checked_in_guest_id (nullable), created_at, cancelled_or_released_at
+  listed_guest_id (nullable), checked_in_guest_id (nullable), created_at,
+  cancelled_or_released_at
 
 bin_assignments
   id, reservation_id, storage_bin_id, assigned_at, assigned_by_staff_user_id,
@@ -70,6 +71,12 @@ with a second partial unique index on `bin_assignments (reservation_id)` where
 `released_at is null`. Make the new foreign keys `NOT NULL` where the workflow
 requires them and index `reservation_requests (facility_id, service_date)` and
 `reservations (facility_id, service_date, status)` for the nightly list.
+
+`listed_guest_id` is an optional staff-selected profile link from the Guest
+list search. It lets staff open the chosen profile while retaining the caller's
+given name. It is not a check-in: `checked_in_guest_id` remains the identity
+confirmed at the front entrance and can be unset or different from the listed
+profile if the caller used a different name.
 
 ## Transactional assignment service
 
@@ -112,7 +119,8 @@ Pessimistic locking plus the partial unique index protects against that race,
 including future code paths that forget to lock first.
 
 This design is implemented by the `20261025100000_add_reservations_and_bin_assignments.sql`
-migration and `ReservationController`/`ReservationService`. The controller uses
+and `20261026000000_add_reservation_profile_link.sql` migrations and
+`ReservationController`/`ReservationService`. The controller uses
 facility-scoped permissions (`RESERVATION_CREATE`, `RESERVATION_READ`,
 `RESERVATION_UPDATE`, `BIN_ASSIGN`, and `CHECK_IN_CONFIRM`). Provision those permissions in
 the facility roles before enabling the endpoints. The only client identity used
@@ -139,9 +147,11 @@ belongings were deposited and may occur later. The screen should make a single
 confirmation visibly incomplete rather than treating either confirmation as a
 complete check-in.
 
-The frontend route `/reservations` provides the call-in list and in-place
-editing of the caller name, program, approved late-arrival reason, and note.
-It deliberately does not link a profile at creation. The front-entrance API is
+The frontend route `/reservations` is labeled **Guest list** and provides a
+date-driven, printable call-in table, profile search/add panel, expandable
+profile actions, and in-place editing of the caller name, program, approved
+late-arrival reason, and note. Selecting or creating a profile from search
+stores `listed_guest_id`; it does not complete check-in. The front-entrance API is
 the profile-linking operation: send either an existing `guestId` or
 `createNameOnlyProfile=true`, never both. Bin assignment is accepted only
 after that front-entrance check-in, reflecting the two physical stations.
