@@ -24,6 +24,10 @@ ALTER TABLE bin_assignments DROP CONSTRAINT IF EXISTS bin_assignments_storage_bi
 ALTER TABLE activities DROP CONSTRAINT IF EXISTS activities_guest_id_fkey;
 ALTER TABLE activities DROP CONSTRAINT IF EXISTS activities_facility_id_fkey;
 
+-- This trigger references bin_assignments.storage_bin_id and PostgreSQL does
+-- not allow that column's type to change while the trigger is installed.
+DROP TRIGGER IF EXISTS trg_verify_bin_assignment_facility ON bin_assignments;
+
 ALTER TABLE facility ALTER COLUMN id TYPE BIGINT;
 ALTER TABLE guests ALTER COLUMN id TYPE BIGINT;
 ALTER TABLE room ALTER COLUMN id TYPE BIGINT;
@@ -111,3 +115,7 @@ ALTER TABLE activities
 ALTER TABLE activities
     ADD CONSTRAINT activities_facility_id_fkey
     FOREIGN KEY (facility_id) REFERENCES facility(id);
+
+CREATE TRIGGER trg_verify_bin_assignment_facility
+BEFORE INSERT OR UPDATE OF reservation_id, storage_bin_id ON bin_assignments
+FOR EACH ROW EXECUTE FUNCTION verify_bin_assignment_facility();
