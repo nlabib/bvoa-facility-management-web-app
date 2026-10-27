@@ -2,7 +2,7 @@
 
 **Project:** BVoA Facility Management Web App  
 **Version:** 0.2
-**Updated:** October 25, 2026
+**Updated:** October 26, 2026
 **Status convention:** `Planned — not verified` means the requirement is in the approved working baseline but has not yet been verified as delivered. `Implemented — pending acceptance` means code and targeted automated evidence exist, but release/feature acceptance remains outstanding.
 
 ## Purpose and scope
@@ -22,11 +22,21 @@ The intended core deliverable is the daily shelter workflow: guest management an
 | SRC-05 | [DEPLOYMENT.md](DEPLOYMENT.md) | Deployment architecture and configuration constraints. |
 | SRC-06 | [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md) | Implemented browser-session, CSRF, and configurable facility-authorization design. |
 
-## Implementation update — October 25, 2026
+## Implementation update — October 26, 2026
 
 The project now has protected API routes, staff password sign-in, server-side sessions, CSRF protection, credentialed browser requests, and session-aware guest API calls. `GuestSecurityTests` provides passing automated evidence for unauthenticated rejection, CSRF enforcement, authenticated reads/mutations, and password-login session access; see [TESTING.md](TESTING.md).
 
-The configurable authorization database model (roles, permissions, role permissions, facility assignments, and individual facility overrides) is present. Administrative role-management screens/endpoints and resource-level facility-permission checks remain future work, so related requirements are correctly retained as `In progress`.
+The configurable authorization database model (roles, permissions, role permissions, facility assignments, and individual facility overrides) is present. Guest and reservation operations now use facility-scoped permission checks. Administrative role-management screens/endpoints and the remaining resource-level checks remain future work, so related requirements are correctly retained as `In progress`.
+
+The reservation and Guest List foundation is implemented: a name-only request is
+separate from a guest profile, a reservation retains the nightly operational
+record, PostgreSQL partial unique indexes prevent concurrent active-bin
+collisions, and front-entrance/storage-area confirmations are independently
+retained. The date-driven Guest List supports guest search/creation, duplicate
+prevention, linked profiles, notes, status changes, printed output, logical
+removal, and bin selection by public bin label. The program/no-show policy
+processor, capacity display, and PostgreSQL concurrency acceptance evidence are
+still outstanding.
 
 ## Status values
 
@@ -45,19 +55,19 @@ The configurable authorization database model (roles, permissions, role permissi
 | FR-01 | Authorized users can create, view, and edit guest profiles. | Core | SRC-01; SRC-02 Guest Profile and Intake; SRC-06 | AT-FR-01 profile CRUD and denied-access test | Implemented — pending acceptance |
 | FR-02 | Staff can search existing guests and create a name-only profile to complete later. | Core | SRC-02 Call-In workflow; Guest Profile and Intake | AT-FR-02 matching search, rapid name-only creation, later completion | Implemented — pending acceptance |
 | FR-03 | Staff can attach signed documents and see whether required forms are signed. | Core | SRC-02 Call-In workflow | AT-FR-03 attach, retrieve, and signed-indicator test | Planned — not verified |
-| FR-04 | Staff can record shelter call-ins and maintain a daily request list. | Core | SRC-02 Call-In workflow | AT-FR-04 call-in creation and daily-list test | Planned — not verified |
-| FR-05 | Staff can add searched guests to the nightly list, creating a profile in the same workflow when needed. | Core | SRC-02 Call-In workflow | AT-FR-05 existing/new guest nightly-list workflow | Planned — not verified |
+| FR-04 | Staff can record shelter call-ins and maintain a daily request list. | Core | SRC-02 Call-In workflow | AT-FR-04 call-in creation and daily-list test | Implemented — pending acceptance |
+| FR-05 | Staff can add searched guests to the nightly list, creating a profile in the same workflow when needed. | Core | SRC-02 Call-In workflow | AT-FR-05 existing/new guest nightly-list workflow | Implemented — pending acceptance |
 | FR-06 | Staff can record reservation outcome and see spaces available at each location. | Core | SRC-02 Emergency shelter; SRC-01 FR-14 | AT-FR-06 outcome and per-location capacity test | Planned — not verified |
-| FR-07 | Staff can update notes, check-in status, cancellations, no-shows, and early departures without deleting reservation history. | Core | SRC-02 Call-In workflow | AT-FR-07 status changes, released space, retained history | Planned — not verified |
-| FR-08 | Staff can record distinct front-entrance and storage-area check-in confirmations. | Core | SRC-02 Check-In and Safety | AT-FR-08 station confirmations and discrepancy indicator | Planned — not verified |
+| FR-07 | Staff can update notes, check-in status, cancellations, no-shows, and early departures without deleting reservation history. | Core | SRC-02 Call-In workflow | AT-FR-07 status changes, released space, retained history | Implemented — pending acceptance |
+| FR-08 | Staff can record distinct front-entrance and storage-area check-in confirmations. | Core | SRC-02 Check-In and Safety | AT-FR-08 station confirmations and discrepancy indicator | Implemented — pending acceptance |
 | FR-09 | The system supports approved late arrivals and separate ordinary/reserved-placement no-show processes. | Core | SRC-02 No-Show Processing; Call-In workflow | AT-FR-09 late exceptions, 7:45 reserved and 8:00 ordinary paths | Planned — not verified |
 | FR-10 | The system supports configurable reservation rules for program participants with special benefits. | Core | SRC-02 Program-Specific Operating Rules | AT-FR-10 program-rule application test | Planned — not verified |
-| FR-11 | Staff can record participation in services and activities. | Conditional | SRC-02 Activity Tracking | AT-FR-11 activity recording and invalid-entry test | Planned — not verified |
+| FR-11 | Staff can record participation in services and activities. | Conditional | SRC-02 Activity Tracking | AT-FR-11 activity recording and invalid-entry test | In progress |
 | FR-12 | Staff can view guest activity and attendance histories. | Conditional | SRC-01; SRC-04 activity scenarios | AT-FR-12 history accuracy and guest-isolation test | Planned — not verified |
 | FR-13 | Administrators can configure additional activity and service types. | Conditional | SRC-01 | AT-FR-13 authorized activity-type configuration | Planned — not verified |
 | FR-14 | The system supports multiple shelter locations. | Core | SRC-01; SRC-05 architecture | AT-FR-14 location-specific data and capacity test | Planned — not verified |
 | FR-15 | Administrators can configure capacity, rooms, and storage spaces. | Core | SRC-02 Storage and Linen | AT-FR-15 authorized resource configuration test | Planned — not verified |
-| FR-16 | Staff can assign, update, and reassign guest storage bins. | Core | SRC-02 Storage and Linen | AT-FR-16 assignment, reassignment, and availability test | Planned — not verified |
+| FR-16 | Staff can assign, update, and reassign guest storage bins. | Core | SRC-02 Storage and Linen | AT-FR-16 assignment, reassignment, and availability test | Implemented — pending acceptance |
 | FR-17 | Staff can record linen usage and identify linens requiring washing. | Core | SRC-02 Storage and Linen | AT-FR-17 counter/threshold and reassignment-reset test | Planned — not verified |
 | FR-18 | Staff can print a wash list and bulk-mark linens clean after laundering. | Core | SRC-02 Storage and Linen | AT-FR-18 printable list and bulk-clean test | Planned — not verified |
 | FR-19 | Staff can record suspensions with reason and applicable period. | Core | SRC-02 Guest Profile and Intake | AT-FR-19 suspension creation and audit-visible details | Planned — not verified |

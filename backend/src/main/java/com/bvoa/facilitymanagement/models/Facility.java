@@ -55,8 +55,6 @@ import java.util.List;
     @OneToOne(mappedBy = "facility", cascade = CascadeType.ALL)
     private FacilitySettings settings;
 
-    // getters and setters
-
     public Long getId() {
         return id;
     }

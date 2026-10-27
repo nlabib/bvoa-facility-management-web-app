@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { Search, Plus } from "lucide-react";
 import axios from "axios";
 import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
-import { useDeleteGuest, useGuests, useGuestSearch } from "../../hooks/useGuests";
+import { useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
@@ -48,28 +49,6 @@ export default function GuestSearchPage() {
     const name = searchInput.trim();
 
     setSearchName(name === "" ? null : name);
-  }
-
-  function openDeleteConfirmation(guest: Guest) {
-    deleteGuest.reset();
-    setGuestToDelete(guest);
-  }
-
-  function closeDeleteConfirmation() {
-    if (deleteGuest.isPending) return;
-    setGuestToDelete(null);
-    deleteGuest.reset();
-  }
-
-  async function handleDelete() {
-    if (!guestToDelete) return;
-
-    try {
-      await deleteGuest.mutateAsync(guestToDelete.id);
-      setGuestToDelete(null);
-    } catch {
-      // The confirmation modal displays the mutation error.
-    }
   }
 
   return (
@@ -146,9 +125,6 @@ export default function GuestSearchPage() {
                     Guest Name
                   </th>
 
-                  <th className="px-4 py-3 text-right font-medium">
-                    Actions
-                  </th>
                 </tr>
               </thead>
 
@@ -168,6 +144,7 @@ export default function GuestSearchPage() {
                         params={{
                           guestId: String(guest.id),
                         }}
+                        search={{ from: undefined }}
                         className="font-medium text-blue-600 hover:underline"
                       >
                         {guest.name}

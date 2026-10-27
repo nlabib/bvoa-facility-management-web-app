@@ -5,9 +5,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Storage bins are the REAL assigned resource.
- * Guests get bins, not beds.
- * Bins track linen status and usage history.
+ * Storage bins are facility resources. Their nightly occupant is recorded in
+ * bin_assignments, not on a guest profile, so assignment history is retained.
  */
 @Entity
 public class StorageBin {
@@ -20,10 +19,6 @@ public class StorageBin {
     private LocalDate lastWashedDate; // When linens were last washed
     private Boolean linensFresh; // True if linens are clean and unused
     private Integer binNumber;
-
-    @OneToOne
-    @JoinColumn(name = "assigned_guest_id", unique = true)
-    private Guest assignedGuest;
 
     @ManyToOne
     private Facility facility; // Parent facility

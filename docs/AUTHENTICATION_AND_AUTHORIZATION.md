@@ -17,8 +17,8 @@ An unauthenticated request to any other API route receives `401 Unauthorized`. T
 ## Browser sign-in flow
 
 1. The frontend calls `GET /api/auth/csrf`.
-2. The backend supplies an `XSRF-TOKEN` cookie.
-3. The frontend sends form-encoded `username` and `password` to `POST /api/auth/login`, including the cookie value in the `X-XSRF-TOKEN` header.
+2. The backend supplies an `XSRF-TOKEN` cookie and returns its value in the response body.
+3. The frontend retains that CSRF value in memory and sends it as `X-XSRF-TOKEN` with form-encoded `username` and `password` to `POST /api/auth/login`.
 4. On success, Spring Security creates an HTTP session and returns `204 No Content`.
 5. Protected routes use `GET /api/auth/me` to confirm the session. Logout posts to `/api/auth/logout`, which invalidates the server session and clears `JSESSIONID`.
 
@@ -26,9 +26,9 @@ The Axios configuration (`frontend/src/services/api.ts`) uses `withCredentials` 
 
 ## CSRF protection
 
-CSRF protection is enabled for all state-changing requests, including login and logout. The SPA CSRF handler accepts the raw cookie value sent by Axios in `X-XSRF-TOKEN`; this is necessary because Spring Security's default masked-token handler is intended for server-rendered forms.
+CSRF protection is enabled for all state-changing requests, including login and logout. The SPA CSRF handler accepts the raw token sent by Axios in `X-XSRF-TOKEN`; this is necessary because Spring Security's default masked-token handler is intended for server-rendered forms. The frontend obtains that value from `/api/auth/csrf` and keeps it in memory instead of depending on JavaScript access to the API host's cookie. This works when the frontend and API are hosted on different origins; the API still validates the header against the cookie it receives.
 
-Do not disable CSRF to resolve a `403`. First obtain a token from `/api/auth/csrf`, retain the `XSRF-TOKEN` cookie, and send its value in the configured header.
+Do not disable CSRF to resolve a `403`. First obtain a token from `/api/auth/csrf`, retain the returned value in memory, and send it in the configured header.
 
 ## Staff accounts and password handling
 
@@ -71,7 +71,17 @@ staff_users + facility + permission
 @PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'RESERVATION_CREATE')")
 ```
 
-Do not use global role checks for facility resources. The route or loaded resource must supply the authoritative facility ID. Current guest routes are authenticated but do not yet carry facility context, so facility-permission checks have not been attached to them.
+Do not use global role checks for facility resources. The route or loaded resource must supply the authoritative facility ID. Guest routes are now under `/api/facilities/{facilityId}/guests` and require `GUEST_READ`, `GUEST_CREATE`, or `GUEST_UPDATE` at that facility. The frontend's temporary single-facility selector (`VITE_FACILITY_ID`) is not an authorization decision: the API independently verifies the route facility.
+
+Reservation routes use the same facility boundary. Provision
+`RESERVATION_CREATE`, `RESERVATION_READ`, `RESERVATION_UPDATE`, `BIN_ASSIGN`,
+and `CHECK_IN_CONFIRM` to the applicable facility roles before enabling the
+nightly-list, check-in, and bin-assignment endpoints. The precise reservation
+routes and workflow are documented in [RESERVATIONS_AND_CHECKIN.md](RESERVATIONS_AND_CHECKIN.md).
+
+Activity recording is also facility-scoped: `POST /api/facilities/{facilityId}/activities`
+requires `ACTIVITY_CREATE`. The facility ID is taken exclusively from the route,
+not from the browser request body.
 
 ## Configuration and deployment
 
@@ -83,6 +93,15 @@ Do not use global role checks for facility resources. The route or loaded resour
 | `SESSION_COOKIE_SECURE` | `false` | Set `true` in HTTPS production, especially with `SameSite=None`. |
 
 Prefer frontend and API subdomains under one parent site (for example, `app.example.org` and `api.example.org`). If they are on unrelated sites, modern browsers can restrict session cookies even when CORS is correct.
+
+### Local development administrator
+
+The `local` Spring profile creates a local-only administrator, a development
+facility when none exists, and an explicitly enumerated set of application
+permissions. Set `LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD`; there is no
+default password. Start it with `SPRING_PROFILES_ACTIVE=local`. This initializer
+never runs in the default or production profile and does not make `ADMIN` a
+global permission bypass.
 
 Before production activation:
 
@@ -101,5 +120,6 @@ Before production activation:
 - a state-changing request without CSRF receives `403`;
 - a matching CSRF cookie/header permits a protected mutation;
 - a successful password login creates a session that can access a protected endpoint.
+- a staff member granted access at one facility is denied when changing the facility route.
 
 The tests use the in-memory H2 configuration in `backend/src/test/resources/application.properties`. They validate application security behavior but do not prove that Supabase migrations or PostgreSQL-specific behavior work; use PostgreSQL-backed integration testing for that deployment-level confidence.

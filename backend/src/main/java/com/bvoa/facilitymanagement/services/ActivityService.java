@@ -12,44 +12,28 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ActivityService {
+    private final ActivityRepository activities;
+    private final GuestRepository guests;
+    private final FacilityRepository facilities;
 
-    private final ActivityRepository activityRepository;
-    private final GuestRepository guestRepository;
-    private final FacilityRepository facilityRepository;
-
-    public ActivityService(
-            ActivityRepository activityRepository,
-            GuestRepository guestRepository,
-            FacilityRepository facilityRepository) {
-        this.activityRepository = activityRepository;
-        this.guestRepository = guestRepository;
-        this.facilityRepository = facilityRepository;
+    public ActivityService(ActivityRepository activities, GuestRepository guests, FacilityRepository facilities) {
+        this.activities = activities;
+        this.guests = guests;
+        this.facilities = facilities;
     }
 
-    public Activity recordActivity(Long guestId, Long facilityId, String activityType) {
-        if (guestId == null || facilityId == null) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Guest and facility are required");
-        }
-
+    public Activity recordActivity(Long facilityId, Long guestId, String activityType) {
+        Guest guest = guests.findById(guestId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Guest not found"));
+        Facility facility = facilities.findById(facilityId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Facility not found"));
         if (activityType == null || activityType.isBlank()) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Activity type is required");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Activity type is required");
         }
-
-        Guest guest = guestRepository.findById(guestId)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Guest not found"));
-
-        Facility facility = facilityRepository.findById(facilityId)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Facility not found"));
-
         Activity activity = new Activity();
         activity.setGuest(guest);
         activity.setFacility(facility);
         activity.setActivityType(activityType.trim());
-
-        return activityRepository.save(activity);
+        return activities.save(activity);
     }
 }
