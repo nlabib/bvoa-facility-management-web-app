@@ -4,7 +4,7 @@ import { Search, Plus } from "lucide-react";
 import axios from "axios";
 import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
-import { useGuests, useGuestSearch } from "../../hooks/useGuests";
+import { useDeleteGuest, useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
@@ -49,6 +49,26 @@ export default function GuestSearchPage() {
     const name = searchInput.trim();
 
     setSearchName(name === "" ? null : name);
+  }
+
+  function openDeleteConfirmation(guest: Guest) {
+    setGuestToDelete(guest);
+    deleteGuest.reset();
+  }
+
+  function closeDeleteConfirmation() {
+    if (!deleteGuest.isPending) {
+      setGuestToDelete(null);
+      deleteGuest.reset();
+    }
+  }
+
+  function handleDelete() {
+    if (!guestToDelete) return;
+
+    deleteGuest.mutate(guestToDelete.id, {
+      onSuccess: () => setGuestToDelete(null),
+    });
   }
 
   return (
