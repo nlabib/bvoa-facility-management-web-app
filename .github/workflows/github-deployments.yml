@@ -1,9 +1,5 @@
 name: GitHub Deployments
 
-# Vercel's GitHub app reports each deploy only as a "Vercel" commit status.
-# Mirror successful ones as GitHub Deployments so the repo's Deployments list
-# shows Production (main) and Preview (other branches). Status-triggered
-# workflows run from the default branch, so changes here apply after merge.
 on:
   status:
 
@@ -16,19 +12,15 @@ jobs:
     if: github.event.context == 'Vercel' && github.event.state == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         with:
           script: |
             const { sha, target_url: inspectorUrl, branches } = context.payload;
-            const production = branches.some((b) => b.name === 'main');
-            // Vercel's status links its inspector page. Branch alias URLs for
-            // this project exceed the 63-char DNS label limit and get hashed,
-            // so previews link the inspector, which shows the preview URL.
+            const production = branches.some((branch) => branch.name === 'main');
             const environment = production ? 'Production' : 'Preview';
             const environmentUrl = production
               ? 'https://bvoa-facility-management-web-app.vercel.app'
               : inspectorUrl;
-
             const { data: deployment } = await github.rest.repos.createDeployment({
               ...context.repo,
               ref: sha,
@@ -39,7 +31,6 @@ jobs:
               transient_environment: !production,
               description: `Vercel ${environment.toLowerCase()} deploy`,
             });
-
             await github.rest.repos.createDeploymentStatus({
               ...context.repo,
               deployment_id: deployment.id,
@@ -48,4 +39,3 @@ jobs:
               log_url: inspectorUrl,
               auto_inactive: true,
             });
-            core.info(`${environment} deployment ${deployment.id} for ${sha}: ${environmentUrl}`);

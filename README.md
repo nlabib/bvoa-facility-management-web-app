@@ -10,11 +10,8 @@ Web application built to manage guests and facility resources, assign workers ro
 - Vite
 - Axios
 - ESLint
-- React Router
-- Material UI
-- React Hook Form
-- Zod
 - TanStack Query
+- TanStack Router
 
 ### Backend
 - Java 21
@@ -22,13 +19,11 @@ Web application built to manage guests and facility resources, assign workers ro
 - Spring Data JPA
 - Spring Security
 - Spring Boot Actuator
-- springdoc-openapi
 - Maven
 
 ### Database
 - Supabase (PostgreSQL)
-- Flyway
-- Flyway PostgreSQL Module
+- Versioned Supabase SQL migrations (validated in CI)
 
 ### Hosting & Deployment
 - Vercel (Frontend)
@@ -38,9 +33,7 @@ Web application built to manage guests and facility resources, assign workers ro
 ### Testing
 - JUnit
 - Mockito
-- Vitest
-- React Testing Library
-- Playwright
+- ESLint and TypeScript/Vite production builds
 
 ### Database
 - Supabase (PostgreSQL)
@@ -107,27 +100,23 @@ The scripts will:
 
 ### 3. Start the Local Database
 
-From the repository root, start the Dockerized PostgreSQL database:
+Copy `.env.example` to `.env` and replace its placeholder database and local
+administrator values. The backend reads its database settings from the
+environment. Never commit passwords, database connection strings containing
+credentials, or other secrets to GitHub.
 
-```bash
-docker compose up -d
+For a local database, start the included PostgreSQL container from the
+repository root:
+
+```powershell
+docker compose up -d postgres
 ```
 
-PostgreSQL is available on the standard port `localhost:5432`. If another
-service is already using that port, stop or reconfigure it before starting
-this database.
-
-The local Spring profile connects to this database and creates an enabled
-`admin@localhost` staff account with the `local-admin` password. It assigns the
-`ADMIN` role at every facility and creates a `Local Development Facility` if
-the database has no facilities. Override the login with `LOCAL_ADMIN_EMAIL`
-and `LOCAL_ADMIN_PASSWORD` when starting the backend. These defaults are for
-local development only and must never be used in production.
-
-Stop PostgreSQL with `docker compose down`. The named volume preserves local
-data; `docker compose down -v` removes the local database and its data.
-
-### 4. Configure Environment Variables
+This starts PostgreSQL on `localhost:5432` with the development database and
+credentials shown in `.env.example`. It runs only the database; start the
+backend and frontend separately in the next steps. Use `docker compose down`
+to stop it. Existing Supabase migrations must be applied to a new local
+database before exercising features that depend on them.
 
 The Docker database and the deployed database are separate:
 
@@ -166,8 +155,9 @@ The backend runs at:
 
 `http://localhost:8080`
 
-The local profile initializes the schema with Hibernate and provisions the
-local administrator at startup.
+**Note:** The database connection must be configured before starting the
+backend. Supabase SQL migrations, rather than Flyway, are the authoritative
+schema history for this project.
 
 ### 6. Start the Frontend
 
@@ -183,6 +173,10 @@ The frontend typically runs at:
 `http://localhost:5173`
 
 See the [architecture diagram](docs/architecture/bvoa-architecture.png), [deployment guide](docs/DEPLOYMENT.md), and [authentication and authorization guide](docs/AUTHENTICATION_AND_AUTHORIZATION.md).
+The implemented reservation foundation and planned follow-on work for the
+name-based nightly workflow, transactional bin assignment, and two-station
+check-in are documented in
+[RESERVATIONS_AND_CHECKIN.md](docs/RESERVATIONS_AND_CHECKIN.md).
 
 ## Development Commands
 
@@ -254,9 +248,15 @@ git push -u origin feature/login-page
 - Keep backend code inside `backend/`.
 - Run ESLint before opening a pull request.
 - Compile and test the backend before pushing changes.
-- Use Flyway migrations for database schema changes.
+- Add versioned Supabase SQL migrations for database schema changes; do not
+  edit migrations that have already been applied.
 - Keep `package-lock.json` committed to ensure consistent frontend dependency versions.
 
 ## Project Status
 
-Initial project setup is in progress. Guest APIs, browser-session security, configurable authorization data structures, and the supporting security tests are present; core shelter workflows and production deployment still require further implementation and configuration.
+The project includes guest management, browser-session security,
+facility-scoped authorization, activity recording, and the Guest List's
+call-in, status, check-in, and bin-assignment workflow. Production deployment,
+program-policy automation, capacity reporting, and several administrative
+features remain to be completed.
+

@@ -1,17 +1,10 @@
-import { api } from "./api";
+import { api, clearCsrfToken } from "./api";
 
 export interface AuthenticatedStaffMember {
   email: string;
 }
 
-/** Gets a CSRF cookie before a login or another mutating API request. */
-export async function initializeCsrf(): Promise<void> {
-  await api.get("/auth/csrf");
-}
-
 export async function signIn(email: string, password: string): Promise<void> {
-  await initializeCsrf();
-
   const form = new URLSearchParams({ username: email, password });
   await api.post("/auth/login", form, {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -24,5 +17,12 @@ export async function getCurrentStaffMember(): Promise<AuthenticatedStaffMember>
 }
 
 export async function signOut(): Promise<void> {
-  await api.post("/auth/logout");
+  try {
+    await api.post("/auth/logout");
+  } finally {
+    // Spring Security removes the previous session's CSRF token during logout.
+    // This must run even if the logout response is interrupted because the UI
+    // still returns to the sign-in screen.
+    clearCsrfToken();
+  }
 }

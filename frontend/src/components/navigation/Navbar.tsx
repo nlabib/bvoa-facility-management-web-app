@@ -21,7 +21,7 @@ function Navbar() {
 
   return (
     <nav className="bg-gray-800 text-white p-4">
-      <div className="container mx-auto flex justify-between items-center">
+      <div className="flex w-full items-center justify-between">
         <div className="text-lg font-bold">BVOA Facility Management</div>
         <ul className="flex space-x-4">
           <li className="cursor-pointer">

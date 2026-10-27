@@ -1,21 +1,16 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { Search, Plus } from "lucide-react";
 import axios from "axios";
-import { Search, Plus, Trash2 } from "lucide-react";
 
-import { useDeleteGuest, useGuests, useGuestSearch } from "../../hooks/useGuests";
+import { useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
-import DeleteGuestModal from "./DeleteGuestModal";
-import type { Guest } from "../../api/guestApi";
 
 export default function GuestSearchPage() {
   const [searchInput, setSearchInput] = useState("");
   const [searchName, setSearchName] = useState<string | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [guestToDelete, setGuestToDelete] = useState<Guest | null>(null);
-  const deleteGuest = useDeleteGuest();
-
   const allGuestsQuery = useGuests(searchName === null);
 
   const searchQuery = useGuestSearch(
@@ -46,28 +41,6 @@ export default function GuestSearchPage() {
     const name = searchInput.trim();
 
     setSearchName(name === "" ? null : name);
-  }
-
-  function openDeleteConfirmation(guest: Guest) {
-    deleteGuest.reset();
-    setGuestToDelete(guest);
-  }
-
-  function closeDeleteConfirmation() {
-    if (deleteGuest.isPending) return;
-    setGuestToDelete(null);
-    deleteGuest.reset();
-  }
-
-  async function handleDelete() {
-    if (!guestToDelete) return;
-
-    try {
-      await deleteGuest.mutateAsync(guestToDelete.id);
-      setGuestToDelete(null);
-    } catch {
-      // The confirmation modal displays the mutation error.
-    }
   }
 
   return (
@@ -144,9 +117,6 @@ export default function GuestSearchPage() {
                     Guest Name
                   </th>
 
-                  <th className="px-4 py-3 text-right font-medium">
-                    Actions
-                  </th>
                 </tr>
               </thead>
 
@@ -166,21 +136,11 @@ export default function GuestSearchPage() {
                         params={{
                           guestId: String(guest.id),
                         }}
+                        search={{ from: undefined }}
                         className="font-medium text-blue-600 hover:underline"
                       >
                         {guest.name}
                       </Link>
-                    </td>
-
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openDeleteConfirmation(guest)}
-                        aria-label={`Delete ${guest.name}`}
-                        className="cursor-pointer rounded-md p-2 text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 size={18} />
-                      </button>
                     </td>
                   </tr>
                 ))}
@@ -200,16 +160,6 @@ export default function GuestSearchPage() {
       <CreateGuestModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-      />
-
-      {/* Delete Guest Modal */}
-      <DeleteGuestModal
-        isOpen={guestToDelete !== null}
-        guestName={guestToDelete?.name ?? ""}
-        isPending={deleteGuest.isPending}
-        errorMessage={deleteGuest.isError ? "Failed to delete guest. Please try again." : null}
-        onClose={closeDeleteConfirmation}
-        onConfirm={handleDelete}
       />
     </div>
   );

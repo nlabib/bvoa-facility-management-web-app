@@ -20,6 +20,7 @@ public class GuestService {
     }
 
     public Guest createGuest(Guest guest) {
+        guest.setName(guest.getName().trim());
         return guestRepository.save(guest);
     }
 
@@ -34,12 +35,8 @@ public class GuestService {
 
     public Guest updateGuest(Long id, Guest guest) {
         Guest existingGuest = getGuest(id);
-        existingGuest.setName(guest.getName());
+        existingGuest.setName(guest.getName().trim());
         return guestRepository.save(existingGuest);
-    }
-
-    public void deleteGuest(Long id) {
-        guestRepository.delete(getGuest(id));
     }
 
     public Page<Guest> searchGuests(String name, int page, int size) {

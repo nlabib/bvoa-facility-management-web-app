@@ -1,9 +1,7 @@
-import { useState } from "react";
-import { useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 
-import { useDeleteGuest, useGuest } from "../../hooks/useGuests";
-import DeleteGuestModal from "./DeleteGuestModal";
+import { useGuest } from "../../hooks/useGuests";
 
 export default function GuestProfilePage() {
   const navigate = useNavigate();
@@ -11,32 +9,17 @@ export default function GuestProfilePage() {
   const { guestId } = useParams({
     from: "/main/guests/$guestId",
   });
+  const { from } = useSearch({ from: "/main/guests/$guestId" });
+  const backTo = from === "guest-list" ? "/reservations" : "/guests";
+  const backLabel = from === "guest-list" ? "Back to Guest List" : "Back to Guests";
 
   const id = Number(guestId);
-
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const deleteGuest = useDeleteGuest();
 
   const {
     data: guest,
     isLoading,
     isError,
   } = useGuest(id);
-
-  function openDeleteConfirmation() {
-    deleteGuest.reset();
-    setShowDeleteConfirm(true);
-  }
-
-  async function handleDelete() {
-    try {
-      await deleteGuest.mutateAsync(id);
-      setShowDeleteConfirm(false);
-      await navigate({ to: "/guests" });
-    } catch {
-      // The confirmation modal displays the mutation error.
-    }
-  }
 
   if (isLoading) {
     return (
@@ -53,10 +36,10 @@ export default function GuestProfilePage() {
 
         <button
           type="button"
-          onClick={() => navigate({ to: "/guests" })}
+          onClick={() => navigate({ to: backTo })}
           className="mt-4 cursor-pointer text-blue-600 hover:underline"
         >
-          Back to Guests
+          {backLabel}
         </button>
       </div>
     );
@@ -67,15 +50,15 @@ export default function GuestProfilePage() {
       {/* Back button */}
       <button
         type="button"
-        onClick={() => navigate({ to: "/guests" })}
+        onClick={() => navigate({ to: backTo })}
         className="mb-6 flex cursor-pointer items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
       >
         <ArrowLeft size={18} />
-        Back to Guests
+        {backLabel}
       </button>
 
       {/* Profile header */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-8">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">
             {guest.name}
@@ -85,15 +68,6 @@ export default function GuestProfilePage() {
             Guest ID: {guest.id}
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={openDeleteConfirmation}
-          className="flex cursor-pointer items-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"
-        >
-          <Trash2 size={18} />
-          Delete Guest
-        </button>
       </div>
 
       {/* Guest information */}
@@ -124,20 +98,6 @@ export default function GuestProfilePage() {
           </div>
         </div>
       </div>
-
-      {/* Shared delete confirmation modal */}
-      <DeleteGuestModal
-        isOpen={showDeleteConfirm}
-        guestName={guest.name}
-        isPending={deleteGuest.isPending}
-        errorMessage={deleteGuest.isError ? "Failed to delete guest. Please try again." : null}
-        onClose={() => {
-          if (deleteGuest.isPending) return;
-          setShowDeleteConfirm(false);
-          deleteGuest.reset();
-        }}
-        onConfirm={handleDelete}
-      />
     </div>
   );
 }
