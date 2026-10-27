@@ -63,7 +63,7 @@ class GuestSecurityTests {
         mockMvc.perform(post("/api/guests")
                 .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
                 .contentType("application/json")
-                .content("{\"name\":\"Casey Guest\"}"))
+                .content("{\"firstName\":\"Casey\",\"lastName\":\"Guest\"}"))
             .andExpect(status().isForbidden());
     }
 
@@ -76,7 +76,7 @@ class GuestSecurityTests {
                 .cookie(csrfCookie)
                 .header("X-XSRF-TOKEN", csrfCookie.getValue())
                 .contentType("application/json")
-                .content("{\"name\":\"Casey Guest\"}"))
+                .content("{\"firstName\":\"Casey\",\"lastName\":\"Guest\"}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.name").value("Casey Guest"));
     }

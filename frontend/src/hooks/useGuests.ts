@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createGuest, deleteGuest, getGuest, getGuests, searchGuests } from "../api/guestApi";
+import { createGuest, deleteGuest, getEmergencyContacts, getGuest, getGuests, getPotentialDuplicates, mergeGuest, searchGuests } from "../api/guestApi";
 
 export function useGuestSearch(name: string, enabled: boolean = true) {
   return useQuery({
@@ -48,6 +48,34 @@ export function useDeleteGuest() {
       queryClient.invalidateQueries({
         queryKey: ["guests"],
       });
+    },
+  });
+}
+
+export function usePotentialDuplicates(id: number) {
+  return useQuery({
+    queryKey: ["guests", id, "potential-duplicates"],
+    queryFn: () => getPotentialDuplicates(id),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+}
+
+export function useEmergencyContacts(id: number) {
+  return useQuery({
+    queryKey: ["guests", id, "emergency-contacts"],
+    queryFn: () => getEmergencyContacts(id),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+}
+
+export function useMergeGuest() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ sourceGuestId, targetGuestId }: { sourceGuestId: number; targetGuestId: number }) =>
+      mergeGuest(sourceGuestId, targetGuestId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["guests"] });
     },
   });
 }

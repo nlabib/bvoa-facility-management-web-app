@@ -1,5 +1,6 @@
 package com.bvoa.facilitymanagement.controllers;
 
+import com.bvoa.facilitymanagement.models.EmergencyContact;
 import com.bvoa.facilitymanagement.models.Guest;
 import com.bvoa.facilitymanagement.services.GuestService;
 import jakarta.validation.Valid;
@@ -63,5 +64,29 @@ public class GuestController {
         @RequestParam(defaultValue = "20") int size
     ) {
         return guestService.searchGuests(name, page, size);
+    }
+
+    @GetMapping("/{id}/potential-duplicates")
+    public java.util.List<Guest> findPotentialDuplicates(@PathVariable Long id) {
+        return guestService.findPotentialDuplicates(id);
+    }
+
+    @GetMapping("/{id}/emergency-contacts")
+    public java.util.List<EmergencyContact> getEmergencyContacts(@PathVariable Long id) {
+        return guestService.getEmergencyContacts(id);
+    }
+
+    @PostMapping("/{id}/emergency-contacts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public EmergencyContact addEmergencyContact(
+        @PathVariable Long id,
+        @Valid @RequestBody EmergencyContact emergencyContact
+    ) {
+        return guestService.addEmergencyContact(id, emergencyContact);
+    }
+
+    @PostMapping("/{sourceGuestId}/merge-into/{targetGuestId}")
+    public Guest mergeGuest(@PathVariable Long sourceGuestId, @PathVariable Long targetGuestId) {
+        return guestService.mergeGuest(sourceGuestId, targetGuestId);
     }
 }

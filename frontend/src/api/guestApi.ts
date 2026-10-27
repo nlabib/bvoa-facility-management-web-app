@@ -3,6 +3,26 @@ import { api } from "../services/api";
 export interface Guest {
     id: number;
     name: string;
+    firstName: string;
+    lastName: string;
+    dateOfBirth?: string | null;
+    gender?: string | null;
+    disabilityAffectsMovement: boolean;
+    profilePhotoUrl?: string | null;
+}
+
+export interface EmergencyContact {
+    id: number;
+    name: string;
+    relationship?: string | null;
+    phoneNumber?: string | null;
+    email?: string | null;
+    primary: boolean;
+}
+
+export interface CreateGuestInput {
+    firstName: string;
+    lastName: string;
 }
 
 interface GuestPage {
@@ -21,8 +41,8 @@ export function getGuest(id: number): Promise<Guest> {
     return api.get<Guest>(`/guests/${id}`).then((response) => response.data);
 }
 
-export function createGuest(name: string): Promise<Guest> {
-    return api.post<Guest>(`/guests`, { name }).then((response) => response.data);
+export function createGuest(guest: CreateGuestInput): Promise<Guest> {
+    return api.post<Guest>(`/guests`, guest).then((response) => response.data);
 }
 
 export function updateGuest(guest: Guest): Promise<Guest> {
@@ -31,4 +51,16 @@ export function updateGuest(guest: Guest): Promise<Guest> {
 
 export function deleteGuest(id: number): Promise<void> {
     return api.delete<void>(`/guests/${id}`).then(() => undefined);
+}
+
+export function getPotentialDuplicates(id: number): Promise<Guest[]> {
+    return api.get<Guest[]>(`/guests/${id}/potential-duplicates`).then((response) => response.data);
+}
+
+export function getEmergencyContacts(id: number): Promise<EmergencyContact[]> {
+    return api.get<EmergencyContact[]>(`/guests/${id}/emergency-contacts`).then((response) => response.data);
+}
+
+export function mergeGuest(sourceGuestId: number, targetGuestId: number): Promise<Guest> {
+    return api.post<Guest>(`/guests/${sourceGuestId}/merge-into/${targetGuestId}`).then((response) => response.data);
 }
