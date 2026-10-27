@@ -98,7 +98,7 @@ The scripts will:
 3. Install frontend dependencies.
 4. Download backend dependencies and compile the application.
 
-### 3. Configure Environment Variables
+### 3. Start the Local Database
 
 Copy `.env.example` to `.env` and replace its placeholder database and local
 administrator values. The backend reads its database settings from the
@@ -118,19 +118,36 @@ backend and frontend separately in the next steps. Use `docker compose down`
 to stop it. Existing Supabase migrations must be applied to a new local
 database before exercising features that depend on them.
 
-### 4. Start the Backend
+The Docker database and the deployed database are separate:
+
+- **Local development:** use the `local` Spring profile. It connects to the
+  Docker database on `localhost:5432` and enables the local-only admin
+  initializer.
+- **Deployment:** continue using Supabase PostgreSQL. Configure the backend
+  host's environment with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from your
+  Supabase session-pooler connection details, plus `DDL_AUTO=none`. For
+  example, Supabase provides a JDBC URL similar to
+  `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require`;
+  use the matching Supabase username and database password. Do not activate
+  the `local` Spring profile in deployment.
+
+Never commit production passwords, database connection strings containing
+credentials, or other secrets to GitHub.
+
+### 5. Start the Backend
 
 **macOS:**
 
 ```bash
 cd backend
-./mvnw spring-boot:run
+SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
 ```
 
 **Windows:**
 
 ```powershell
 cd backend
+$env:SPRING_PROFILES_ACTIVE="local"
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -142,7 +159,7 @@ The backend runs at:
 backend. Supabase SQL migrations, rather than Flyway, are the authoritative
 schema history for this project.
 
-### 5. Start the Frontend
+### 6. Start the Frontend
 
 Open a separate terminal:
 
@@ -185,7 +202,10 @@ On Windows, replace `./mvnw` with `.\mvnw.cmd`.
 
 ## Database
 
-The application uses Supabase-hosted PostgreSQL.
+The application uses PostgreSQL. For local development,
+`docker-compose.yml` provides a Dockerized PostgreSQL instance. Production can
+continue to use Supabase-hosted PostgreSQL; the local Compose database does
+not replace or modify the deployed Supabase database.
 
 Spring Boot communicates with the database through Spring Data JPA and the PostgreSQL JDBC driver.
 

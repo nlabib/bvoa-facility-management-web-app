@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search, Plus } from "lucide-react";
 
-import { useGuests, useGuestSearch } from "../../hooks/useGuests";
+import { useDeleteGuest, useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
 
 export default function GuestSearchPage() {
@@ -25,7 +25,14 @@ export default function GuestSearchPage() {
     isLoading,
     isError,
     isFetching,
+    error,
   } = activeQuery;
+  const errorStatus = axios.isAxiosError(error) ? error.response?.status : undefined;
+  const errorMessage = errorStatus === 401
+    ? "You are not authorized to view guests. Please sign in again."
+    : errorStatus === 403
+      ? "You are not authorized to view the guest list. Your account does not have the required permissions."
+      : "Failed to load guests.";
 
   function handleSearch(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -85,8 +92,8 @@ export default function GuestSearchPage() {
         )}
 
         {isError && (
-          <p className="text-red-500">
-            Failed to load guests.
+          <p role="alert" className="text-red-500">
+            {errorMessage}
           </p>
         )}
 

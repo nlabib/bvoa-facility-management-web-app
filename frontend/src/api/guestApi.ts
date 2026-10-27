@@ -42,3 +42,6 @@ export function updateGuest(guest: Guest): Promise<Guest> {
     return api.put<Guest>(`${guestsPath}/${guest.id}`, guest).then((response) => response.data);
 }
 
+export function deleteGuest(id: number): Promise<void> {
+    return api.delete<void>(`/guests/${id}`).then(() => undefined);
+}

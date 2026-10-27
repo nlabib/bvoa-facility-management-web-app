@@ -75,10 +75,17 @@ Branch protection on `main`: require the `backend`, `frontend` and `validate` ch
 - **Pull request:** CI runs, Vercel builds a preview and links it on the PR, and any change under `supabase/` is applied to a throwaway Postgres to catch SQL errors.
 - **Merge to main:** Vercel deploys production. Apply new migrations to production through the Supabase connector (or let Supabase's GitHub integration do it).
 
+Vercel reports each deploy to GitHub only as a `Vercel` commit status. `.github/workflows/github-deployments.yml` copies every successful one into the repo's Deployments list: **Production** (https://bvoa-facility-management-web-app.vercel.app) for commits on `main`, and **Preview** for other branches, linking the Vercel inspector page. It uses only `GITHUB_TOKEN`.
+
 ## Database changes
 Add a new file `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`; never edit one that has been applied. Spring Boot's `DDL_AUTO` defaults to `update` for local development; set `DDL_AUTO=none` against Supabase so migrations are the only thing changing the schema. The legacy `backend/src/main/resources/db/migration/` files are unused; Flyway is not wired into this application.
 
 ## Local development
-1. Run Postgres locally (database `bvoa`, user `bvoa`), or point `DB_URL` at the Supabase session pooler. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` in your shell; see `.env.example`.
-2. Backend: `cd backend && ./mvnw spring-boot:run` (API on 8080).
+1. From the repository root, run `docker compose up -d`. This starts a separate local Postgres database on port `5432`; it does not change Supabase. Stop or reconfigure any other local database already using that port.
+2. Backend: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` (API on 8080). The local profile seeds the development admin account; do not use this profile in deployment.
 3. Frontend: `cd frontend && npm ci && npm run dev` (Vite on 5173).
+
+For deployment, leave the `local` profile inactive and configure the backend
+host with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` for the Supabase session
+pooler, along with `DDL_AUTO=none`. See [One-time setup](#one-time-setup) for
+the JDBC URL format.

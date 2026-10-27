@@ -3,6 +3,8 @@ import { X } from "lucide-react";
 interface DeleteGuestModalProps {
   isOpen: boolean;
   guestName: string;
+  isPending: boolean;
+  errorMessage: string | null;
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -10,6 +12,8 @@ interface DeleteGuestModalProps {
 export default function DeleteGuestModal({
   isOpen,
   guestName,
+  isPending,
+  errorMessage,
   onClose,
   onConfirm,
 }: DeleteGuestModalProps) {
@@ -48,14 +52,21 @@ export default function DeleteGuestModal({
         >
           Are you sure you want to delete{" "}
           <span className="font-semibold">{guestName}</span>?
-          This action cannot be undone once deletion is implemented.
+          This action cannot be undone.
         </p>
+
+        {errorMessage && (
+          <p role="alert" className="mb-4 text-sm text-red-600">
+            {errorMessage}
+          </p>
+        )}
 
         <div className="flex justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+            disabled={isPending}
+            className="cursor-pointer rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
@@ -63,9 +74,10 @@ export default function DeleteGuestModal({
           <button
             type="button"
             onClick={onConfirm}
-            className="cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"
+            disabled={isPending}
+            className="cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Delete Guest
+            {isPending ? "Deleting..." : "Delete Guest"}
           </button>
         </div>
       </div>
