@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search, Plus } from "lucide-react";
+import axios from "axios";
 
-import { useDeleteGuest, useGuests, useGuestSearch } from "../../hooks/useGuests";
+import { useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
 
 export default function GuestSearchPage() {
