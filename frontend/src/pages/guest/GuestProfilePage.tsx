@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 
 import { useDeleteGuest, useEmergencyContacts, useGuest, useMergeGuest, usePotentialDuplicates } from "../../hooks/useGuests";
 import DeleteGuestModal from "./DeleteGuestModal";
+import EditGuestModal from "./EditGuestModal";
 
 export default function GuestProfilePage() {
   const navigate = useNavigate();
@@ -11,6 +12,9 @@ export default function GuestProfilePage() {
   const { guestId } = useParams({
     from: "/main/guests/$guestId",
   });
+  const { from } = useSearch({ from: "/main/guests/$guestId" });
+  const backTo = from === "guest-list" ? "/reservations" : "/guests";
+  const backLabel = from === "guest-list" ? "Back to Guest List" : "Back to Guests";
 
   const id = Number(guestId);
 
@@ -72,10 +76,10 @@ export default function GuestProfilePage() {
 
         <button
           type="button"
-          onClick={() => navigate({ to: "/guests" })}
+          onClick={() => navigate({ to: backTo })}
           className="mt-4 cursor-pointer text-blue-600 hover:underline"
         >
-          Back to Guests
+          {backLabel}
         </button>
       </div>
     );
@@ -86,15 +90,15 @@ export default function GuestProfilePage() {
       {/* Back button */}
       <button
         type="button"
-        onClick={() => navigate({ to: "/guests" })}
+        onClick={() => navigate({ to: backTo })}
         className="mb-6 flex cursor-pointer items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
       >
         <ArrowLeft size={18} />
-        Back to Guests
+        {backLabel}
       </button>
 
       {/* Profile header */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-8">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">
             {guest.name}
@@ -192,6 +196,13 @@ export default function GuestProfilePage() {
         <h2 className="mb-3 text-lg font-semibold text-red-900">Delete Guest</h2>
         <button type="button" onClick={openDeleteConfirmation} className="flex cursor-pointer items-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"><Trash2 size={18} />Delete Guest</button>
       </div>}
+
+      <EditGuestModal
+        key={guest.id}
+        guest={guest}
+        isOpen={showEditModal}
+        onClose={() => setShowEditModal(false)}
+      />
 
       {/* Shared delete confirmation modal */}
       <DeleteGuestModal

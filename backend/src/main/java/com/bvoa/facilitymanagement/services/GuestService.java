@@ -33,6 +33,7 @@ public class GuestService {
     }
 
     public Guest createGuest(Guest guest) {
+        guest.setName(guest.getName().trim());
         return guestRepository.save(guest);
     }
 
@@ -54,10 +55,6 @@ public class GuestService {
         existingGuest.setDisabilityAffectsMovement(guest.getDisabilityAffectsMovement());
         existingGuest.setProfilePhotoUrl(guest.getProfilePhotoUrl());
         return guestRepository.save(existingGuest);
-    }
-
-    public void deleteGuest(Long id) {
-        guestRepository.delete(getGuest(id));
     }
 
     public Page<Guest> searchGuests(String name, int page, int size) {

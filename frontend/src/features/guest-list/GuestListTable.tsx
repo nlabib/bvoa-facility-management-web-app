@@ -1,0 +1,45 @@
+import { Fragment } from "react";
+import { Link } from "@tanstack/react-router";
+import type { Reservation, ReservationInput, StorageBinOption } from "../../api/reservationApi";
+import { GuestListEntryEditor } from "./GuestListEntryEditor";
+import { canSelectBin, formatStatus, selectableStatuses, showsCheckInConfirmation } from "./workflow";
+
+interface Props {
+  reservations: Reservation[];
+  bins: StorageBinOption[];
+  expandedId: number | null;
+  binPending: boolean;
+  onToggleExpanded: (id: number) => void;
+  onEdit: (reservation: Reservation, input: Pick<ReservationInput, "lateArrivalReason">) => void;
+  onBinChange: (id: number, storageBinId: number | null) => void;
+  onStatusChange: (reservation: Reservation, status: string) => void;
+  onOpenNotes: (reservation: Reservation) => void;
+  onRequestRemoval: (reservation: Reservation) => void;
+}
+
+export function GuestListPrintTable({ reservations, title }: { reservations: Reservation[]; title: string }) {
+  return <section className="hidden print:block"><h1 className="mb-4 text-2xl font-semibold">{title}</h1>
+    <table className="w-full border-collapse text-left text-sm"><thead><tr><th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Notes</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservationId}><td>{reservation.requestedName}</td><td>{reservation.lateArrivalReason || "—"}</td><td>{reservation.assignedBinLabel ?? "Unassigned"}</td><td>{formatStatus(reservation.status)}</td><td>{reservation.notes || "—"}</td></tr>)}</tbody></table>
+  </section>;
+}
+
+export function GuestListTable({ reservations, bins, expandedId, binPending, onToggleExpanded, onEdit, onBinChange, onStatusChange, onOpenNotes, onRequestRemoval }: Props) {
+  return <div className="guest-list-table-wrap"><table className="guest-list-table"><thead><tr>
+    <th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Event attendance</th><th>Notes</th><th>Update</th>
+  </tr></thead><tbody>{reservations.map((reservation) => <Fragment key={reservation.reservationId}>
+    <tr>
+      <td><button type="button" onClick={() => onToggleExpanded(reservation.reservationId)} className="guest-list-name-button">{reservation.requestedName}</button>{showsCheckInConfirmation(reservation.status) && <p className="guest-list-confirmation">{reservation.confirmationCount === 2 ? "Fully checked-in" : `Check-in confirmation: ${reservation.confirmationCount}/2`}</p>}</td>
+      <td className="text-gray-600">{reservation.lateArrivalReason || "—"}</td>
+      <td className="p-3"><select value={reservation.assignedBinId ?? (reservation.binSelectionMade ? "unassigned" : "")} disabled={binPending || !canSelectBin(reservation.status)} onChange={(event) => onBinChange(reservation.reservationId, event.target.value === "unassigned" ? null : Number(event.target.value))} className="rounded border p-1 disabled:cursor-not-allowed disabled:bg-gray-100" aria-label={`Bin for ${reservation.requestedName}`}>
+        <option value="" disabled>Select an option</option><option value="unassigned">Unassigned</option>
+        {bins.map((storageBin) => <option key={storageBin.id} value={storageBin.id} disabled={!storageBin.available && storageBin.id !== reservation.assignedBinId}>Bin {storageBin.label}{storageBin.available || storageBin.id === reservation.assignedBinId ? "" : " (unavailable)"}</option>)}
+      </select></td>
+      <td className="p-3"><select value={reservation.status} onChange={(event) => onStatusChange(reservation, event.target.value)} className="rounded border p-1"><option value={reservation.status}>{formatStatus(reservation.status)}</option>{selectableStatuses.filter((value) => value !== reservation.status).map((value) => <option key={value} value={value}>{formatStatus(value)}</option>)}</select></td>
+      <td className="p-3"><button disabled title="Event attendance has not been implemented" className="rounded border px-2 py-1 text-gray-400">View</button></td><td className="p-3"><button type="button" onClick={() => onOpenNotes(reservation)} className="rounded border px-2 py-1 hover:bg-gray-50">{reservation.notes ? "View" : "Add"}</button></td><td className="p-3"><button type="button" onClick={() => onRequestRemoval(reservation)} className="rounded border border-red-300 px-2 py-1 text-red-700 hover:bg-red-50">Remove</button></td>
+    </tr>
+    {expandedId === reservation.reservationId && <tr className="guest-list-expanded-row"><td colSpan={7} className="guest-list-expanded-cell"><div className="guest-list-expanded-panel"><div className="flex flex-wrap gap-2">
+      {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list" }} className="rounded border bg-white px-2 py-1">Guest profile</Link> : <button disabled className="rounded border bg-white px-2 py-1 text-gray-400">Guest profile</button>}
+      <button disabled title="Suspensions need a guest-discipline service" className="rounded border bg-white px-2 py-1 text-gray-400">Apply suspension</button><button disabled title="Verification letters are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Third party verification</button><button disabled title="Emergency contacts are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Emergency contacts</button><button disabled title="Intake surveys are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Intake survey ✕</button><button disabled title="Profile merging is out of scope" className="rounded border bg-white px-2 py-1 text-gray-400">Merge</button><button disabled title="Profiles should be archived through an audited workflow" className="rounded border bg-white px-2 py-1 text-gray-400">Archive</button>
+    </div><div className="guest-list-entry-editor"><GuestListEntryEditor reservation={reservation} onSubmit={(input) => onEdit(reservation, input)} /></div></div></td></tr>}
+  </Fragment>)}</tbody></table></div>;
+}

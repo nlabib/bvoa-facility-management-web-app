@@ -1,0 +1,40 @@
+import type { Reservation } from "../../api/reservationApi";
+import { displayDate, formatStatus } from "./workflow";
+
+interface RemoveProps {
+  reservation: Reservation;
+  serviceDate: string;
+  pending: boolean;
+  isError: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+export function RemoveGuestDialog({ reservation, serviceDate, pending, isError, onCancel, onConfirm }: RemoveProps) {
+  return <div className="guest-list-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="remove-guest-title">
+    <section className="guest-list-dialog"><h2 id="remove-guest-title" className="guest-list-dialog-title">Remove {reservation.requestedName} from the Guest List?</h2>
+      <p className="guest-list-dialog-copy">This removes the guest from the list for {displayDate(serviceDate)} and releases any assigned bin. The reservation record remains in history.</p>
+      {isError && <p className="mt-3 text-sm text-red-600">Could not remove this guest. Please try again.</p>}
+      <div className="guest-list-dialog-actions"><button type="button" disabled={pending} onClick={onCancel} className="guest-list-cancel-button">Cancel</button><button type="button" disabled={pending} onClick={onConfirm} className="guest-list-danger-button disabled:opacity-50">{pending ? "Removing…" : "Remove guest"}</button></div>
+    </section>
+  </div>;
+}
+
+interface StatusProps {
+  reservation: Reservation;
+  status: string;
+  pending: boolean;
+  isError: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+export function StatusChangeDialog({ reservation, status, pending, isError, onCancel, onConfirm }: StatusProps) {
+  return <div className="guest-list-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="status-change-title">
+    <section className="guest-list-dialog"><h2 id="status-change-title" className="guest-list-dialog-title">Change {reservation.requestedName} to {formatStatus(status)}?</h2>
+      <p className="guest-list-dialog-copy">This will unassign any selected bin and return the Bin field to “Select an option.”</p>
+      {isError && <p className="mt-3 text-sm text-red-600">Could not change this status. Please try again.</p>}
+      <div className="guest-list-dialog-actions"><button type="button" disabled={pending} onClick={onCancel} className="guest-list-cancel-button">Cancel</button><button type="button" disabled={pending} onClick={onConfirm} className="guest-list-danger-button disabled:opacity-50">{pending ? "Changing…" : "Change status"}</button></div>
+    </section>
+  </div>;
+}

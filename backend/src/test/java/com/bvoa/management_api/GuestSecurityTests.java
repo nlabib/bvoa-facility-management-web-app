@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -34,8 +35,17 @@ class GuestSecurityTests {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private JdbcTemplate jdbc;
+
     @BeforeEach
     void createStaffAccount() {
+        jdbc.update("DELETE FROM facility_staff_permission_overrides");
+        jdbc.update("DELETE FROM facility_staff_roles");
+        jdbc.update("DELETE FROM role_permissions");
+        jdbc.update("DELETE FROM permissions");
+        jdbc.update("DELETE FROM roles");
+        jdbc.update("DELETE FROM facility");
         staffUsers.deleteAll();
 
         StaffUser staffUser = new StaffUser();
@@ -43,24 +53,38 @@ class GuestSecurityTests {
         staffUser.setPasswordHash(passwordEncoder.encode("correct-horse-battery-staple"));
         staffUser.setEnabled(true);
         staffUsers.save(staffUser);
+        jdbc.update("INSERT INTO facility (id, name) VALUES (1, 'Test Facility')");
+        jdbc.update("INSERT INTO permissions (id, code) VALUES (1, 'GUEST_READ')");
+        jdbc.update("INSERT INTO permissions (id, code) VALUES (2, 'GUEST_CREATE')");
+        jdbc.update("INSERT INTO facility_staff_permission_overrides "
+            + "(staff_user_id, facility_id, permission_id, granted) VALUES (?, 1, 1, TRUE)", staffUser.getId());
+        jdbc.update("INSERT INTO facility_staff_permission_overrides "
+            + "(staff_user_id, facility_id, permission_id, granted) VALUES (?, 1, 2, TRUE)", staffUser.getId());
     }
 
     @Test
     void unauthenticatedGuestLookupIsRejected() throws Exception {
-        mockMvc.perform(get("/api/guests"))
+        mockMvc.perform(get("/api/facilities/1/guests"))
             .andExpect(status().isUnauthorized());
     }
 
     @Test
     void authenticatedStaffCanReadGuests() throws Exception {
-        mockMvc.perform(get("/api/guests")
+        mockMvc.perform(get("/api/facilities/1/guests")
                 .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF")))
             .andExpect(status().isOk());
     }
 
     @Test
+    void staffPermissionAtOneFacilityDoesNotAuthorizeAnotherFacility() throws Exception {
+        mockMvc.perform(get("/api/facilities/2/guests")
+                .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF")))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
     void stateChangingRequestWithoutCsrfTokenIsRejected() throws Exception {
-        mockMvc.perform(post("/api/guests")
+        mockMvc.perform(post("/api/facilities/1/guests")
                 .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
                 .contentType("application/json")
                 .content("{\"firstName\":\"Casey\",\"lastName\":\"Guest\"}"))
@@ -71,7 +95,7 @@ class GuestSecurityTests {
     void authenticatedStateChangingRequestWithCsrfTokenIsAccepted() throws Exception {
         Cookie csrfCookie = requestCsrfCookie();
 
-        mockMvc.perform(post("/api/guests")
+        mockMvc.perform(post("/api/facilities/1/guests")
                 .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
                 .cookie(csrfCookie)
                 .header("X-XSRF-TOKEN", csrfCookie.getValue())
@@ -96,7 +120,7 @@ class GuestSecurityTests {
         MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
         assertNotNull(session);
 
-        mockMvc.perform(get("/api/guests").session(session))
+        mockMvc.perform(get("/api/facilities/1/guests").session(session))
             .andExpect(status().isOk());
     }
 

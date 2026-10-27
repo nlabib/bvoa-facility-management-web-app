@@ -19,10 +19,6 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U bvoa -d bvoa"
           --health-interval 5s --health-timeout 3s --health-retries 10
-    env:
-      DB_URL: jdbc:postgresql://localhost:5432/bvoa
-      DB_USERNAME: bvoa
-      DB_PASSWORD: bvoa_dev_password
     defaults:
       run:
         working-directory: backend
@@ -33,6 +29,19 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Apply Supabase migrations
+        env:
+          PGPASSWORD: bvoa_dev_password
+        run: |
+          for f in $(ls ../supabase/migrations/*.sql | sort); do
+            psql -h localhost -U bvoa -d bvoa -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Validate JPA mappings against migrated PostgreSQL
+        env:
+          SCHEMA_VALIDATION_DB_URL: jdbc:postgresql://localhost:5432/bvoa
+          SCHEMA_VALIDATION_DB_USERNAME: bvoa
+          SCHEMA_VALIDATION_DB_PASSWORD: bvoa_dev_password
+        run: ./mvnw -B -Dtest=PostgresSchemaValidationTests test
       - run: chmod +x mvnw && ./mvnw -B verify
 
   frontend:

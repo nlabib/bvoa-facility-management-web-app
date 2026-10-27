@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { Search, Plus } from "lucide-react";
 import axios from "axios";
-import { Search, Plus, Trash2 } from "lucide-react";
+import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
-import { useDeleteGuest, useGuests, useGuestSearch } from "../../hooks/useGuests";
+import { useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
 import DeleteGuestModal from "./DeleteGuestModal";
+import EditGuestModal from "./EditGuestModal";
 import type { Guest } from "../../api/guestApi";
 
 export default function GuestSearchPage() {
@@ -14,6 +16,7 @@ export default function GuestSearchPage() {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [guestToDelete, setGuestToDelete] = useState<Guest | null>(null);
+  const [guestToEdit, setGuestToEdit] = useState<Guest | null>(null);
   const deleteGuest = useDeleteGuest();
 
   const allGuestsQuery = useGuests(searchName === null);
@@ -46,28 +49,6 @@ export default function GuestSearchPage() {
     const name = searchInput.trim();
 
     setSearchName(name === "" ? null : name);
-  }
-
-  function openDeleteConfirmation(guest: Guest) {
-    deleteGuest.reset();
-    setGuestToDelete(guest);
-  }
-
-  function closeDeleteConfirmation() {
-    if (deleteGuest.isPending) return;
-    setGuestToDelete(null);
-    deleteGuest.reset();
-  }
-
-  async function handleDelete() {
-    if (!guestToDelete) return;
-
-    try {
-      await deleteGuest.mutateAsync(guestToDelete.id);
-      setGuestToDelete(null);
-    } catch {
-      // The confirmation modal displays the mutation error.
-    }
   }
 
   return (
@@ -132,7 +113,7 @@ export default function GuestSearchPage() {
         )}
 
         {!isLoading && !isError && guests.length > 0 && (
-          <div className="overflow-hidden rounded-lg border border-gray-200">
+          <div className="rounded-lg border border-gray-200">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-100 text-gray-700">
                 <tr>
@@ -144,9 +125,6 @@ export default function GuestSearchPage() {
                     Guest Name
                   </th>
 
-                  <th className="px-4 py-3 text-right font-medium">
-                    Actions
-                  </th>
                 </tr>
               </thead>
 
@@ -166,6 +144,7 @@ export default function GuestSearchPage() {
                         params={{
                           guestId: String(guest.id),
                         }}
+                        search={{ from: undefined }}
                         className="font-medium text-blue-600 hover:underline"
                       >
                         {guest.name}
@@ -173,14 +152,43 @@ export default function GuestSearchPage() {
                     </td>
 
                     <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openDeleteConfirmation(guest)}
-                        aria-label={`Delete ${guest.name}`}
-                        className="cursor-pointer rounded-md p-2 text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 size={18} />
-                      </button>
+                      <details className="relative z-0 inline-block text-left open:z-50">
+                        <summary
+                          aria-label={`Actions for ${guest.name}`}
+                          className="flex cursor-pointer list-none rounded-md p-2 text-gray-600 hover:bg-gray-100 hover:text-gray-900 [&::-webkit-details-marker]:hidden"
+                        >
+                          <EllipsisVertical size={18} />
+                        </summary>
+                        <div
+                          role="menu"
+                          className="absolute right-0 z-10 mt-1 min-w-36 rounded-md border border-gray-200 bg-white py-1 text-left shadow-lg"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={(event) => {
+                              event.currentTarget.closest("details")?.removeAttribute("open");
+                              setGuestToEdit(guest);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                          >
+                            <Pencil size={16} />
+                            Edit Guest
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={(event) => {
+                              event.currentTarget.closest("details")?.removeAttribute("open");
+                              openDeleteConfirmation(guest);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 size={16} />
+                            Delete Guest
+                          </button>
+                        </div>
+                      </details>
                     </td>
                   </tr>
                 ))}
@@ -201,6 +209,15 @@ export default function GuestSearchPage() {
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
       />
+
+      {guestToEdit && (
+        <EditGuestModal
+          key={guestToEdit.id}
+          guest={guestToEdit}
+          isOpen
+          onClose={() => setGuestToEdit(null)}
+        />
+      )}
 
       {/* Delete Guest Modal */}
       <DeleteGuestModal

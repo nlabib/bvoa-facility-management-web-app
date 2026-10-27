@@ -28,6 +28,16 @@ function Sidebar() {
         </li>
 
         <li className="mb-2">
+          <Link to="/reservations" className="block w-full cursor-pointer rounded p-2 hover:bg-gray-600">
+            Guest list
+          </Link>
+        </li>
+        <li className="mb-2">
+          <Link to="/activities" className="block w-full cursor-pointer rounded p-2 hover:bg-gray-600">
+            Record activity
+          </Link>
+        </li>
+        <li className="mb-2">
           <Link
             to="/guests"
             className="block w-full cursor-pointer rounded p-2 hover:bg-gray-600"
