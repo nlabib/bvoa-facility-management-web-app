@@ -25,3 +25,9 @@ export function formatStatus(status: string) {
   return status.toLowerCase().split("_").map((word) =>
     word.length === 0 ? word : `${word[0].toUpperCase()}${word.slice(1)}`).join("-");
 }
+
+export function formatLateArrivalReason(reason: string | null) {
+  if (!reason) return "—";
+  const formatted = reason.toLowerCase();
+  return `${formatted[0].toUpperCase()}${formatted.slice(1)}`;
+}

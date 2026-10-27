@@ -1,12 +1,14 @@
 package com.bvoa.facilitymanagement.models;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
- * A minimal guest profile used when assigning a storage bin.
- * Additional profile fields can be added as the guest-management features are built.
+ * A guest profile starts with only a first and last name. Additional approved
+ * profile fields may be completed later; confidential survey data is stored
+ * separately and is never part of this entity's API representation.
  */
 @Entity
 @Table(name = "guests")
@@ -16,10 +18,29 @@ public class Guest {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Guest name is required")
-    @Size(max = 255, message = "Guest name must be 255 characters or fewer")
+    /** Backwards-compatible display name, kept in sync with first/last name. */
     @Column(nullable = false)
     private String name;
+
+    @Column(name = "first_name")
+    private String firstName;
+
+    @Column(name = "last_name")
+    private String lastName;
+
+    private LocalDate dateOfBirth;
+
+    private String gender;
+
+    private Boolean disabilityAffectsMovement = false;
+
+    private String profilePhotoUrl;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "merged_into_guest_id")
+    private Guest mergedIntoGuest;
+
+    private OffsetDateTime mergedAt;
 
     public Long getId() {
         return id;
@@ -29,7 +50,77 @@ public class Guest {
         return name;
     }
 
+    /** Supports old clients while new clients send firstName and lastName. */
     public void setName(String name) {
-        this.name = name;
+        String[] nameParts = (name == null ? "" : name.trim()).split("\\s+", 2);
+        this.firstName = nameParts.length > 0 ? nameParts[0] : "";
+        this.lastName = nameParts.length > 1 ? nameParts[1] : "";
+        refreshDisplayName();
+    }
+
+    public String getFirstName() {
+        return firstName;
+    }
+
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+        refreshDisplayName();
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
+        refreshDisplayName();
+    }
+
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
+    }
+
+    public Boolean getDisabilityAffectsMovement() {
+        return disabilityAffectsMovement;
+    }
+
+    public void setDisabilityAffectsMovement(Boolean disabilityAffectsMovement) {
+        this.disabilityAffectsMovement = disabilityAffectsMovement;
+    }
+
+    public String getProfilePhotoUrl() {
+        return profilePhotoUrl;
+    }
+
+    public void setProfilePhotoUrl(String profilePhotoUrl) {
+        this.profilePhotoUrl = profilePhotoUrl;
+    }
+
+    @JsonIgnore
+    public Guest getMergedIntoGuest() {
+        return mergedIntoGuest;
+    }
+
+    public void mergeInto(Guest targetGuest) {
+        this.mergedIntoGuest = targetGuest;
+        this.mergedAt = OffsetDateTime.now();
+    }
+
+    private void refreshDisplayName() {
+        if (firstName != null && lastName != null) {
+            this.name = (firstName.trim() + " " + lastName.trim()).trim();
+        }
     }
 }

@@ -15,7 +15,7 @@ export function GuestListEntryEditor({ reservation, onSubmit }: Props) {
   }}>
     <label className="flex flex-col text-sm">Approved late arrival
       <select value={lateReason} onChange={(event) => setLateReason(event.target.value)} className="rounded border p-2">
-        <option value="">None</option><option>EDUCATION</option><option>RELIGION</option><option>WORK</option>
+        <option value="">None</option><option value="EDUCATION">Education</option><option value="RELIGION">Religion</option><option value="WORK">Work</option>
       </select>
     </label>
     <button className="rounded bg-blue-600 px-3 py-2 text-white hover:bg-blue-700">Save changes</button>

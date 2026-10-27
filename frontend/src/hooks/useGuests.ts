@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createGuest, deleteGuest, getGuest, getGuests, searchGuests, updateGuest } from "../api/guestApi";
+import { createGuest, deleteGuest, getEmergencyContacts, getGuest, getGuests, getPotentialDuplicates, mergeGuest, searchGuests, updateGuest } from "../api/guestApi";
 
 export function useGuestSearch(name: string, enabled: boolean = true) {
   return useQuery({
@@ -46,7 +46,13 @@ export function useDeleteGuest() {
     mutationFn: deleteGuest,
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["guests"],
+        queryKey: ["guests", "all"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["guests", "search"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["reservations"],
       });
     },
   });
@@ -59,10 +65,35 @@ export function useUpdateGuest() {
     mutationFn: updateGuest,
     onSuccess: (guest) => {
       queryClient.setQueryData(["guests", guest.id], guest);
-      queryClient.invalidateQueries({
-        queryKey: ["guests"],
-        refetchType: "active",
-      });
+      queryClient.invalidateQueries({ queryKey: ["guests"] });
+    },
+  });
+}
+
+export function usePotentialDuplicates(id: number) {
+  return useQuery({
+    queryKey: ["guests", id, "potential-duplicates"],
+    queryFn: () => getPotentialDuplicates(id),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+}
+
+export function useEmergencyContacts(id: number) {
+  return useQuery({
+    queryKey: ["guests", id, "emergency-contacts"],
+    queryFn: () => getEmergencyContacts(id),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+}
+
+export function useMergeGuest() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ sourceGuestId, targetGuestId }: { sourceGuestId: number; targetGuestId: number }) =>
+      mergeGuest(sourceGuestId, targetGuestId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["guests"] });
     },
   });
 }

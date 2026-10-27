@@ -8,7 +8,8 @@ interface Props {
 }
 
 export default function CreateGuestModal({ isOpen, onClose }: Props) {
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const createGuest = useCreateGuest();
 
   if (!isOpen) return null;
@@ -16,11 +17,12 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (!name.trim()) return;
+    if (!firstName.trim() || !lastName.trim()) return;
 
     try {
-      await createGuest.mutateAsync(name.trim());
-      setName("");
+      await createGuest.mutateAsync({ firstName: firstName.trim(), lastName: lastName.trim() });
+      setFirstName("");
+      setLastName("");
       onClose();
     } catch {
       // Error is displayed below.
@@ -51,16 +53,30 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
         </div>
 
         <form onSubmit={handleSubmit}>
-          <label htmlFor="guest-name" className="mb-2 block text-sm font-medium">
-            Guest Name
+          <label htmlFor="guest-first-name" className="mb-2 block text-sm font-medium">
+            First name
           </label>
 
           <input
-            id="guest-name"
+            id="guest-first-name"
             type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Enter guest name"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            placeholder="Enter first name"
+            required
+            className="mb-4 h-10 w-full rounded-md border px-3"
+          />
+
+          <label htmlFor="guest-last-name" className="mb-2 block text-sm font-medium">
+            Last name
+          </label>
+
+          <input
+            id="guest-last-name"
+            type="text"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            placeholder="Enter last name"
             required
             className="mb-6 h-10 w-full rounded-md border px-3"
           />
