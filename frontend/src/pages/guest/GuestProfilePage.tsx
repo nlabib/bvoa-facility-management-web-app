@@ -1,7 +1,10 @@
-import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
+import { useNavigate, useParams } from "@tanstack/react-router";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 
-import { useGuest } from "../../hooks/useGuests";
+import { useDeleteGuest, useGuest } from "../../hooks/useGuests";
+import DeleteGuestModal from "./DeleteGuestModal";
+import EditGuestModal from "./EditGuestModal";
 
 export default function GuestProfilePage() {
   const navigate = useNavigate();
@@ -14,6 +17,10 @@ export default function GuestProfilePage() {
   const backLabel = from === "guest-list" ? "Back to Guest List" : "Back to Guests";
 
   const id = Number(guestId);
+
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const deleteGuest = useDeleteGuest();
 
   const {
     data: guest,
@@ -68,6 +75,26 @@ export default function GuestProfilePage() {
             Guest ID: {guest.id}
           </p>
         </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setShowEditModal(true)}
+            className="flex cursor-pointer items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
+          >
+            <Pencil size={18} />
+            Edit Guest
+          </button>
+
+          <button
+            type="button"
+            onClick={openDeleteConfirmation}
+            className="flex cursor-pointer items-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"
+          >
+            <Trash2 size={18} />
+            Delete Guest
+          </button>
+        </div>
       </div>
 
       {/* Guest information */}
@@ -98,6 +125,27 @@ export default function GuestProfilePage() {
           </div>
         </div>
       </div>
+
+      <EditGuestModal
+        key={guest.id}
+        guest={guest}
+        isOpen={showEditModal}
+        onClose={() => setShowEditModal(false)}
+      />
+
+      {/* Shared delete confirmation modal */}
+      <DeleteGuestModal
+        isOpen={showDeleteConfirm}
+        guestName={guest.name}
+        isPending={deleteGuest.isPending}
+        errorMessage={deleteGuest.isError ? "Failed to delete guest. Please try again." : null}
+        onClose={() => {
+          if (deleteGuest.isPending) return;
+          setShowDeleteConfirm(false);
+          deleteGuest.reset();
+        }}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

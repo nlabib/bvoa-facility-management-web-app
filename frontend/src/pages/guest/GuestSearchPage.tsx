@@ -2,15 +2,23 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search, Plus } from "lucide-react";
 import axios from "axios";
+import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import { useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
+import DeleteGuestModal from "./DeleteGuestModal";
+import EditGuestModal from "./EditGuestModal";
+import type { Guest } from "../../api/guestApi";
 
 export default function GuestSearchPage() {
   const [searchInput, setSearchInput] = useState("");
   const [searchName, setSearchName] = useState<string | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [guestToDelete, setGuestToDelete] = useState<Guest | null>(null);
+  const [guestToEdit, setGuestToEdit] = useState<Guest | null>(null);
+  const deleteGuest = useDeleteGuest();
+
   const allGuestsQuery = useGuests(searchName === null);
 
   const searchQuery = useGuestSearch(
@@ -105,7 +113,7 @@ export default function GuestSearchPage() {
         )}
 
         {!isLoading && !isError && guests.length > 0 && (
-          <div className="overflow-hidden rounded-lg border border-gray-200">
+          <div className="rounded-lg border border-gray-200">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-100 text-gray-700">
                 <tr>
@@ -142,6 +150,46 @@ export default function GuestSearchPage() {
                         {guest.name}
                       </Link>
                     </td>
+
+                    <td className="px-4 py-3 text-right">
+                      <details className="relative z-0 inline-block text-left open:z-50">
+                        <summary
+                          aria-label={`Actions for ${guest.name}`}
+                          className="flex cursor-pointer list-none rounded-md p-2 text-gray-600 hover:bg-gray-100 hover:text-gray-900 [&::-webkit-details-marker]:hidden"
+                        >
+                          <EllipsisVertical size={18} />
+                        </summary>
+                        <div
+                          role="menu"
+                          className="absolute right-0 z-10 mt-1 min-w-36 rounded-md border border-gray-200 bg-white py-1 text-left shadow-lg"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={(event) => {
+                              event.currentTarget.closest("details")?.removeAttribute("open");
+                              setGuestToEdit(guest);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                          >
+                            <Pencil size={16} />
+                            Edit Guest
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={(event) => {
+                              event.currentTarget.closest("details")?.removeAttribute("open");
+                              openDeleteConfirmation(guest);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 size={16} />
+                            Delete Guest
+                          </button>
+                        </div>
+                      </details>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -160,6 +208,25 @@ export default function GuestSearchPage() {
       <CreateGuestModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
+      />
+
+      {guestToEdit && (
+        <EditGuestModal
+          key={guestToEdit.id}
+          guest={guestToEdit}
+          isOpen
+          onClose={() => setGuestToEdit(null)}
+        />
+      )}
+
+      {/* Delete Guest Modal */}
+      <DeleteGuestModal
+        isOpen={guestToDelete !== null}
+        guestName={guestToDelete?.name ?? ""}
+        isPending={deleteGuest.isPending}
+        errorMessage={deleteGuest.isError ? "Failed to delete guest. Please try again." : null}
+        onClose={closeDeleteConfirmation}
+        onConfirm={handleDelete}
       />
     </div>
   );
