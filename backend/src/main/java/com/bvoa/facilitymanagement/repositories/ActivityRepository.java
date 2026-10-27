@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
+    void deleteByGuestId(Long guestId);
+
     @Modifying
     @Query("update Activity activity set activity.guest = :targetGuest where activity.guest.id = :sourceGuestId")
     void moveActivities(@Param("sourceGuestId") Long sourceGuestId, @Param("targetGuest") Guest targetGuest);

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 
 import { useDeleteGuest, useEmergencyContacts, useGuest, useMergeGuest, usePotentialDuplicates } from "../../hooks/useGuests";
@@ -19,6 +19,8 @@ export default function GuestProfilePage() {
   const id = Number(guestId);
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [activeTab, setActiveTab] = useState("Profile");
   const deleteGuest = useDeleteGuest();
   const mergeGuest = useMergeGuest();
@@ -43,28 +45,42 @@ export default function GuestProfilePage() {
 
   function openDeleteConfirmation() {
     deleteGuest.reset();
+    setIsDeleting(false);
     setShowDeleteConfirm(true);
   }
 
   async function handleDelete() {
+    setIsDeleting(true);
     try {
       await deleteGuest.mutateAsync(id);
-      setShowDeleteConfirm(false);
-      await navigate({ to: "/guests" });
+      if (from === "guest-list") {
+        await navigate({ to: "/reservations", replace: true });
+      } else {
+        await navigate({ to: "/guests", replace: true });
+      }
     } catch {
+      setIsDeleting(false);
       // The confirmation modal displays the mutation error.
     }
   }
 
   async function handleMerge(targetGuestId: number) {
     await mergeGuest.mutateAsync({ sourceGuestId: id, targetGuestId });
-    await navigate({ to: "/guests/$guestId", params: { guestId: String(targetGuestId) } });
+    await navigate({ to: "/guests/$guestId", params: { guestId: String(targetGuestId) }, search: { from } });
   }
 
   if (isLoading) {
     return (
       <div className="w-full p-6">
         <p className="text-gray-500">Loading guest...</p>
+      </div>
+    );
+  }
+
+  if (isDeleting && (isError || !guest)) {
+    return (
+      <div className="w-full p-6">
+        <p className="text-gray-500">Deleting guest...</p>
       </div>
     );
   }
@@ -98,7 +114,7 @@ export default function GuestProfilePage() {
       </button>
 
       {/* Profile header */}
-      <div className="mb-8">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">
             {guest.name}
@@ -108,7 +124,10 @@ export default function GuestProfilePage() {
             Guest ID: {guest.id}
           </p>
         </div>
-
+        <button type="button" onClick={() => setShowEditModal(true)} className="flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+          <Pencil size={18} />
+          Edit Guest
+        </button>
       </div>
 
       <div className="mb-6 flex flex-wrap gap-2 border-b border-gray-200 pb-4">
@@ -208,10 +227,10 @@ export default function GuestProfilePage() {
       <DeleteGuestModal
         isOpen={showDeleteConfirm}
         guestName={guest.name}
-        isPending={deleteGuest.isPending}
+        isPending={deleteGuest.isPending || isDeleting}
         errorMessage={deleteGuest.isError ? "Failed to delete guest. Please try again." : null}
         onClose={() => {
-          if (deleteGuest.isPending) return;
+          if (deleteGuest.isPending || isDeleting) return;
           setShowDeleteConfirm(false);
           deleteGuest.reset();
         }}

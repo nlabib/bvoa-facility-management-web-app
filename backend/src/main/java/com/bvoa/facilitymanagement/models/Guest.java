@@ -1,7 +1,6 @@
 package com.bvoa.facilitymanagement.models;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -23,11 +22,9 @@ public class Guest {
     @Column(nullable = false)
     private String name;
 
-    @NotBlank(message = "Guest first name is required")
     @Column(name = "first_name")
     private String firstName;
 
-    @NotBlank(message = "Guest last name is required")
     @Column(name = "last_name")
     private String lastName;
 

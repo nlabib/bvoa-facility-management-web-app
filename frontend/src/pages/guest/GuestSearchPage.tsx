@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Search, Plus } from "lucide-react";
 import axios from "axios";
 import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
-import { useGuests, useGuestSearch } from "../../hooks/useGuests";
+import { useDeleteGuest, useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
@@ -49,6 +48,28 @@ export default function GuestSearchPage() {
     const name = searchInput.trim();
 
     setSearchName(name === "" ? null : name);
+  }
+
+  function openDeleteConfirmation(guest: Guest) {
+    deleteGuest.reset();
+    setGuestToDelete(guest);
+  }
+
+  function closeDeleteConfirmation() {
+    if (deleteGuest.isPending) return;
+    setGuestToDelete(null);
+    deleteGuest.reset();
+  }
+
+  async function handleDelete() {
+    if (!guestToDelete) return;
+
+    try {
+      await deleteGuest.mutateAsync(guestToDelete.id);
+      setGuestToDelete(null);
+    } catch {
+      // The confirmation modal displays the mutation error.
+    }
   }
 
   return (

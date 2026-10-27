@@ -34,7 +34,10 @@ export default function GuestListPage() {
   const listedGuestIds = new Set(reservations.flatMap((reservation) => reservation.listedGuestId === null ? [] : [reservation.listedGuestId]));
 
   async function createAndAdd(name: string) {
-    const guest = await createGuestProfile.mutateAsync(name);
+    const parts = name.trim().split(/\s+/);
+    const firstName = parts.shift() ?? "";
+    const lastName = parts.join(" ");
+    const guest = await createGuestProfile.mutateAsync({ firstName, lastName });
     await create.mutateAsync({ requestedName: guest.name, guestProfileId: guest.id });
   }
 

@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface EmergencyContactRepository extends JpaRepository<EmergencyContact, Long> {
 
+    void deleteByGuestId(Long guestId);
+
     List<EmergencyContact> findByGuestIdOrderByPrimaryDescIdAsc(Long guestId);
 
     boolean existsByGuestIdAndPrimaryTrue(Long guestId);

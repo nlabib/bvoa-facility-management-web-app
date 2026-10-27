@@ -72,6 +72,7 @@ public class ReservationService {
         return jdbc.query("""
                 SELECT r.id, r.service_date, q.requested_name, q.program_code,
                        q.late_arrival_reason, q.notes, r.status, r.listed_guest_id, r.checked_in_guest_id,
+                       r.guest_profile_deleted,
                        active_bin.storage_bin_id, active_bin.bin_number,
                        r.bin_selection_made_at IS NOT NULL,
                        (SELECT COUNT(*) FROM check_in_confirmations c WHERE c.reservation_id = r.id)
@@ -88,8 +89,8 @@ public class ReservationService {
                     resultSet.getString(4), resultSet.getString(5), resultSet.getString(6),
                     resultSet.getString(7), nullableLong(resultSet, "listed_guest_id"),
                     nullableLong(resultSet, "checked_in_guest_id"),
-                    nullableLong(resultSet, "storage_bin_id"), nullableLong(resultSet, "bin_number"),
-                    resultSet.getBoolean(12), resultSet.getInt(13)),
+                    resultSet.getBoolean(10), nullableLong(resultSet, "storage_bin_id"),
+                    nullableLong(resultSet, "bin_number"), resultSet.getBoolean(13), resultSet.getInt(14)),
                 facilityId, Date.valueOf(serviceDate));
     }
 
@@ -470,6 +471,7 @@ public class ReservationService {
     public record ReservationListItem(long reservationId, LocalDate serviceDate, String requestedName,
                                       String programCode, String lateArrivalReason, String notes,
                                       String status, Long listedGuestId, Long checkedInGuestId,
+                                      boolean guestProfileDeleted,
                                       Long assignedBinId, Long assignedBinLabel, boolean binSelectionMade,
                                       int confirmationCount) {}
 }

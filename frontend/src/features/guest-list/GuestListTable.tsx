@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Reservation, ReservationInput, StorageBinOption } from "../../api/reservationApi";
 import { GuestListEntryEditor } from "./GuestListEntryEditor";
-import { canSelectBin, formatStatus, selectableStatuses, showsCheckInConfirmation } from "./workflow";
+import { canSelectBin, formatLateArrivalReason, formatStatus, selectableStatuses, showsCheckInConfirmation } from "./workflow";
 
 interface Props {
   reservations: Reservation[];
@@ -19,7 +19,7 @@ interface Props {
 
 export function GuestListPrintTable({ reservations, title }: { reservations: Reservation[]; title: string }) {
   return <section className="hidden print:block"><h1 className="mb-4 text-2xl font-semibold">{title}</h1>
-    <table className="w-full border-collapse text-left text-sm"><thead><tr><th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Notes</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservationId}><td>{reservation.requestedName}</td><td>{reservation.lateArrivalReason || "—"}</td><td>{reservation.assignedBinLabel ?? "Unassigned"}</td><td>{formatStatus(reservation.status)}</td><td>{reservation.notes || "—"}</td></tr>)}</tbody></table>
+    <table className="w-full border-collapse text-left text-sm"><thead><tr><th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Notes</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservationId}><td>{reservation.requestedName}</td><td>{formatLateArrivalReason(reservation.lateArrivalReason)}</td><td>{reservation.assignedBinLabel ?? "Unassigned"}</td><td>{formatStatus(reservation.status)}</td><td>{reservation.notes || "—"}</td></tr>)}</tbody></table>
   </section>;
 }
 
@@ -28,8 +28,11 @@ export function GuestListTable({ reservations, bins, expandedId, binPending, onT
     <th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Event attendance</th><th>Notes</th><th>Update</th>
   </tr></thead><tbody>{reservations.map((reservation) => <Fragment key={reservation.reservationId}>
     <tr>
-      <td><button type="button" onClick={() => onToggleExpanded(reservation.reservationId)} className="guest-list-name-button">{reservation.requestedName}</button>{showsCheckInConfirmation(reservation.status) && <p className="guest-list-confirmation">{reservation.confirmationCount === 2 ? "Fully checked-in" : `Check-in confirmation: ${reservation.confirmationCount}/2`}</p>}</td>
-      <td className="text-gray-600">{reservation.lateArrivalReason || "—"}</td>
+      <td><button type="button" onClick={() => onToggleExpanded(reservation.reservationId)} className="guest-list-name-button" aria-expanded={expandedId === reservation.reservationId}>
+        <span>{reservation.requestedName}</span>{reservation.guestProfileDeleted && <span className="guest-list-profile-deleted">(Guest profile deleted)</span>}
+        <span className={`guest-list-confirmation${showsCheckInConfirmation(reservation.status) ? "" : " guest-list-confirmation-placeholder"}`} aria-hidden={!showsCheckInConfirmation(reservation.status)}>{showsCheckInConfirmation(reservation.status) ? (reservation.confirmationCount === 2 ? "Fully checked-in" : `Check-in confirmation: ${reservation.confirmationCount}/2`) : "Check-in confirmation: 0/2"}</span>
+      </button></td>
+      <td className="text-gray-600">{formatLateArrivalReason(reservation.lateArrivalReason)}</td>
       <td className="p-3"><select value={reservation.assignedBinId ?? (reservation.binSelectionMade ? "unassigned" : "")} disabled={binPending || !canSelectBin(reservation.status)} onChange={(event) => onBinChange(reservation.reservationId, event.target.value === "unassigned" ? null : Number(event.target.value))} className="rounded border p-1 disabled:cursor-not-allowed disabled:bg-gray-100" aria-label={`Bin for ${reservation.requestedName}`}>
         <option value="" disabled>Select an option</option><option value="unassigned">Unassigned</option>
         {bins.map((storageBin) => <option key={storageBin.id} value={storageBin.id} disabled={!storageBin.available && storageBin.id !== reservation.assignedBinId}>Bin {storageBin.label}{storageBin.available || storageBin.id === reservation.assignedBinId ? "" : " (unavailable)"}</option>)}

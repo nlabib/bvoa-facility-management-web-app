@@ -106,6 +106,20 @@ class GuestSecurityTests {
     }
 
     @Test
+    void authenticatedStaffCanCreateNameOnlyGuestFromGuestList() throws Exception {
+        Cookie csrfCookie = requestCsrfCookie();
+
+        mockMvc.perform(post("/api/facilities/1/guests")
+                .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
+                .cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfCookie.getValue())
+                .contentType("application/json")
+                .content("{\"firstName\":\"Alice\",\"lastName\":\"\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.name").value("Alice"));
+    }
+
+    @Test
     void successfulLoginCreatesASessionThatCanAccessProtectedApi() throws Exception {
         Cookie csrfCookie = requestCsrfCookie();
 
