@@ -45,6 +45,11 @@ function Sidebar() {
             Search for Guests
           </Link>
         </li>
+        <li className="mb-2">
+          <Link to="/admin" className="block w-full cursor-pointer rounded p-2 hover:bg-gray-600">
+            Admin
+          </Link>
+        </li>
       </ul>
     </aside>
   );
