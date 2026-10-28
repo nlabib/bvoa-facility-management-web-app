@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import axios from "axios";
 import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
@@ -8,10 +8,12 @@ import CreateGuestModal from "./CreateGuestModal";
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
 import type { Guest } from "../../api/guestApi";
+import { guestProfileTabs } from "./profileTabs";
 
 export default function GuestSearchPage() {
   const [searchInput, setSearchInput] = useState("");
   const [searchName, setSearchName] = useState<string | null>(null);
+  const [expandedGuestId, setExpandedGuestId] = useState<number | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [guestToDelete, setGuestToDelete] = useState<Guest | null>(null);
@@ -48,6 +50,7 @@ export default function GuestSearchPage() {
     const name = searchInput.trim();
 
     setSearchName(name === "" ? null : name);
+    setExpandedGuestId(null);
   }
 
   function openDeleteConfirmation(guest: Guest) {
@@ -146,75 +149,106 @@ export default function GuestSearchPage() {
                     Guest Name
                   </th>
 
+                  <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
 
               <tbody>
                 {guests.map((guest) => (
-                  <tr
-                    key={guest.id}
-                    className="border-t border-gray-200 hover:bg-gray-50"
-                  >
-                    <td className="px-4 py-3 text-gray-600">
-                      {guest.id}
-                    </td>
+                  <Fragment key={guest.id}>
+                    <tr
+                      className="border-t border-gray-200 hover:bg-gray-50"
+                    >
+                      <td className="px-4 py-3 text-gray-600">
+                        {guest.id}
+                      </td>
 
-                    <td className="px-4 py-3">
-                      <Link
-                        to="/guests/$guestId"
-                        params={{
-                          guestId: String(guest.id),
-                        }}
-                        search={{ from: undefined }}
-                        className="font-medium text-blue-600 hover:underline"
-                      >
-                        {guest.name}
-                      </Link>
-                      {guest.preferredName && (
-                        <span className="ml-2 text-sm text-gray-500">"{guest.preferredName}"</span>
-                      )}
-                    </td>
+                      <td className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedGuestId(
+                              expandedGuestId === guest.id ? null : guest.id
+                            )
+                          }
+                          aria-expanded={expandedGuestId === guest.id}
+                          className="font-medium text-blue-600 hover:underline cursor-pointer"
+                        >
+                          {guest.name}
+                        </button>
+                        {guest.preferredName && (
+                          <span className="ml-2 text-sm text-gray-500">"{guest.preferredName}"</span>
+                        )}
+                      </td>
 
-                    <td className="px-4 py-3 text-right">
-                      <details className="relative z-0 inline-block text-left open:z-50">
-                        <summary
-                          aria-label={`Actions for ${guest.name}`}
-                          className="flex cursor-pointer list-none rounded-md p-2 text-gray-600 hover:bg-gray-100 hover:text-gray-900 [&::-webkit-details-marker]:hidden"
-                        >
-                          <EllipsisVertical size={18} />
-                        </summary>
-                        <div
-                          role="menu"
-                          className="absolute right-0 z-10 mt-1 min-w-36 rounded-md border border-gray-200 bg-white py-1 text-left shadow-lg"
-                        >
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={(event) => {
-                              event.currentTarget.closest("details")?.removeAttribute("open");
-                              setGuestToEdit(guest);
-                            }}
-                            className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                      <td className="px-4 py-3 text-right">
+                        <details className="relative z-0 inline-block text-left open:z-50">
+                          <summary
+                            aria-label={`Actions for ${guest.name}`}
+                            className="flex cursor-pointer list-none rounded-md p-2 text-gray-600 hover:bg-gray-100 hover:text-gray-900 [&::-webkit-details-marker]:hidden"
                           >
-                            <Pencil size={16} />
-                            Edit Guest
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={(event) => {
-                              event.currentTarget.closest("details")?.removeAttribute("open");
-                              openDeleteConfirmation(guest);
-                            }}
-                            className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                            <EllipsisVertical size={18} />
+                          </summary>
+                          <div
+                            role="menu"
+                            className="absolute right-0 z-10 mt-1 min-w-36 rounded-md border border-gray-200 bg-white py-1 text-left shadow-lg"
                           >
-                            <Trash2 size={16} />
-                            Delete Guest
-                          </button>
-                        </div>
-                      </details>
-                    </td>
-                  </tr>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={(event) => {
+                                event.currentTarget.closest("details")?.removeAttribute("open");
+                                setGuestToEdit(guest);
+                              }}
+                              className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                            >
+                              <Pencil size={16} />
+                              Edit Guest
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={(event) => {
+                                event.currentTarget.closest("details")?.removeAttribute("open");
+                                openDeleteConfirmation(guest);
+                              }}
+                              className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 size={16} />
+                              Delete Guest
+                            </button>
+                          </div>
+                        </details>
+                      </td>
+                    </tr>
+
+                    {expandedGuestId === guest.id && (
+                      <tr className="border-t border-gray-100 bg-gray-50">
+                        <td colSpan={3} className="px-4 py-3">
+                          <div className="flex flex-wrap gap-2">
+                            {guestProfileTabs.filter((tab) => tab !== "Delete").map((tab) => (
+                              <Link
+                                key={tab}
+                                to="/guests/$guestId"
+                                params={{ guestId: String(guest.id) }}
+                                search={{ tab }}
+                                className="rounded border bg-white px-3 py-1 text-sm text-gray-700 hover:bg-gray-100"
+                              >
+                                {tab}
+                              </Link>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => openDeleteConfirmation(guest)}
+                              className="rounded border border-red-300 bg-white px-3 py-1 text-sm text-red-700 hover:bg-red-50"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

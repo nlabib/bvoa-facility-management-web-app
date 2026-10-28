@@ -15,6 +15,7 @@ import ActivityLogPage from "../pages/ActivityLogPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
 import GuestProfilePage from "../pages/guest/GuestProfilePage";
 import ReservationListPage from "../pages/ReservationListPage";
+import { isGuestProfileTab, type GuestProfileTab } from "../pages/guest/profileTabs";
 import { getCurrentStaffMember } from "../services/auth";
 
 // Root route
@@ -81,8 +82,9 @@ const guestProfileRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/guests/$guestId",
   component: GuestProfilePage,
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { from?: "guest-list"; tab?: GuestProfileTab } => ({
     from: search.from === "guest-list" ? "guest-list" : undefined,
+    tab: isGuestProfileTab(search.tab) ? search.tab : undefined,
   }),
 });
 
