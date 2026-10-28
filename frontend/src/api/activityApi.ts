@@ -14,6 +14,7 @@ export const activityTypes = ["Shower", "Laundry", "Movie", "Art", "Dinner", "Br
 export interface ActivityRecord {
   id: number;
   guestId: number;
+  guestName: string;
   facilityId: number;
   activityType: string;
   /** Local date-time without an offset, e.g. 2026-10-27T18:30:00. */
@@ -22,6 +23,11 @@ export interface ActivityRecord {
 
 export function recordActivity(guestId: number, activityType: string): Promise<ActivityRecord> {
   return api.post<ActivityRecord>(getActivitiesPath(), { guestId, activityType }).then((response) => response.data);
+}
+
+/** Everything recorded at this facility on one day (YYYY-MM-DD), most recent first. */
+export function getActivitiesOn(date: string): Promise<ActivityRecord[]> {
+  return api.get<ActivityRecord[]>(getActivitiesPath(), { params: { date } }).then((response) => response.data);
 }
 
 /** A guest's attendance history at this facility, most recent first. */

@@ -61,6 +61,17 @@ class ActivityHistoryTests {
     }
 
     @Test
+    void listsFacilityActivitiesForOneDay() {
+        activityService.recordActivity(101L, guest.getId(), "Shower");
+        activityService.recordActivity(102L, guest.getId(), "Movie");
+        java.time.LocalDate today = java.time.LocalDate.now();
+
+        assertEquals(List.of("Shower"), activityService.getActivitiesOn(101L, today).stream()
+            .map(Activity::getActivityType).toList());
+        assertEquals(List.of(), activityService.getActivitiesOn(101L, today.minusDays(1)));
+    }
+
+    @Test
     void unknownGuestIsNotFound() {
         assertThrows(ResponseStatusException.class, () -> activityService.getGuestActivities(101L, -1L));
     }
