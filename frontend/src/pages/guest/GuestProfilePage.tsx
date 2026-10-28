@@ -226,12 +226,15 @@ export default function GuestProfilePage() {
         <button type="button" onClick={openDeleteConfirmation} className="flex cursor-pointer items-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"><Trash2 size={18} />Delete Guest</button>
       </div>}
 
-      <EditGuestModal
-        key={guest.id}
-        guest={guest}
-        isOpen={showEditModal}
-        onClose={() => setShowEditModal(false)}
-      />
+      {/* Mount only while open so each edit starts from the saved profile. */}
+      {showEditModal && (
+        <EditGuestModal
+          key={guest.id}
+          guest={guest}
+          isOpen
+          onClose={() => setShowEditModal(false)}
+        />
+      )}
 
       {/* Shared delete confirmation modal */}
       <DeleteGuestModal
