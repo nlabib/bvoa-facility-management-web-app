@@ -9,23 +9,51 @@ interface EditGuestModalProps {
   onClose: () => void;
 }
 
+const GENDER_OPTIONS = ["Male", "Female", "Non-Binary", "Other", "Prefer not to say"];
+
+/** Today's date in the browser's time zone, formatted for a date input. */
+function todayIsoDate() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
 export default function EditGuestModal({
   guest,
   isOpen,
   onClose,
 }: EditGuestModalProps) {
-  const [name, setName] = useState(guest.name);
+  const [form, setForm] = useState({
+    firstName: guest.firstName,
+    middleName: guest.middleName ?? "",
+    lastName: guest.lastName,
+    preferredName: guest.preferredName ?? "",
+    dateOfBirth: guest.dateOfBirth ?? "",
+    gender: guest.gender ?? "",
+    disabilityAffectsMovement: guest.disabilityAffectsMovement,
+  });
   const updateGuest = useUpdateGuest();
 
   if (!isOpen) return null;
 
+  const genderOptions =
+    guest.gender && !GENDER_OPTIONS.includes(guest.gender)
+      ? [guest.gender, ...GENDER_OPTIONS]
+      : GENDER_OPTIONS;
+
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    const updatedName = name.trim();
-    if (!updatedName) return;
 
     try {
-      await updateGuest.mutateAsync({ ...guest, name: updatedName });
+      await updateGuest.mutateAsync({
+        ...guest,
+        firstName: form.firstName.trim(),
+        middleName: form.middleName.trim() || null,
+        lastName: form.lastName.trim(),
+        preferredName: form.preferredName.trim() || null,
+        dateOfBirth: form.dateOfBirth || null,
+        gender: form.gender || null,
+        disabilityAffectsMovement: form.disabilityAffectsMovement,
+      });
       onClose();
     } catch {
       // The update error is displayed in the modal.
@@ -43,7 +71,7 @@ export default function EditGuestModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-guest-title"
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl"
       >
         <div className="mb-6 flex items-center justify-between">
           <h2 id="edit-guest-title" className="text-xl font-semibold">
@@ -62,27 +90,119 @@ export default function EditGuestModal({
         </div>
 
         <form onSubmit={handleSubmit}>
-          <label htmlFor="edit-guest-name" className="mb-2 block text-sm font-medium">
-            Guest Name
-          </label>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label htmlFor="edit-guest-firstName" className="mb-2 block text-sm font-medium">
+                First name
+              </label>
+              <input
+                id="edit-guest-firstName"
+                type="text"
+                value={form.firstName}
+                onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                required
+                autoFocus
+                className="h-10 w-full rounded-md border px-3"
+              />
+            </div>
 
-          <input
-            id="edit-guest-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            autoFocus
-            className="mb-6 h-10 w-full rounded-md border px-3"
-          />
+            <div>
+              <label htmlFor="edit-guest-middleName" className="mb-2 block text-sm font-medium">
+                Middle name(s)
+              </label>
+              <input
+                id="edit-guest-middleName"
+                type="text"
+                value={form.middleName}
+                onChange={(e) => setForm({ ...form, middleName: e.target.value })}
+                className="h-10 w-full rounded-md border px-3"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="edit-guest-lastName" className="mb-2 block text-sm font-medium">
+                Last name
+              </label>
+              <input
+                id="edit-guest-lastName"
+                type="text"
+                value={form.lastName}
+                onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                className="h-10 w-full rounded-md border px-3"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="edit-guest-preferredName" className="mb-2 block text-sm font-medium">
+                Preferred name
+              </label>
+              <input
+                id="edit-guest-preferredName"
+                type="text"
+                value={form.preferredName}
+                onChange={(e) => setForm({ ...form, preferredName: e.target.value })}
+                className="h-10 w-full rounded-md border px-3"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="edit-guest-dateOfBirth" className="mb-2 block text-sm font-medium">
+                Date of birth
+              </label>
+              <input
+                id="edit-guest-dateOfBirth"
+                type="date"
+                value={form.dateOfBirth}
+                max={todayIsoDate()}
+                onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
+                className="h-10 w-full rounded-md border px-3"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="edit-guest-gender" className="mb-2 block text-sm font-medium">
+                Gender
+              </label>
+              <select
+                id="edit-guest-gender"
+                value={form.gender}
+                onChange={(e) => setForm({ ...form, gender: e.target.value })}
+                className="h-10 w-full rounded-md border px-3"
+              >
+                <option value="">Not recorded</option>
+                {genderOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="edit-guest-disabilityAffectsMovement" className="mb-2 block text-sm font-medium">
+                Disability affects movement
+              </label>
+              <select
+                id="edit-guest-disabilityAffectsMovement"
+                value={form.disabilityAffectsMovement ? "Yes" : "No"}
+                onChange={(e) =>
+                  setForm({ ...form, disabilityAffectsMovement: e.target.value === "Yes" })
+                }
+                className="h-10 w-full rounded-md border px-3"
+              >
+                <option value="No">No</option>
+                <option value="Yes">Yes</option>
+              </select>
+            </div>
+          </div>
 
           {updateGuest.isError && (
-            <p role="alert" className="mb-4 text-sm text-red-600">
+            <p role="alert" className="mb-4 mt-4 text-sm text-red-600">
               Failed to update guest. Please try again.
             </p>
           )}
 
-          <div className="flex justify-end gap-3">
+          <div className="mt-6 flex justify-end gap-3">
             <button
               type="button"
               onClick={handleClose}
@@ -94,7 +214,7 @@ export default function EditGuestModal({
 
             <button
               type="submit"
-              disabled={updateGuest.isPending || !name.trim()}
+              disabled={updateGuest.isPending || !form.firstName.trim()}
               className="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {updateGuest.isPending ? "Saving..." : "Save Changes"}
