@@ -6,7 +6,6 @@ import com.bvoa.facilitymanagement.models.Guest;
 import com.bvoa.facilitymanagement.repositories.ActivityRepository;
 import com.bvoa.facilitymanagement.repositories.FacilityRepository;
 import com.bvoa.facilitymanagement.repositories.GuestRepository;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -36,13 +35,5 @@ public class ActivityService {
         activity.setFacility(facility);
         activity.setActivityType(activityType.trim());
         return activities.save(activity);
-    }
-
-    /** A guest's attendance history at one facility, most recent first. */
-    public List<Activity> getGuestActivities(Long facilityId, Long guestId) {
-        if (!guests.existsById(guestId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Guest not found");
-        }
-        return activities.findByGuestIdAndFacilityIdOrderByRecordedAtDescIdDesc(guestId, facilityId);
     }
 }

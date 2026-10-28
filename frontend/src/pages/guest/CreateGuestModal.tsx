@@ -12,7 +12,6 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
   const [preferredName, setPreferredName] = useState("");
   const [middleNames, setMiddleNames] = useState("");
   const [lastName, setLastName] = useState("");
-  const [preferredName, setPreferredName] = useState("");
   const createGuest = useCreateGuest();
 
   if (!isOpen) return null;
@@ -33,7 +32,6 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
       setPreferredName("");
       setMiddleNames("");
       setLastName("");
-      setPreferredName("");
       onClose();
     } catch {
       // Error is displayed below.

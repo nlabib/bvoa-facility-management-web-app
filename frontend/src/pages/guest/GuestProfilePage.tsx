@@ -5,7 +5,6 @@ import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { useDeleteGuest, useEmergencyContacts, useGuest, useMergeGuest, usePotentialDuplicates } from "../../hooks/useGuests";
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
-import GuestAttendanceHistory from "./GuestAttendanceHistory";
 
 export default function GuestProfilePage() {
   const navigate = useNavigate();
@@ -157,8 +156,6 @@ export default function GuestProfilePage() {
           <div><p className="mb-1 text-sm text-gray-500">Disability affects movement</p><p className="font-medium text-gray-900">{guest.disabilityAffectsMovement ? "Yes" : "No"}</p></div>
         </div>
       </div>}
-
-      {activeTab === "Profile" && <GuestAttendanceHistory guestId={guest.id} />}
 
       {activeTab === "Emergency Contacts" && <div className="rounded-lg border border-gray-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-semibold text-gray-900">Emergency Contacts</h2>
