@@ -2,7 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import { Plus, Search } from "lucide-react";
 
-import { useGuests, useGuestSearch } from "../../hooks/useGuests";
+import { useGuestPage } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
 import "../../features/guest-list/guest-list.css";
 import GuestSearchResults from "./GuestSearchResults";
@@ -14,23 +14,19 @@ export default function GuestSearchPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [expandedGuestId, setExpandedGuestId] = useState<number | null>(null);
 
-  const allGuestsQuery = useGuests(searchName === null);
-
-  const searchQuery = useGuestSearch(
-    searchName ?? "",
-    searchName !== null
-  );
-
-  const activeQuery =
-    searchName === null ? allGuestsQuery : searchQuery;
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
 
   const {
-    data: guests = [],
+    data,
     isLoading,
     isError,
     isFetching,
     error,
-  } = activeQuery;
+  } = useGuestPage(searchName, page, pageSize);
+
+  const guests = data?.guests ?? [];
+
   const errorStatus = axios.isAxiosError(error) ? error.response?.status : undefined;
   const errorMessage = errorStatus === 401
     ? "You are not authorized to view guests. Please sign in again."
@@ -44,6 +40,8 @@ export default function GuestSearchPage() {
     const name = searchInput.trim();
 
     setSearchName(name === "" ? null : name);
+    setPage(0);
+    setExpandedGuestId(null);
   }
 
   return (
@@ -117,6 +115,57 @@ export default function GuestSearchPage() {
           <p className="mt-3 text-sm text-gray-400">
             Refreshing guests...
           </p>
+        )}
+
+        {!isLoading && !isError && data && data.totalGuests > 0 && (
+          <nav aria-label="Guest pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span>
+              Showing {page * pageSize + 1}–{page * pageSize + guests.length} of {data.totalGuests} guests
+            </span>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1">
+                <span>Per page</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(0);
+                    setExpandedGuestId(null);
+                  }}
+                  className="rounded-md border border-gray-300 px-2 py-1"
+                >
+                  <option value={20}>20</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={page === 0}
+                onClick={() => {
+                  setPage((p) => p - 1);
+                  setExpandedGuestId(null);
+                }}
+                className="min-h-10 rounded-md border border-gray-300 px-3 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <span>
+                Page {page + 1} of {Math.max(data.totalPages, 1)}
+              </span>
+              <button
+                type="button"
+                disabled={page + 1 >= data.totalPages}
+                onClick={() => {
+                  setPage((p) => p + 1);
+                  setExpandedGuestId(null);
+                }}
+                className="min-h-10 rounded-md border border-gray-300 px-3 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          </nav>
         )}
       </div>
 
