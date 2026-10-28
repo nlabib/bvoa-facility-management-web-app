@@ -6,7 +6,10 @@ import com.bvoa.facilitymanagement.repositories.StaffUserRepository;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Locale;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -23,6 +26,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ReservationService {
 
+    private static final ZoneId GUEST_LIST_ZONE = ZoneId.of("America/New_York");
+
     private final JdbcTemplate jdbc;
     private final StaffUserRepository staffUsers;
 
@@ -34,6 +39,9 @@ public class ReservationService {
     @Transactional
     public ReservationSummary createRequest(
             Long facilityId, CreateReservationRequest request, String staffEmail) {
+        if (request.serviceDate().isAfter(currentServiceDate(Instant.now()))) {
+            throw badRequest("The Guest List for that date opens at 12:00 PM Eastern that day");
+        }
         long staffId = staffId(staffEmail);
         String requestedName = request.requestedName().trim();
         if (requestedName.isEmpty()) {
@@ -407,6 +415,16 @@ public class ReservationService {
         if (lockedId == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Guest profile not found");
         }
+    }
+
+    /**
+     * A date's Guest List opens at 12:00 PM Eastern; before then the previous
+     * day's list is still the current one. Package-private for tests.
+     */
+    static LocalDate currentServiceDate(Instant now) {
+        ZonedDateTime eastern = now.atZone(GUEST_LIST_ZONE);
+        LocalDate date = eastern.toLocalDate();
+        return eastern.getHour() < 12 ? date.minusDays(1) : date;
     }
 
     private boolean guestAlreadyOnList(Long facilityId, LocalDate serviceDate, Long guestId) {
