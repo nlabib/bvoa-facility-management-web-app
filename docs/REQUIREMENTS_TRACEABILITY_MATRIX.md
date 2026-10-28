@@ -22,6 +22,8 @@ The intended core deliverable is the daily shelter workflow: guest management an
 | SRC-05 | [DEPLOYMENT.md](DEPLOYMENT.md) | Deployment architecture and configuration constraints. |
 | SRC-06 | [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md) | Implemented browser-session, CSRF, and configurable facility-authorization design. |
 
+Workflow-level tracing (requirement ↔ workflow) and the list of remaining features with their origins live in [WORKFLOW_TRACEABILITY.md](WORKFLOW_TRACEABILITY.md).
+
 ## Implementation update — October 26, 2026
 
 The project now has protected API routes, staff password sign-in, server-side sessions, CSRF protection, credentialed browser requests, and session-aware guest API calls. `GuestSecurityTests` provides passing automated evidence for unauthenticated rejection, CSRF enforcement, authenticated reads/mutations, and password-login session access; see [TESTING.md](TESTING.md).
