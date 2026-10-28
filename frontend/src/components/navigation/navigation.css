@@ -1,0 +1,31 @@
+@media (min-width: 1201px) and (min-height: 801px) {
+  .app-nav-toggle,
+  .app-sidebar-close,
+  .app-sidebar-backdrop {
+    display: none !important;
+  }
+
+  .app-sidebar {
+    position: sticky !important;
+    top: 4.75rem !important;
+    z-index: auto !important;
+    width: 12rem !important;
+    height: calc(100dvh - 4.75rem) !important;
+    translate: 0 !important;
+  }
+}
+
+.app-sidebar a {
+  cursor: pointer;
+}
+
+@media (hover: none) {
+  .app-sidebar a {
+    background-color: rgb(55 65 81);
+    border: 1px solid rgb(75 85 99);
+  }
+
+  .app-sidebar a:active {
+    background-color: rgb(75 85 99);
+  }
+}

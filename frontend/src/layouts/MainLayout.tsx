@@ -8,13 +8,13 @@ export function MainLayout() {
   const [isNavOpen, setIsNavOpen] = useState(false);
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-dvh flex-col">
       <Navbar
         isNavOpen={isNavOpen}
         onToggleNav={() => setIsNavOpen((open) => !open)}
       />
 
-      <div className="flex min-h-dvh">
+      <div className="flex min-h-0 flex-1">
         <Sidebar isOpen={isNavOpen} onClose={() => setIsNavOpen(false)} />
 
         <main className="flex-1 p-4 lg:p-6 min-w-0">

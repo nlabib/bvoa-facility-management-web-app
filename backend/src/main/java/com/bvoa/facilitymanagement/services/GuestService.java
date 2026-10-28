@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -38,7 +39,7 @@ public class GuestService {
 
     public Guest createGuest(Guest guest) {
         validateName(guest);
-        guest.setName(guest.getName().trim());
+        normalizeOptionalFields(guest);
         return guestRepository.save(guest);
     }
 
@@ -61,7 +62,9 @@ public class GuestService {
         existingGuest.setDateOfBirth(guest.getDateOfBirth());
         existingGuest.setGender(guest.getGender());
         existingGuest.setDisabilityAffectsMovement(guest.getDisabilityAffectsMovement());
+        existingGuest.setMobilityDisabilityDetails(guest.getMobilityDisabilityDetails());
         existingGuest.setProfilePhotoUrl(guest.getProfilePhotoUrl());
+        normalizeOptionalFields(existingGuest);
         return guestRepository.save(existingGuest);
     }
 
@@ -95,9 +98,23 @@ public class GuestService {
     }
 
     public Page<Guest> searchGuests(String name, int page, int size) {
-        return guestRepository.searchActiveGuestsByName(
-            name.trim(), createPageRequest(page, size)
-        );
+        String[] nameParts = name.trim().split("\\s+");
+        Specification<Guest> specification = (root, query, criteriaBuilder) -> {
+            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            predicates.add(criteriaBuilder.isNull(root.get("mergedIntoGuest")));
+            for (String namePart : nameParts) {
+                String pattern = "%" + namePart.toLowerCase(java.util.Locale.ROOT) + "%";
+                predicates.add(criteriaBuilder.or(
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("firstName")), pattern),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("lastName")), pattern),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("preferredName")), pattern),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("middleNames")), pattern),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), pattern)
+                ));
+            }
+            return criteriaBuilder.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        };
+        return guestRepository.findAll(specification, createPageRequest(page, size));
     }
 
     public List<Guest> findPotentialDuplicates(Long id) {
@@ -164,5 +181,14 @@ public class GuestService {
         }
         guest.setFirstName(guest.getFirstName().trim());
         guest.setLastName(guest.getLastName() == null ? "" : guest.getLastName().trim());
+    }
+
+    private void normalizeOptionalFields(Guest guest) {
+        guest.setMiddleNames(guest.getMiddleNames() == null || guest.getMiddleNames().isBlank()
+            ? null : guest.getMiddleNames().trim());
+        guest.setMobilityDisabilityDetails(Boolean.TRUE.equals(guest.getDisabilityAffectsMovement())
+            && guest.getMobilityDisabilityDetails() != null
+            && !guest.getMobilityDisabilityDetails().isBlank()
+                ? guest.getMobilityDisabilityDetails().trim() : null);
     }
 }

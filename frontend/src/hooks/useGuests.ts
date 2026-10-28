@@ -62,7 +62,7 @@ export function useUpdateGuest() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: updateGuest,
+    mutationFn: ({ id, guest }: { id: number; guest: Parameters<typeof updateGuest>[1] }) => updateGuest(id, guest),
     onSuccess: (guest) => {
       queryClient.setQueryData(["guests", guest.id], guest);
       queryClient.invalidateQueries({ queryKey: ["guests"] });

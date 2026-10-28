@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useGuestSearch } from "../../hooks/useGuests";
+import { formatGuestSearchName } from "../../api/guestDisplay";
 
 interface Props {
   listedGuestIds: Set<number>;
@@ -25,10 +26,11 @@ export function GuestListSearch({ listedGuestIds, onAddExisting, onCreate }: Pro
       {result.isLoading && <p className="px-3 py-2 text-sm text-gray-500">Searching profiles…</p>}
       {orderedGuests.map((guest) => {
         const alreadyListed = listedGuestIds.has(guest.id);
+        const displayName = formatGuestSearchName(guest);
         return <div key={guest.id} className="guest-list-search-row">
-          <span>{guest.name}</span>
-          <button type="button" disabled={alreadyListed} onClick={() => { void onAddExisting(guest.id, guest.name).then(() => setTerm("")); }} className="guest-list-add-button" aria-label={`Add ${guest.name} to guest list`}>
-            {alreadyListed ? "Already on list" : "+"}
+          <span>{displayName}</span>
+          <button type="button" disabled={alreadyListed} title={alreadyListed ? "Already on list" : "Add to guest list"} onClick={() => { void onAddExisting(guest.id, guest.name).then(() => setTerm("")); }} className="guest-list-add-button" aria-label={alreadyListed ? `${displayName} is already on the guest list` : `Add ${displayName} to guest list`}>
+            {alreadyListed ? "✓" : "+"}
           </button>
         </div>;
       })}

@@ -20,6 +20,7 @@ export interface Guest {
     dateOfBirth?: string | null;
     gender?: string | null;
     disabilityAffectsMovement: boolean;
+    mobilityDisabilityDetails?: string | null;
     profilePhotoUrl?: string | null;
 }
 
@@ -38,6 +39,8 @@ export interface CreateGuestInput {
     middleNames?: string | null;
     lastName: string;
 }
+
+export type UpdateGuestInput = Omit<Guest, "id" | "name">;
 
 /** Spring Data's JSON representation for a paginated endpoint. */
 interface PageResponse<T> {
@@ -64,8 +67,8 @@ export function createGuest(guest: CreateGuestInput): Promise<Guest> {
     return api.post<Guest>(getGuestsPath(), guest).then((response) => response.data);
 }
 
-export function updateGuest(guest: Guest): Promise<Guest> {
-    return api.put<Guest>(`${getGuestsPath()}/${guest.id}`, guest).then((response) => response.data);
+export function updateGuest(id: number, guest: UpdateGuestInput): Promise<Guest> {
+    return api.put<Guest>(`${getGuestsPath()}/${id}`, guest).then((response) => response.data);
 }
 
 export function deleteGuest(id: number): Promise<void> {

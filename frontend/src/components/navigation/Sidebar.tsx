@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
+import "./navigation.css";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -26,16 +27,16 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          className="app-sidebar-backdrop fixed inset-0 z-30 bg-black/40"
           aria-hidden="true"
           onClick={onClose}
         />
       )}
       <aside
         id="app-sidebar"
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-gray-800 p-4 text-white transition-transform ${
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 w-64 bg-gray-800 p-4 text-white transition-transform ${
           isOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:static lg:z-auto lg:w-48 lg:translate-x-0 lg:h-dvh`}
+        }`}
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">Navigation</h2>
@@ -44,7 +45,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
             type="button"
             onClick={onClose}
             aria-label="Close navigation"
-            className="inline-flex h-11 w-11 items-center justify-center rounded hover:bg-gray-700 lg:hidden"
+            className="app-sidebar-close inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded hover:bg-gray-700"
           >
             <X size={24} />
           </button>

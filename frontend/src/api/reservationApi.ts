@@ -25,6 +25,8 @@ export interface Reservation {
   assignedBinLabel: number | null;
   binSelectionMade: boolean;
   confirmationCount: number;
+  preferredName: string | null;
+  lastName: string | null;
 }
 
 export interface StorageBinOption {

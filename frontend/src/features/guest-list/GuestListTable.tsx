@@ -17,9 +17,16 @@ interface Props {
   onRequestRemoval: (reservation: Reservation) => void;
 }
 
+function displayGuestListName(reservation: Reservation) {
+  if (!reservation.preferredName) return reservation.requestedName;
+  return reservation.lastName
+    ? `“${reservation.preferredName}” ${reservation.lastName}`
+    : `“${reservation.preferredName}”`;
+}
+
 export function GuestListPrintTable({ reservations, title }: { reservations: Reservation[]; title: string }) {
   return <section className="hidden print:block"><h1 className="mb-4 text-2xl font-semibold">{title}</h1>
-    <table className="w-full border-collapse text-left text-sm"><thead><tr><th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Notes</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservationId}><td>{reservation.requestedName}</td><td>{formatLateArrivalReason(reservation.lateArrivalReason)}</td><td>{reservation.assignedBinLabel ?? "Unassigned"}</td><td>{formatStatus(reservation.status)}</td><td>{reservation.notes || "—"}</td></tr>)}</tbody></table>
+    <table className="w-full border-collapse text-left text-sm"><thead><tr><th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Notes</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservationId}><td>{displayGuestListName(reservation)}</td><td>{formatLateArrivalReason(reservation.lateArrivalReason)}</td><td>{reservation.assignedBinLabel ?? "Unassigned"}</td><td>{formatStatus(reservation.status)}</td><td>{reservation.notes || "—"}</td></tr>)}</tbody></table>
   </section>;
 }
 
@@ -29,7 +36,7 @@ export function GuestListTable({ reservations, bins, expandedId, binPending, onT
   </tr></thead><tbody>{reservations.map((reservation) => <Fragment key={reservation.reservationId}>
     <tr>
       <td><button type="button" onClick={() => onToggleExpanded(reservation.reservationId)} className="guest-list-name-button" aria-expanded={expandedId === reservation.reservationId}>
-        <span>{reservation.requestedName}</span>{reservation.guestProfileDeleted && <span className="guest-list-profile-deleted">(Guest profile deleted)</span>}
+        <span>{displayGuestListName(reservation)}</span>{reservation.guestProfileDeleted && <span className="guest-list-profile-deleted">(Guest profile deleted)</span>}
         <span className={`guest-list-confirmation${showsCheckInConfirmation(reservation.status) ? "" : " guest-list-confirmation-placeholder"}`} aria-hidden={!showsCheckInConfirmation(reservation.status)}>{showsCheckInConfirmation(reservation.status) ? (reservation.confirmationCount === 2 ? "Fully checked-in" : `Check-in confirmation: ${reservation.confirmationCount}/2`) : "Check-in confirmation: 0/2"}</span>
       </button></td>
       <td className="text-gray-600">{formatLateArrivalReason(reservation.lateArrivalReason)}</td>
@@ -41,8 +48,8 @@ export function GuestListTable({ reservations, bins, expandedId, binPending, onT
       <td className="p-3"><button disabled title="Event attendance has not been implemented" className="rounded border px-2 py-1 text-gray-400">View</button></td><td className="p-3"><button type="button" onClick={() => onOpenNotes(reservation)} className="rounded border px-2 py-1 hover:bg-gray-50">{reservation.notes ? "View" : "Add"}</button></td><td className="p-3"><button type="button" onClick={() => onRequestRemoval(reservation)} className="rounded border border-red-300 px-2 py-1 text-red-700 hover:bg-red-50">Remove</button></td>
     </tr>
     {expandedId === reservation.reservationId && <tr className="guest-list-expanded-row"><td colSpan={7} className="guest-list-expanded-cell"><div className="guest-list-expanded-panel"><div className="flex flex-wrap gap-2">
-      {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list" }} className="rounded border bg-white px-2 py-1">Guest profile</Link> : <button disabled className="rounded border bg-white px-2 py-1 text-gray-400">Guest profile</button>}
-      <button disabled title="Suspensions need a guest-discipline service" className="rounded border bg-white px-2 py-1 text-gray-400">Apply suspension</button><button disabled title="Verification letters are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Third party verification</button><button disabled title="Emergency contacts are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Emergency contacts</button><button disabled title="Intake surveys are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Intake survey ✕</button><button disabled title="Profile merging is out of scope" className="rounded border bg-white px-2 py-1 text-gray-400">Merge</button><button disabled title="Profiles should be archived through an audited workflow" className="rounded border bg-white px-2 py-1 text-gray-400">Archive</button>
+      {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list" }} className="rounded border bg-white px-2 py-1">Guest Profile</Link> : <button disabled className="rounded border bg-white px-2 py-1 text-gray-400">Guest Profile</button>}
+      <button disabled title="Suspensions need a guest-discipline service" className="rounded border bg-white px-2 py-1 text-gray-400">Apply Suspension</button><button disabled title="Verification letters are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Third Party Verification</button><button disabled title="Emergency contacts are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Emergency Contacts</button><button disabled title="Intake surveys are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Intake Survey ✕</button><button disabled title="Profile merging is out of scope" className="rounded border bg-white px-2 py-1 text-gray-400">Merge</button><button disabled title="Profiles should be archived through an audited workflow" className="rounded border bg-white px-2 py-1 text-gray-400">Archive</button>
     </div><div className="guest-list-entry-editor"><GuestListEntryEditor reservation={reservation} onSubmit={(input) => onEdit(reservation, input)} /></div></div></td></tr>}
   </Fragment>)}</tbody></table></div>;
 }
