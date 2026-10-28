@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react";
-import { activityTypes, recordActivity } from "../api/activityApi";
+import { recordActivity } from "../api/activityApi";
 
+const activityTypes = ["Dinner", "Breakfast", "Laundry", "Shower", "Movie Night"];
 
 export default function ActivityLogPage() {
   const [guestId, setGuestId] = useState("");

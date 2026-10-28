@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { X } from "lucide-react";
 import { useUpdateGuest } from "../../hooks/useGuests";
 import type { Guest } from "../../api/guestApi";
@@ -14,18 +13,26 @@ export default function EditGuestModal({
   isOpen,
   onClose,
 }: EditGuestModalProps) {
-  const [name, setName] = useState(guest.name);
   const updateGuest = useUpdateGuest();
 
   if (!isOpen) return null;
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    const updatedName = name.trim();
-    if (!updatedName) return;
+    const fields = new FormData(e.currentTarget);
 
     try {
-      await updateGuest.mutateAsync({ ...guest, name: updatedName });
+      await updateGuest.mutateAsync({
+        ...guest,
+        firstName: String(fields.get("firstName") ?? "").trim(),
+        preferredName: String(fields.get("preferredName") ?? "").trim() || null,
+        middleNames: String(fields.get("middleNames") ?? "").trim() || null,
+        lastName: String(fields.get("lastName") ?? "").trim(),
+        dateOfBirth: String(fields.get("dateOfBirth") ?? "") || null,
+        gender: String(fields.get("gender") ?? "") || null,
+        disabilityAffectsMovement: fields.get("disabilityAffectsMovement") === "yes",
+        profilePhotoUrl: String(fields.get("profilePhotoUrl") ?? "").trim() || null,
+      });
       onClose();
     } catch {
       // The update error is displayed in the modal.
@@ -43,7 +50,7 @@ export default function EditGuestModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-guest-title"
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl"
       >
         <div className="mb-6 flex items-center justify-between">
           <h2 id="edit-guest-title" className="text-xl font-semibold">
@@ -62,19 +69,42 @@ export default function EditGuestModal({
         </div>
 
         <form onSubmit={handleSubmit}>
-          <label htmlFor="edit-guest-name" className="mb-2 block text-sm font-medium">
-            Guest Name
-          </label>
-
-          <input
-            id="edit-guest-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            autoFocus
-            className="mb-6 h-10 w-full rounded-md border px-3"
-          />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <label className="text-sm font-medium">First name
+              <input name="firstName" required autoFocus defaultValue={guest.firstName} className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
+            </label>
+            <label className="text-sm font-medium">Preferred name
+              <input name="preferredName" defaultValue={guest.preferredName ?? ""} placeholder="Optional" className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
+            </label>
+            <label className="text-sm font-medium">Middle name(s)
+              <input name="middleNames" defaultValue={guest.middleNames ?? ""} placeholder="Optional" className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
+            </label>
+            <label className="text-sm font-medium">Last name
+              <input name="lastName" defaultValue={guest.lastName} className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
+            </label>
+            <label className="text-sm font-medium">Date of birth
+              <input name="dateOfBirth" type="date" defaultValue={guest.dateOfBirth ?? ""} className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
+            </label>
+            <label className="text-sm font-medium">Gender
+              <select name="gender" defaultValue={guest.gender ?? ""} className="mt-1 h-10 w-full rounded-md border bg-white px-3 font-normal">
+                <option value="">Not recorded</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Non-binary">Non-binary</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+                <option value="Self-described">Self-described</option>
+              </select>
+            </label>
+            <label className="text-sm font-medium">Disability affects movement
+              <select name="disabilityAffectsMovement" defaultValue={guest.disabilityAffectsMovement ? "yes" : "no"} className="mt-1 h-10 w-full rounded-md border bg-white px-3 font-normal">
+                <option value="no">No</option>
+                <option value="yes">Yes</option>
+              </select>
+            </label>
+            <label className="text-sm font-medium md:col-span-2">Profile photo URL
+              <input name="profilePhotoUrl" type="url" defaultValue={guest.profilePhotoUrl ?? ""} placeholder="https://example.org/photo.jpg" className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
+            </label>
+          </div>
 
           {updateGuest.isError && (
             <p role="alert" className="mb-4 text-sm text-red-600">
@@ -94,7 +124,7 @@ export default function EditGuestModal({
 
             <button
               type="submit"
-              disabled={updateGuest.isPending || !name.trim()}
+              disabled={updateGuest.isPending}
               className="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {updateGuest.isPending ? "Saving..." : "Save Changes"}

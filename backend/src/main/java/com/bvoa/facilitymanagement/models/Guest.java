@@ -25,14 +25,14 @@ public class Guest {
     @Column(name = "first_name")
     private String firstName;
 
-    @Column(name = "last_name")
-    private String lastName;
-
-    @Column(name = "middle_name")
-    private String middleName;
-
     @Column(name = "preferred_name")
     private String preferredName;
+
+    @Column(name = "middle_names")
+    private String middleNames;
+
+    @Column(name = "last_name")
+    private String lastName;
 
     private LocalDate dateOfBirth;
 
@@ -73,6 +73,23 @@ public class Guest {
         refreshDisplayName();
     }
 
+    public String getPreferredName() {
+        return preferredName;
+    }
+
+    public void setPreferredName(String preferredName) {
+        this.preferredName = preferredName;
+    }
+
+    public String getMiddleNames() {
+        return middleNames;
+    }
+
+    public void setMiddleNames(String middleNames) {
+        this.middleNames = middleNames;
+        refreshDisplayName();
+    }
+
     public String getLastName() {
         return lastName;
     }
@@ -80,22 +97,6 @@ public class Guest {
     public void setLastName(String lastName) {
         this.lastName = lastName;
         refreshDisplayName();
-    }
-
-    public String getMiddleName() {
-        return middleName;
-    }
-
-    public void setMiddleName(String middleName) {
-        this.middleName = middleName;
-    }
-
-    public String getPreferredName() {
-        return preferredName;
-    }
-
-    public void setPreferredName(String preferredName) {
-        this.preferredName = preferredName;
     }
 
     public LocalDate getDateOfBirth() {
@@ -142,7 +143,9 @@ public class Guest {
 
     private void refreshDisplayName() {
         if (firstName != null && lastName != null) {
-            this.name = (firstName.trim() + " " + lastName.trim()).trim();
+            this.name = String.join(" ", firstName.trim(), middleNames == null ? "" : middleNames.trim(), lastName.trim())
+                .trim()
+                .replaceAll("\\s+", " ");
         }
     }
 }

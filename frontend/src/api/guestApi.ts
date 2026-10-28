@@ -14,9 +14,9 @@ export interface Guest {
     id: number;
     name: string;
     firstName: string;
-    lastName: string;
-    middleName?: string | null;
     preferredName?: string | null;
+    middleNames?: string | null;
+    lastName: string;
     dateOfBirth?: string | null;
     gender?: string | null;
     disabilityAffectsMovement: boolean;
@@ -34,9 +34,9 @@ export interface EmergencyContact {
 
 export interface CreateGuestInput {
     firstName: string;
-    lastName: string;
-    middleName?: string | null;
     preferredName?: string | null;
+    middleNames?: string | null;
+    lastName: string;
 }
 
 /** Spring Data's JSON representation for a paginated endpoint. */

@@ -82,7 +82,7 @@ export default function GuestSearchPage() {
         >
           <input
             type="text"
-            placeholder="Search by first, middle, last, or preferred name..."
+            placeholder="Search for guests..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className="h-10 min-w-0 flex-1 rounded-l-md border border-gray-300 px-3 text-sm outline-none focus:border-blue-500"
@@ -170,9 +170,6 @@ export default function GuestSearchPage() {
                       >
                         {guest.name}
                       </Link>
-                      {guest.preferredName && (
-                        <span className="ml-2 text-sm text-gray-500">"{guest.preferredName}"</span>
-                      )}
                     </td>
 
                     <td className="px-4 py-3 text-right">

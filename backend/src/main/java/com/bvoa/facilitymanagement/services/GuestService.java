@@ -6,7 +6,6 @@ import com.bvoa.facilitymanagement.repositories.ActivityRepository;
 import com.bvoa.facilitymanagement.repositories.EmergencyContactRepository;
 import com.bvoa.facilitymanagement.repositories.GuestRepository;
 import java.util.List;
-import java.util.Locale;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -56,9 +55,9 @@ public class GuestService {
         validateName(guest);
         Guest existingGuest = getGuest(id);
         existingGuest.setFirstName(guest.getFirstName());
-        existingGuest.setLastName(guest.getLastName());
-        existingGuest.setMiddleName(guest.getMiddleName());
         existingGuest.setPreferredName(guest.getPreferredName());
+        existingGuest.setMiddleNames(guest.getMiddleNames());
+        existingGuest.setLastName(guest.getLastName());
         existingGuest.setDateOfBirth(guest.getDateOfBirth());
         existingGuest.setGender(guest.getGender());
         existingGuest.setDisabilityAffectsMovement(guest.getDisabilityAffectsMovement());
@@ -96,14 +95,8 @@ public class GuestService {
     }
 
     public Page<Guest> searchGuests(String name, int page, int size) {
-        // The first three whitespace-separated terms are each matched against any name.
-        String[] terms = name.trim().toLowerCase(Locale.ROOT).split("\\s+");
-        String[] patterns = new String[3];
-        for (int i = 0; i < patterns.length; i++) {
-            patterns[i] = i < terms.length && !terms[i].isBlank() ? "%" + escapeLike(terms[i]) + "%" : "";
-        }
-        return guestRepository.searchActiveByNameTerms(
-            patterns[0], patterns[1], patterns[2], createPageRequest(page, size)
+        return guestRepository.searchActiveGuestsByName(
+            name.trim(), createPageRequest(page, size)
         );
     }
 
@@ -171,16 +164,5 @@ public class GuestService {
         }
         guest.setFirstName(guest.getFirstName().trim());
         guest.setLastName(guest.getLastName() == null ? "" : guest.getLastName().trim());
-        guest.setMiddleName(blankToNull(guest.getMiddleName()));
-        guest.setPreferredName(blankToNull(guest.getPreferredName()));
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private static String escapeLike(String value) {
-        // PostgreSQL treats backslash as the default LIKE escape character.
-        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }
