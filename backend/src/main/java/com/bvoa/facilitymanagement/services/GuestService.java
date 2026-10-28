@@ -6,6 +6,7 @@ import com.bvoa.facilitymanagement.repositories.ActivityRepository;
 import com.bvoa.facilitymanagement.repositories.EmergencyContactRepository;
 import com.bvoa.facilitymanagement.repositories.GuestRepository;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -58,6 +59,8 @@ public class GuestService {
         existingGuest.setPreferredName(guest.getPreferredName());
         existingGuest.setMiddleNames(guest.getMiddleNames());
         existingGuest.setLastName(guest.getLastName());
+        existingGuest.setMiddleName(guest.getMiddleName());
+        existingGuest.setPreferredName(guest.getPreferredName());
         existingGuest.setDateOfBirth(guest.getDateOfBirth());
         existingGuest.setGender(guest.getGender());
         existingGuest.setDisabilityAffectsMovement(guest.getDisabilityAffectsMovement());
@@ -164,5 +167,16 @@ public class GuestService {
         }
         guest.setFirstName(guest.getFirstName().trim());
         guest.setLastName(guest.getLastName() == null ? "" : guest.getLastName().trim());
+        guest.setMiddleName(blankToNull(guest.getMiddleName()));
+        guest.setPreferredName(blankToNull(guest.getPreferredName()));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static String escapeLike(String value) {
+        // PostgreSQL treats backslash as the default LIKE escape character.
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

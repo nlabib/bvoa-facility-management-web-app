@@ -34,6 +34,12 @@ public class Guest {
     @Column(name = "last_name")
     private String lastName;
 
+    @Column(name = "middle_name")
+    private String middleName;
+
+    @Column(name = "preferred_name")
+    private String preferredName;
+
     private LocalDate dateOfBirth;
 
     private String gender;
@@ -97,6 +103,22 @@ public class Guest {
     public void setLastName(String lastName) {
         this.lastName = lastName;
         refreshDisplayName();
+    }
+
+    public String getMiddleName() {
+        return middleName;
+    }
+
+    public void setMiddleName(String middleName) {
+        this.middleName = middleName;
+    }
+
+    public String getPreferredName() {
+        return preferredName;
+    }
+
+    public void setPreferredName(String preferredName) {
+        this.preferredName = preferredName;
     }
 
     public LocalDate getDateOfBirth() {

@@ -8,6 +8,23 @@ function getActivitiesPath() {
   return `/facilities/${encodeURIComponent(facilityId)}/activities`;
 }
 
-export function recordActivity(guestId: number, activityType: string): Promise<void> {
-  return api.post(getActivitiesPath(), { guestId, activityType });
+/** Services and events staff record attendance for. */
+export const activityTypes = ["Shower", "Laundry", "Movie", "Art", "Dinner", "Breakfast"];
+
+export interface ActivityRecord {
+  id: number;
+  guestId: number;
+  facilityId: number;
+  activityType: string;
+  /** Local date-time without an offset, e.g. 2026-10-27T18:30:00. */
+  recordedAt: string;
+}
+
+export function recordActivity(guestId: number, activityType: string): Promise<ActivityRecord> {
+  return api.post<ActivityRecord>(getActivitiesPath(), { guestId, activityType }).then((response) => response.data);
+}
+
+/** A guest's attendance history at this facility, most recent first. */
+export function getGuestActivities(guestId: number): Promise<ActivityRecord[]> {
+  return api.get<ActivityRecord[]>(getActivitiesPath(), { params: { guestId } }).then((response) => response.data);
 }

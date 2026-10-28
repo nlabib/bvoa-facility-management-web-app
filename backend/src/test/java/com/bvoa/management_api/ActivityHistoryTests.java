@@ -1,0 +1,67 @@
+package com.bvoa.management_api;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.bvoa.facilitymanagement.models.Activity;
+import com.bvoa.facilitymanagement.models.Guest;
+import com.bvoa.facilitymanagement.repositories.GuestRepository;
+import com.bvoa.facilitymanagement.services.ActivityService;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+@SpringBootTest
+class ActivityHistoryTests {
+
+    @Autowired
+    private ActivityService activityService;
+
+    @Autowired
+    private GuestRepository guestRepository;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private Guest guest;
+
+    @BeforeEach
+    void setUp() {
+        jdbc.update("DELETE FROM activities");
+        jdbc.update("MERGE INTO facility (id, name) KEY (id) VALUES (101, 'Attendance Facility')");
+        jdbc.update("MERGE INTO facility (id, name) KEY (id) VALUES (102, 'Other Facility')");
+        Guest newGuest = new Guest();
+        newGuest.setFirstName("Avery");
+        newGuest.setLastName("Attendee");
+        guest = guestRepository.save(newGuest);
+    }
+
+    /** Other test classes reset the facility table, which activities reference. */
+    @AfterEach
+    void removeActivities() {
+        jdbc.update("DELETE FROM activities");
+    }
+
+    @Test
+    void listsGuestActivitiesAtFacilityMostRecentFirst() {
+        activityService.recordActivity(101L, guest.getId(), "Shower");
+        activityService.recordActivity(101L, guest.getId(), "Laundry");
+        activityService.recordActivity(102L, guest.getId(), "Movie");
+
+        List<String> types = activityService.getGuestActivities(101L, guest.getId()).stream()
+            .map(Activity::getActivityType)
+            .toList();
+
+        assertEquals(List.of("Laundry", "Shower"), types);
+    }
+
+    @Test
+    void unknownGuestIsNotFound() {
+        assertThrows(ResponseStatusException.class, () -> activityService.getGuestActivities(101L, -1L));
+    }
+}
