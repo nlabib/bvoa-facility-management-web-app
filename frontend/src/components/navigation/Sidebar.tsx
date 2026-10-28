@@ -67,7 +67,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               onClick={onClose}
               className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
             >
-              Activities
+              Activities &amp; events
             </Link>
           </li>
 
@@ -78,15 +78,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
             >
               Guest list
-            </Link>
-          </li>
-          <li className="mb-2">
-            <Link
-              to="/activities"
-              onClick={onClose}
-              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
-            >
-              Record activity
             </Link>
           </li>
           <li className="mb-2">
