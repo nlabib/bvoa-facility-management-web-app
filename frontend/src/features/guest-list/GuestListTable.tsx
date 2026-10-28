@@ -14,6 +14,7 @@ interface Props {
   onBinChange: (id: number, storageBinId: number | null) => void;
   onStatusChange: (reservation: Reservation, status: string) => void;
   onOpenNotes: (reservation: Reservation) => void;
+  onOpenAttendance: (reservation: Reservation) => void;
   onRequestRemoval: (reservation: Reservation) => void;
 }
 
@@ -23,7 +24,7 @@ export function GuestListPrintTable({ reservations, title }: { reservations: Res
   </section>;
 }
 
-export function GuestListTable({ reservations, bins, expandedId, binPending, onToggleExpanded, onEdit, onBinChange, onStatusChange, onOpenNotes, onRequestRemoval }: Props) {
+export function GuestListTable({ reservations, bins, expandedId, binPending, onToggleExpanded, onEdit, onBinChange, onStatusChange, onOpenNotes, onOpenAttendance, onRequestRemoval }: Props) {
   return <div className="guest-list-table-wrap"><table className="guest-list-table"><thead><tr>
     <th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Event attendance</th><th>Notes</th><th>Update</th>
   </tr></thead><tbody>{reservations.map((reservation) => <Fragment key={reservation.reservationId}>
@@ -38,7 +39,7 @@ export function GuestListTable({ reservations, bins, expandedId, binPending, onT
         {bins.map((storageBin) => <option key={storageBin.id} value={storageBin.id} disabled={!storageBin.available && storageBin.id !== reservation.assignedBinId}>Bin {storageBin.label}{storageBin.available || storageBin.id === reservation.assignedBinId ? "" : " (unavailable)"}</option>)}
       </select></td>
       <td className="p-3"><select value={reservation.status} onChange={(event) => onStatusChange(reservation, event.target.value)} className="rounded border p-1"><option value={reservation.status}>{formatStatus(reservation.status)}</option>{selectableStatuses.filter((value) => value !== reservation.status).map((value) => <option key={value} value={value}>{formatStatus(value)}</option>)}</select></td>
-      <td className="p-3"><button disabled title="Event attendance has not been implemented" className="rounded border px-2 py-1 text-gray-400">View</button></td><td className="p-3"><button type="button" onClick={() => onOpenNotes(reservation)} className="rounded border px-2 py-1 hover:bg-gray-50">{reservation.notes ? "View" : "Add"}</button></td><td className="p-3"><button type="button" onClick={() => onRequestRemoval(reservation)} className="rounded border border-red-300 px-2 py-1 text-red-700 hover:bg-red-50">Remove</button></td>
+      <td className="p-3"><button type="button" disabled={reservation.listedGuestId === null} title={reservation.listedGuestId === null ? "Attendance needs a linked guest profile" : undefined} onClick={() => onOpenAttendance(reservation)} className="rounded border px-2 py-1 hover:bg-gray-50 disabled:cursor-not-allowed disabled:text-gray-400">Log / view</button></td><td className="p-3"><button type="button" onClick={() => onOpenNotes(reservation)} className="rounded border px-2 py-1 hover:bg-gray-50">{reservation.notes ? "View" : "Add"}</button></td><td className="p-3"><button type="button" onClick={() => onRequestRemoval(reservation)} className="rounded border border-red-300 px-2 py-1 text-red-700 hover:bg-red-50">Remove</button></td>
     </tr>
     {expandedId === reservation.reservationId && <tr className="guest-list-expanded-row"><td colSpan={7} className="guest-list-expanded-cell"><div className="guest-list-expanded-panel"><div className="flex flex-wrap gap-2">
       {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list" }} className="rounded border bg-white px-2 py-1">Guest profile</Link> : <button disabled className="rounded border bg-white px-2 py-1 text-gray-400">Guest profile</button>}
