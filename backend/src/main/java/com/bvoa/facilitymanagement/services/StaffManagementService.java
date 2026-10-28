@@ -55,6 +55,8 @@ public class StaffManagementService {
         List<String> permissionCodes
     ) {}
     public record UpdateRolePermissionsRequest(List<String> permissionCodes) {}
+    public record UpdateRoleDetailsRequest(String displayName, String description) {}
+    public record UpdateStaffRolesRequest(List<String> roleCodes) {}
     public record UpdateOwnAccountRequest(String currentPassword, String email, String newPassword) {}
 
     @Transactional(readOnly = true)
@@ -250,6 +252,128 @@ public class StaffManagementService {
         }
         RoleView role = roles.get(0);
         return new RoleView(role.code(), role.displayName(), role.description(), permissionCodes);
+    }
+
+    @Transactional
+    public RoleView updateRoleDetails(String roleCode, UpdateRoleDetailsRequest request) {
+        String code = normalizeRoleCode(roleCode);
+        rejectAdminRoleChange(code);
+        String displayName = request.displayName() == null ? "" : request.displayName().trim();
+        if (displayName.isBlank() || displayName.length() > 100) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Role name is required and must be at most 100 characters");
+        }
+        String description = request.description() == null || request.description().isBlank()
+            ? null : request.description().trim();
+        if (description != null && description.length() > 2000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Role description is too long");
+        }
+        int updated = jdbc.update("""
+                UPDATE roles
+                SET display_name = ?, description = ?
+                WHERE code = ? AND enabled = TRUE
+                """, displayName, description, code);
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Role not found");
+        }
+        List<String> permissionCodes = jdbc.query("""
+                SELECT p.code
+                FROM role_permissions rp
+                JOIN permissions p ON p.id = rp.permission_id
+                JOIN roles r ON r.id = rp.role_id
+                WHERE r.code = ?
+                ORDER BY p.code
+                """, (resultSet, rowNum) -> resultSet.getString("code"), code);
+        return new RoleView(code, displayName, description, permissionCodes);
+    }
+
+    @Transactional
+    public void deleteRole(String roleCode) {
+        String code = normalizeRoleCode(roleCode);
+        rejectAdminRoleChange(code);
+        List<Long> roleIds = jdbc.query("""
+                SELECT id FROM roles WHERE code = ? AND enabled = TRUE
+                """, (resultSet, rowNum) -> resultSet.getLong("id"), code);
+        if (roleIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Role not found");
+        }
+        Long roleId = roleIds.get(0);
+        jdbc.update("DELETE FROM facility_staff_roles WHERE role_id = ?", roleId);
+        jdbc.update("DELETE FROM role_permissions WHERE role_id = ?", roleId);
+        jdbc.update("DELETE FROM roles WHERE id = ?", roleId);
+    }
+
+    @Transactional
+    public StaffMemberView updateFacilityStaffRoles(
+            Long facilityId, String staffEmail, UpdateStaffRolesRequest request) {
+        if (!facilityExists(facilityId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Facility not found");
+        }
+        String email = normalizeEmail(staffEmail);
+        List<String> roleCodes = normalizeRoleCodes(request.roleCodes());
+        if (roleCodes.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select at least one role");
+        }
+        Long staffUserId = findFacilityStaffUserId(facilityId, email);
+        List<Long> roleIds = roleCodes.stream().map(roleCode -> jdbc.query("""
+                SELECT id FROM roles WHERE code = ? AND enabled = TRUE
+                """, (resultSet, rowNum) -> resultSet.getLong("id"), roleCode))
+            .map(foundIds -> {
+                if (foundIds.isEmpty()) {
+                    throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "One or more selected roles are unavailable");
+                }
+                return foundIds.get(0);
+            }).toList();
+
+        jdbc.update("""
+                DELETE FROM facility_staff_roles
+                WHERE staff_user_id = ? AND facility_id = ?
+                """, staffUserId, facilityId);
+        for (Long roleId : roleIds) {
+            jdbc.update("""
+                    INSERT INTO facility_staff_roles (staff_user_id, facility_id, role_id)
+                    VALUES (?, ?, ?)
+                    """, staffUserId, facilityId, roleId);
+        }
+        return new StaffMemberView(email, roleCodes);
+    }
+
+    @Transactional
+    public void removeStaffFromFacility(Long facilityId, String staffEmail) {
+        if (!facilityExists(facilityId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Facility not found");
+        }
+        String email = normalizeEmail(staffEmail);
+        Long staffUserId = findFacilityStaffUserId(facilityId, email);
+        jdbc.update("""
+                DELETE FROM facility_staff_permission_overrides
+                WHERE staff_user_id = ? AND facility_id = ?
+                """, staffUserId, facilityId);
+        jdbc.update("""
+                DELETE FROM facility_staff_roles
+                WHERE staff_user_id = ? AND facility_id = ?
+                """, staffUserId, facilityId);
+    }
+
+    private Long findFacilityStaffUserId(Long facilityId, String email) {
+        List<Long> staffUserIds = jdbc.query("""
+                SELECT s.id
+                FROM staff_users s
+                JOIN facility_staff_roles fsr ON fsr.staff_user_id = s.id
+                WHERE lower(s.email) = lower(?) AND s.enabled = TRUE AND fsr.facility_id = ?
+                GROUP BY s.id
+                """, (resultSet, rowNum) -> resultSet.getLong("id"), email, facilityId);
+        if (staffUserIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff member not found at this facility");
+        }
+        return staffUserIds.get(0);
+    }
+
+    private static void rejectAdminRoleChange(String roleCode) {
+        if ("ADMIN".equals(roleCode)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "The ADMIN role cannot be changed or deleted");
+        }
     }
 
     @Transactional

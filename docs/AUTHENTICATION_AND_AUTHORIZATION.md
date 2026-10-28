@@ -83,15 +83,16 @@ are documented in [RESERVATIONS_AND_CHECKIN.md](RESERVATIONS_AND_CHECKIN.md).
 
 Staff administration is facility-scoped and requires `STAFF_ROLE_MANAGE`.
 Administrators can create staff accounts and assign enabled roles at that
-facility, and use the role-permission matrix to update which activities each
-role can perform. Role definitions and permission sets are global, while staff
-role assignments remain facility-specific; changing a role's permissions can
-therefore affect its assignments at other facilities. New accounts receive a
-password hash, not a stored plaintext password. Staff can change only their own
-email or password after confirming their current password; the current session
-is invalidated after a successful change.
-The built-in `ADMIN` role's permissions are protected from changes through the
-staff-management interface and API.
+facility, edit staff role assignments at that facility, and remove staff from
+that facility without deleting their account or other facility assignments.
+Role definitions and permission sets are global, while staff role assignments
+remain facility-specific; changing role details or permissions affects that
+role everywhere. Deleting a role removes all its facility assignments. The
+built-in `ADMIN` role cannot be edited or deleted through the staff-management
+interface or API. New accounts receive a password hash, not a stored plaintext
+password. Staff can change only their own email or password after confirming
+their current password; the current session is invalidated after a successful
+change.
 
 The Admin navigation item and `/admin` route are available only to staff with
 `FACILITY_CONFIGURE` or `STAFF_ROLE_MANAGE` at the selected facility. Each

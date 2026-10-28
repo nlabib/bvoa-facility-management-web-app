@@ -6,7 +6,9 @@ import com.bvoa.facilitymanagement.services.StaffManagementService.CreateStaffRe
 import com.bvoa.facilitymanagement.services.StaffManagementService.StaffManagementData;
 import com.bvoa.facilitymanagement.services.StaffManagementService.StaffMemberView;
 import com.bvoa.facilitymanagement.services.StaffManagementService.RoleView;
+import com.bvoa.facilitymanagement.services.StaffManagementService.UpdateRoleDetailsRequest;
 import com.bvoa.facilitymanagement.services.StaffManagementService.UpdateRolePermissionsRequest;
+import com.bvoa.facilitymanagement.services.StaffManagementService.UpdateStaffRolesRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -20,6 +22,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -73,6 +76,40 @@ public class StaffManagementController {
             roleCode, new UpdateRolePermissionsRequest(payload.permissionCodes()));
     }
 
+    @PutMapping("/api/facilities/{facilityId}/staff-management/roles/{roleCode}")
+    @PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'STAFF_ROLE_MANAGE')")
+    public RoleView updateRoleDetails(
+            @PathVariable Long facilityId,
+            @PathVariable String roleCode,
+            @Valid @RequestBody UpdateRoleDetailsPayload payload) {
+        return staffManagement.updateRoleDetails(
+            roleCode, new UpdateRoleDetailsRequest(payload.displayName(), payload.description()));
+    }
+
+    @DeleteMapping("/api/facilities/{facilityId}/staff-management/roles/{roleCode}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'STAFF_ROLE_MANAGE')")
+    public void deleteRole(@PathVariable Long facilityId, @PathVariable String roleCode) {
+        staffManagement.deleteRole(roleCode);
+    }
+
+    @PutMapping("/api/facilities/{facilityId}/staff-management/staff/{email}/roles")
+    @PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'STAFF_ROLE_MANAGE')")
+    public StaffMemberView updateFacilityStaffRoles(
+            @PathVariable Long facilityId,
+            @PathVariable String email,
+            @Valid @RequestBody UpdateStaffRolesPayload payload) {
+        return staffManagement.updateFacilityStaffRoles(
+            facilityId, email, new UpdateStaffRolesRequest(payload.roleCodes()));
+    }
+
+    @DeleteMapping("/api/facilities/{facilityId}/staff-management/staff/{email}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'STAFF_ROLE_MANAGE')")
+    public void removeStaffFromFacility(@PathVariable Long facilityId, @PathVariable String email) {
+        staffManagement.removeStaffFromFacility(facilityId, email);
+    }
+
     @PutMapping("/api/staff/me")
     public Map<String, String> updateOwnAccount(
             Authentication authentication,
@@ -103,6 +140,13 @@ public class StaffManagementController {
     ) {}
 
     public record UpdateRolePermissionsPayload(List<@NotBlank String> permissionCodes) {}
+
+    public record UpdateRoleDetailsPayload(
+        @NotBlank @Size(max = 100) String displayName,
+        @Size(max = 2000) String description
+    ) {}
+
+    public record UpdateStaffRolesPayload(@NotEmpty List<@NotBlank String> roleCodes) {}
 
     public record UpdateOwnAccountPayload(
         @NotBlank @Size(max = 72) String currentPassword,

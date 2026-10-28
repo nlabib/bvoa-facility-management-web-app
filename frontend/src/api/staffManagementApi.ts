@@ -67,6 +67,35 @@ export function updateRolePermissions(input: {
   ).then((response) => response.data);
 }
 
+export function updateRoleDetails(input: {
+  roleCode: string;
+  displayName: string;
+  description: string;
+}): Promise<RoleView> {
+  return api.put<RoleView>(
+    `${getFacilityStaffPath()}/roles/${encodeURIComponent(input.roleCode)}`,
+    { displayName: input.displayName, description: input.description },
+  ).then((response) => response.data);
+}
+
+export function deleteRole(roleCode: string): Promise<void> {
+  return api.delete(`${getFacilityStaffPath()}/roles/${encodeURIComponent(roleCode)}`);
+}
+
+export function updateFacilityStaffRoles(input: {
+  email: string;
+  roleCodes: string[];
+}): Promise<StaffMemberView> {
+  return api.put<StaffMemberView>(
+    `${getFacilityStaffPath()}/staff/${encodeURIComponent(input.email)}/roles`,
+    { roleCodes: input.roleCodes },
+  ).then((response) => response.data);
+}
+
+export function removeStaffFromFacility(email: string): Promise<void> {
+  return api.delete(`${getFacilityStaffPath()}/staff/${encodeURIComponent(email)}`);
+}
+
 export function updateOwnAccount(input: {
   currentPassword: string;
   email: string;
