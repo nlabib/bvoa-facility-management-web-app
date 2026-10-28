@@ -39,7 +39,14 @@ function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
           >
             {isNavOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
-          <div className="text-lg font-bold">BVOA Facility Management</div>
+          <div className="flex items-center gap-2">
+            <img
+              src="/bvoa-logo.png"
+              alt="Bigger Vision of Athens"
+              className="h-10 w-10 object-contain"
+            />
+            <div className="text-lg font-bold">BVoA Facility Management</div>
+          </div>
         </div>
         <ul className="flex space-x-4">
           <li className="cursor-pointer">
