@@ -6,6 +6,8 @@ import {
   updateFacilityConfiguration,
   type FacilityConfiguration,
 } from "../api/facilityConfigurationApi";
+import { getAdminAccess } from "../api/adminAccessApi";
+import StaffRoleManagement from "./admin/StaffRoleManagement";
 
 interface FormState {
   name: string;
@@ -224,9 +226,15 @@ export default function AdminPage() {
   const queryClient = useQueryClient();
   const [formKey, setFormKey] = useState(0);
 
-  const { data, isPending, isError, error } = useQuery({
+  const access = useQuery({
+    queryKey: ["facility-admin-access"],
+    queryFn: getAdminAccess,
+    retry: false,
+  });
+  const configuration = useQuery({
     queryKey: ["facility-configuration"],
     queryFn: getFacilityConfiguration,
+    enabled: access.data?.canConfigureFacility === true,
   });
 
   const mutation = useMutation({
@@ -237,30 +245,20 @@ export default function AdminPage() {
     },
   });
 
-  if (isPending) {
+  if (access.isPending) {
     return (
       <main className="w-full max-w-4xl space-y-6 p-6">
-        <h1 className="text-2xl font-semibold">Admin</h1>
-        <p className="text-sm text-gray-500">
-          Facility settings and suspension rules. Changes apply to this facility only.
-        </p>
-        <p>Loading configuration…</p>
+        <p className="text-sm text-gray-500">Checking administration access…</p>
       </main>
     );
   }
 
-  if (isError) {
-    const message =
-      axios.isAxiosError(error) && error.response?.status === 403
-        ? "You do not have permission to change facility settings."
-        : "Could not load the facility configuration.";
+  if (access.isError || !access.data
+      || (!access.data.canConfigureFacility && !access.data.canManageStaff)) {
     return (
       <main className="w-full max-w-4xl space-y-6 p-6">
         <h1 className="text-2xl font-semibold">Admin</h1>
-        <p className="text-sm text-gray-500">
-          Facility settings and suspension rules. Changes apply to this facility only.
-        </p>
-        <p role="alert" className="text-red-600">{message}</p>
+        <p role="alert" className="text-red-600">You do not have permission to view administration tools.</p>
       </main>
     );
   }
@@ -268,28 +266,32 @@ export default function AdminPage() {
   return (
     <main className="w-full max-w-4xl space-y-6 p-6">
       <h1 className="text-2xl font-semibold">Admin</h1>
-      <p className="text-sm text-gray-500">
-        Facility settings and suspension rules. Changes apply to this facility only.
-      </p>
-
-      <AdminConfigurationForm
-        key={formKey}
-        initial={data}
-        onSave={mutation.mutate}
-        isPending={mutation.isPending}
-      />
-
-      {mutation.isSuccess && (
-        <p role="status" className="text-green-600">Configuration saved.</p>
-      )}
-
-      {mutation.isError && (
-        <p role="alert" className="text-red-600">
-          {axios.isAxiosError(mutation.error) && typeof mutation.error.response?.data?.message === "string"
-            ? mutation.error.response.data.message
-            : "Could not save the configuration."}
+      {access.data.canConfigureFacility && <>
+        <p className="text-sm text-gray-500">
+          Facility settings and suspension rules. Changes apply to this facility only.
         </p>
-      )}
+        {configuration.isPending && <p className="text-sm text-gray-500">Loading configuration…</p>}
+        {configuration.isError && <p role="alert" className="text-red-600">
+          {axios.isAxiosError(configuration.error) && configuration.error.response?.status === 403
+            ? "You do not have permission to change facility settings."
+            : "Could not load the facility configuration."}
+        </p>}
+        {configuration.data && <>
+          <AdminConfigurationForm
+            key={formKey}
+            initial={configuration.data}
+            onSave={mutation.mutate}
+            isPending={mutation.isPending}
+          />
+          {mutation.isSuccess && <p role="status" className="text-green-600">Configuration saved.</p>}
+          {mutation.isError && <p role="alert" className="text-red-600">
+            {axios.isAxiosError(mutation.error) && typeof mutation.error.response?.data?.message === "string"
+              ? mutation.error.response.data.message
+              : "Could not save the configuration."}
+          </p>}
+        </>}
+      </>}
+      {access.data.canManageStaff && <StaffRoleManagement />}
     </main>
   );
 }

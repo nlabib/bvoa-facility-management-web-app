@@ -34,5 +34,6 @@ class LocalAdminInitializerTests {
         assertTrue(facilityStaffRoles.existsByStaffUserEmailIgnoreCaseAndFacilityIdAndRoleCodeIn(
             admin.getEmail(), facility.getId(), List.of("ADMIN")));
         assertTrue(rolePermissions.hasRoleDerivedPermission(admin.getEmail(), facility.getId(), "GUEST_READ"));
+        assertTrue(rolePermissions.hasRoleDerivedPermission(admin.getEmail(), facility.getId(), "STORAGE_BIN_MANAGE"));
     }
 }

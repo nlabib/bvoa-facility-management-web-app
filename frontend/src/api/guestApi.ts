@@ -13,10 +13,10 @@ function getGuestsPath() {
 export interface Guest {
     id: number;
     name: string;
-    firstName: string;
+    firstName?: string | null;
     preferredName?: string | null;
     middleNames?: string | null;
-    lastName: string;
+    lastName?: string | null;
     dateOfBirth?: string | null;
     gender?: string | null;
     disabilityAffectsMovement: boolean;

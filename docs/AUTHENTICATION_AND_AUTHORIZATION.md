@@ -76,8 +76,26 @@ Do not use global role checks for facility resources. The route or loaded resour
 Reservation routes use the same facility boundary. Provision
 `RESERVATION_CREATE`, `RESERVATION_READ`, `RESERVATION_UPDATE`, `BIN_ASSIGN`,
 and `CHECK_IN_CONFIRM` to the applicable facility roles before enabling the
-nightly-list, check-in, and bin-assignment endpoints. The precise reservation
-routes and workflow are documented in [RESERVATIONS_AND_CHECKIN.md](RESERVATIONS_AND_CHECKIN.md).
+nightly-list, check-in, and bin-assignment endpoints. Storage-bin inventory
+and cleaning management separately require `STORAGE_BIN_MANAGE`; this does
+not grant nightly bin assignment. The precise reservation routes and workflow
+are documented in [RESERVATIONS_AND_CHECKIN.md](RESERVATIONS_AND_CHECKIN.md).
+
+Staff administration is facility-scoped and requires `STAFF_ROLE_MANAGE`.
+Administrators can create staff accounts and assign enabled roles at that
+facility, and use the role-permission matrix to update which activities each
+role can perform. Role definitions and permission sets are global, while staff
+role assignments remain facility-specific; changing a role's permissions can
+therefore affect its assignments at other facilities. New accounts receive a
+password hash, not a stored plaintext password. Staff can change only their own
+email or password after confirming their current password; the current session
+is invalidated after a successful change.
+The built-in `ADMIN` role's permissions are protected from changes through the
+staff-management interface and API.
+
+The Admin navigation item and `/admin` route are available only to staff with
+`FACILITY_CONFIGURE` or `STAFF_ROLE_MANAGE` at the selected facility. Each
+administration section is further limited to its corresponding permission.
 
 Activity recording is also facility-scoped: `POST /api/facilities/{facilityId}/activities`
 requires `ACTIVITY_CREATE`. The facility ID is taken exclusively from the route,
