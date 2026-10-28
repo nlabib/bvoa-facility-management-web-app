@@ -3,9 +3,15 @@
  */
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { Menu, X } from "lucide-react";
 import { signOut } from "../../services/auth";
 
-function Navbar() {
+interface NavbarProps {
+  isNavOpen: boolean;
+  onToggleNav: () => void;
+}
+
+function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
   const navigate = useNavigate();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -22,10 +28,25 @@ function Navbar() {
   return (
     <nav className="bg-gray-800 text-white p-4">
       <div className="flex w-full items-center justify-between">
-        <div className="text-lg font-bold">BVOA Facility Management</div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleNav}
+            aria-label={isNavOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={isNavOpen}
+            aria-controls="app-sidebar"
+            className="h-11 w-11 inline-flex items-center justify-center rounded hover:bg-gray-700 lg:hidden"
+          >
+            {isNavOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+          <div className="text-lg font-bold">BVOA Facility Management</div>
+        </div>
         <ul className="flex space-x-4">
           <li className="cursor-pointer">
-            <Link to="/dashboard" className="hover:text-gray-400">
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center min-h-11 px-2 hover:text-gray-400"
+            >
               Home
             </Link>
           </li>
@@ -34,7 +55,7 @@ function Navbar() {
               type="button"
               onClick={handleSignOut}
               disabled={isSigningOut}
-              className="cursor-pointer hover:text-gray-400 disabled:cursor-not-allowed"
+              className="inline-flex items-center min-h-11 px-2 cursor-pointer hover:text-gray-400 disabled:cursor-not-allowed"
             >
               {isSigningOut ? "Logging out…" : "Logout"}
             </button>
