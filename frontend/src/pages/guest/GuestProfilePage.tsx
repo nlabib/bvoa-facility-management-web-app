@@ -5,6 +5,7 @@ import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { useDeleteGuest, useEmergencyContacts, useGuest, useMergeGuest, usePotentialDuplicates } from "../../hooks/useGuests";
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
+import { guestProfileTabs, type GuestProfileTab } from "./profileTabs";
 
 export default function GuestProfilePage() {
   const navigate = useNavigate();
@@ -12,7 +13,7 @@ export default function GuestProfilePage() {
   const { guestId } = useParams({
     from: "/main/guests/$guestId",
   });
-  const { from } = useSearch({ from: "/main/guests/$guestId" });
+  const { from, tab } = useSearch({ from: "/main/guests/$guestId" });
   const backTo = from === "guest-list" ? "/reservations" : "/guests";
   const backLabel = from === "guest-list" ? "Back to Guest List" : "Back to Guests";
 
@@ -21,7 +22,7 @@ export default function GuestProfilePage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [activeTab, setActiveTab] = useState("Profile");
+  const [activeTab, setActiveTab] = useState<GuestProfileTab>(tab ?? "Profile");
   const deleteGuest = useDeleteGuest();
   const mergeGuest = useMergeGuest();
 
@@ -32,16 +33,6 @@ export default function GuestProfilePage() {
   } = useGuest(id);
   const emergencyContacts = useEmergencyContacts(id);
   const potentialDuplicates = usePotentialDuplicates(id);
-
-  const profileTabs = [
-    "Profile",
-    "Suspension",
-    "Third Party Verification Letter",
-    "Emergency Contacts",
-    "Guest Survey",
-    "Merge",
-    "Delete",
-  ];
 
   function openDeleteConfirmation() {
     deleteGuest.reset();
@@ -131,14 +122,14 @@ export default function GuestProfilePage() {
       </div>
 
       <div className="mb-6 flex flex-wrap gap-2 border-b border-gray-200 pb-4">
-        {profileTabs.map((tab) => (
+        {guestProfileTabs.map((profileTab) => (
           <button
-            key={tab}
+            key={profileTab}
             type="button"
-            onClick={() => setActiveTab(tab)}
-            className={`cursor-pointer rounded-md px-3 py-2 text-sm ${activeTab === tab ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
+            onClick={() => setActiveTab(profileTab)}
+            className={`cursor-pointer rounded-md px-3 py-2 text-sm ${activeTab === profileTab ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
           >
-            {tab}
+            {profileTab}
           </button>
         ))}
       </div>
@@ -217,7 +208,7 @@ export default function GuestProfilePage() {
         </ul> : <p className="text-gray-500">No potential duplicates found.</p>}
       </div>}
 
-      {["Suspension", "Third Party Verification Letter", "Guest Survey"].includes(activeTab) && <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
+      {(activeTab === "Suspension" || activeTab === "Third Party Verification Letter" || activeTab === "Guest Survey") && <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
         This section is reserved for the next approved workflow.
       </div>}
 
