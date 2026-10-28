@@ -70,13 +70,32 @@ public class ReservationService {
     @Transactional(readOnly = true)
     public List<ReservationListItem> getNightlyReservations(Long facilityId, LocalDate serviceDate) {
         return jdbc.query("""
-                SELECT r.id, r.service_date, q.requested_name, q.program_code,
+                SELECT r.id, r.service_date,
+                       CASE
+                           WHEN NULLIF(BTRIM(listed_guest.preferred_name), '') IS NOT NULL
+                                AND NULLIF(BTRIM(listed_guest.last_name), '') IS NOT NULL
+                           THEN CONCAT_WS(' ', NULLIF(BTRIM(listed_guest.preferred_name), ''),
+                                              NULLIF(BTRIM(listed_guest.last_name), ''))
+                           WHEN NULLIF(BTRIM(listed_guest.preferred_name), '') IS NOT NULL
+                           THEN BTRIM(listed_guest.preferred_name)
+                           WHEN NULLIF(BTRIM(listed_guest.first_name), '') IS NOT NULL
+                                AND NULLIF(BTRIM(listed_guest.last_name), '') IS NOT NULL
+                           THEN CONCAT_WS(' ', NULLIF(BTRIM(listed_guest.first_name), ''),
+                                              NULLIF(BTRIM(listed_guest.last_name), ''))
+                           WHEN NULLIF(BTRIM(listed_guest.name), '') IS NOT NULL
+                           THEN listed_guest.name
+                           ELSE q.requested_name
+                       END AS display_name,
+                       q.program_code,
                        q.late_arrival_reason, q.notes, r.status, r.listed_guest_id, r.checked_in_guest_id,
                        r.guest_profile_deleted,
                        active_bin.storage_bin_id, active_bin.bin_number,
                        r.bin_selection_made_at IS NOT NULL,
-                       (SELECT COUNT(*) FROM check_in_confirmations c WHERE c.reservation_id = r.id)
+                       (SELECT COUNT(*) FROM check_in_confirmations c WHERE c.reservation_id = r.id),
+                       NULLIF(BTRIM(listed_guest.preferred_name), '') AS listed_preferred_name,
+                       NULLIF(BTRIM(listed_guest.last_name), '') AS listed_last_name
                 FROM reservations r JOIN reservation_requests q ON q.id = r.request_id
+                LEFT JOIN guests listed_guest ON listed_guest.id = r.listed_guest_id
                 LEFT JOIN LATERAL (
                     SELECT a.storage_bin_id, b.bin_number
                     FROM bin_assignments a JOIN storage_bin b ON b.id = a.storage_bin_id
@@ -90,7 +109,8 @@ public class ReservationService {
                     resultSet.getString(7), nullableLong(resultSet, "listed_guest_id"),
                     nullableLong(resultSet, "checked_in_guest_id"),
                     resultSet.getBoolean(10), nullableLong(resultSet, "storage_bin_id"),
-                    nullableLong(resultSet, "bin_number"), resultSet.getBoolean(13), resultSet.getInt(14)),
+                    nullableLong(resultSet, "bin_number"), resultSet.getBoolean(13), resultSet.getInt(14),
+                    resultSet.getString("listed_preferred_name"), resultSet.getString("listed_last_name")),
                 facilityId, Date.valueOf(serviceDate));
     }
 
@@ -473,5 +493,5 @@ public class ReservationService {
                                       String status, Long listedGuestId, Long checkedInGuestId,
                                       boolean guestProfileDeleted,
                                       Long assignedBinId, Long assignedBinLabel, boolean binSelectionMade,
-                                      int confirmationCount) {}
+                                      int confirmationCount, String preferredName, String lastName) {}
 }

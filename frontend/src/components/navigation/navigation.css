@@ -1,0 +1,15 @@
+@media (min-width: 1201px) and (min-height: 801px) {
+  .app-nav-toggle,
+  .app-sidebar-close,
+  .app-sidebar-backdrop {
+    display: none !important;
+  }
+
+  .app-sidebar {
+    position: static !important;
+    z-index: auto !important;
+    width: 12rem !important;
+    height: 100dvh !important;
+    translate: 0 !important;
+  }
+}

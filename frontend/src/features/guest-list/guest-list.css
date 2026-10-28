@@ -29,7 +29,7 @@
 .guest-list-name-button { display: block; width: 100%; min-height: 3rem; border: 0; background: transparent; padding: .25rem; color: #1d4ed8; font-weight: 500; text-align: left; cursor: pointer; }
 .guest-list-name-button:hover, .guest-list-name-button:focus-visible { border-radius: .25rem; background: #eff6ff; text-decoration: underline; outline: none; }
 .guest-list-profile-deleted { margin-left: .25rem; color: #6b7280; font-size: .75rem; }
-.guest-list-confirmation { margin-top: .25rem; color: #6b7280; font-size: .75rem; }
+.guest-list-confirmation { display: block; margin-top: .25rem; color: #6b7280; font-size: .75rem; }
 .guest-list-confirmation-placeholder { visibility: hidden; }
 .guest-list-action-button { border: 1px solid #d1d5db; border-radius: .25rem; background: white; padding: .25rem .5rem; }
 .guest-list-remove-button, .guest-list-danger-button { border: 1px solid #fca5a5; border-radius: .25rem; background: white; color: #b91c1c; padding: .25rem .5rem; }
@@ -39,18 +39,18 @@
 .guest-list-dialog-title { margin: 0; font-size: 1.125rem; font-weight: 600; }
 .guest-list-dialog-copy { margin-top: .75rem; color: #374151; font-size: .875rem; }
 .guest-list-dialog-actions { margin-top: 1.25rem; display: flex; justify-content: flex-end; gap: .75rem; }
-@media (min-width: 1280px) { .guest-list-grid { grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr); } }
+@media (min-width: 1536px) { .guest-list-grid { grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr); } }
 /* Tablets: narrower columns so the whole row fits a portrait screen without sideways scrolling. */
 @media (max-width: 1023px) {
-  .guest-list-table { min-width: 44rem; }
+  .guest-list-table { min-width: 38rem; }
   .guest-list-table th, .guest-list-table td { padding: .5rem; }
-  .guest-list-table th:nth-child(1), .guest-list-table td:nth-child(1) { width: 8.5rem; }
-  .guest-list-table th:nth-child(2), .guest-list-table td:nth-child(2) { width: 5rem; }
-  .guest-list-table th:nth-child(3), .guest-list-table td:nth-child(3) { width: 7rem; }
-  .guest-list-table th:nth-child(4), .guest-list-table td:nth-child(4) { width: 8.5rem; }
-  .guest-list-table th:nth-child(5), .guest-list-table td:nth-child(5) { width: 6rem; }
-  .guest-list-table th:nth-child(6), .guest-list-table td:nth-child(6) { width: 4.5rem; }
-  .guest-list-table th:nth-child(7), .guest-list-table td:nth-child(7) { width: 5rem; }
+  .guest-list-table th:nth-child(1), .guest-list-table td:nth-child(1) { width: 7rem; }
+  .guest-list-table th:nth-child(2), .guest-list-table td:nth-child(2) { width: 4rem; }
+  .guest-list-table th:nth-child(3), .guest-list-table td:nth-child(3) { width: 6rem; }
+  .guest-list-table th:nth-child(4), .guest-list-table td:nth-child(4) { width: 6.5rem; }
+  .guest-list-table th:nth-child(5), .guest-list-table td:nth-child(5) { width: 5rem; }
+  .guest-list-table th:nth-child(6), .guest-list-table td:nth-child(6) { width: 4rem; }
+  .guest-list-table th:nth-child(7), .guest-list-table td:nth-child(7) { width: 4.5rem; }
   .guest-list-table select { width: 100%; }
 }
 /* Touch screens: controls large enough to tap reliably. */

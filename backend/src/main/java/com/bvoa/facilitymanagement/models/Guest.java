@@ -40,6 +40,9 @@ public class Guest {
 
     private Boolean disabilityAffectsMovement = false;
 
+    @Column(name = "mobility_disability_details", length = 2000)
+    private String mobilityDisabilityDetails;
+
     private String profilePhotoUrl;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -121,6 +124,14 @@ public class Guest {
 
     public void setDisabilityAffectsMovement(Boolean disabilityAffectsMovement) {
         this.disabilityAffectsMovement = disabilityAffectsMovement;
+    }
+
+    public String getMobilityDisabilityDetails() {
+        return mobilityDisabilityDetails;
+    }
+
+    public void setMobilityDisabilityDetails(String mobilityDisabilityDetails) {
+        this.mobilityDisabilityDetails = mobilityDisabilityDetails;
     }
 
     public String getProfilePhotoUrl() {

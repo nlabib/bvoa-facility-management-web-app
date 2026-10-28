@@ -1,22 +1,19 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import axios from "axios";
-import { EllipsisVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
-import { useDeleteGuest, useGuests, useGuestSearch } from "../../hooks/useGuests";
+import { useGuests, useGuestSearch } from "../../hooks/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
-import DeleteGuestModal from "./DeleteGuestModal";
-import EditGuestModal from "./EditGuestModal";
-import type { Guest } from "../../api/guestApi";
+import { formatGuestSearchName } from "../../api/guestDisplay";
+import "../../features/guest-list/guest-list.css";
 
 export default function GuestSearchPage() {
   const [searchInput, setSearchInput] = useState("");
   const [searchName, setSearchName] = useState<string | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [guestToDelete, setGuestToDelete] = useState<Guest | null>(null);
-  const [guestToEdit, setGuestToEdit] = useState<Guest | null>(null);
-  const deleteGuest = useDeleteGuest();
+  const [expandedGuestId, setExpandedGuestId] = useState<number | null>(null);
 
   const allGuestsQuery = useGuests(searchName === null);
 
@@ -48,28 +45,6 @@ export default function GuestSearchPage() {
     const name = searchInput.trim();
 
     setSearchName(name === "" ? null : name);
-  }
-
-  function openDeleteConfirmation(guest: Guest) {
-    deleteGuest.reset();
-    setGuestToDelete(guest);
-  }
-
-  function closeDeleteConfirmation() {
-    if (deleteGuest.isPending) return;
-    setGuestToDelete(null);
-    deleteGuest.reset();
-  }
-
-  async function handleDelete() {
-    if (!guestToDelete) return;
-
-    try {
-      await deleteGuest.mutateAsync(guestToDelete.id);
-      setGuestToDelete(null);
-    } catch {
-      // The confirmation modal displays the mutation error.
-    }
   }
 
   return (
@@ -135,10 +110,10 @@ export default function GuestSearchPage() {
 
         {!isLoading && !isError && guests.length > 0 && (
           <div className="rounded-lg border border-gray-200">
-            <table className="w-full text-left text-sm">
+            <table className="w-full table-fixed text-left text-sm">
               <thead className="bg-gray-100 text-gray-700">
                 <tr>
-                  <th className="px-4 py-3 font-medium">
+                  <th className="w-24 px-4 py-3 font-medium">
                     ID
                   </th>
 
@@ -150,69 +125,47 @@ export default function GuestSearchPage() {
               </thead>
 
               <tbody>
-                {guests.map((guest) => (
-                  <tr
-                    key={guest.id}
-                    className="border-t border-gray-200 hover:bg-gray-50"
-                  >
-                    <td className="px-4 py-3 text-gray-600">
+                {guests.map((guest) => <Fragment key={guest.id}>
+                  <tr className="border-t border-gray-200 hover:bg-gray-50">
+                    <td className="w-24 px-4 py-3 text-gray-600">
                       {guest.id}
                     </td>
 
                     <td className="px-4 py-3">
-                      <Link
-                        to="/guests/$guestId"
-                        params={{
-                          guestId: String(guest.id),
-                        }}
-                        search={{ from: undefined }}
-                        className="font-medium text-blue-600 hover:underline"
+                      <button
+                        type="button"
+                        onClick={() => setExpandedGuestId(expandedGuestId === guest.id ? null : guest.id)}
+                        aria-expanded={expandedGuestId === guest.id}
+                        className="flex min-h-10 w-full cursor-pointer items-center text-left font-medium text-blue-600 hover:underline"
                       >
-                        {guest.name}
-                      </Link>
-                    </td>
-
-                    <td className="px-4 py-3 text-right">
-                      <details className="relative z-0 inline-block text-left open:z-50">
-                        <summary
-                          aria-label={`Actions for ${guest.name}`}
-                          className="flex cursor-pointer list-none rounded-md p-2 text-gray-600 hover:bg-gray-100 hover:text-gray-900 [&::-webkit-details-marker]:hidden"
-                        >
-                          <EllipsisVertical size={18} />
-                        </summary>
-                        <div
-                          role="menu"
-                          className="absolute right-0 z-10 mt-1 min-w-36 rounded-md border border-gray-200 bg-white py-1 text-left shadow-lg"
-                        >
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={(event) => {
-                              event.currentTarget.closest("details")?.removeAttribute("open");
-                              setGuestToEdit(guest);
-                            }}
-                            className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
-                          >
-                            <Pencil size={16} />
-                            Edit Guest
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={(event) => {
-                              event.currentTarget.closest("details")?.removeAttribute("open");
-                              openDeleteConfirmation(guest);
-                            }}
-                            className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                          >
-                            <Trash2 size={16} />
-                            Delete Guest
-                          </button>
-                        </div>
-                      </details>
+                        {formatGuestSearchName(guest)}
+                      </button>
                     </td>
                   </tr>
-                ))}
+                  {expandedGuestId === guest.id && <tr className="guest-list-expanded-row">
+                    <td aria-hidden="true" className="w-24" />
+                    <td className="guest-list-expanded-cell">
+                      <div className="guest-list-expanded-panel">
+                      <div className="flex flex-wrap gap-2">
+                        <Link
+                          to="/guests/$guestId"
+                          params={{ guestId: String(guest.id) }}
+                          search={{ from: undefined }}
+                          className="rounded border bg-white px-2 py-1"
+                        >
+                          Guest Profile
+                        </Link>
+                        <button disabled title="Suspensions need a guest-discipline service" className="rounded border bg-white px-2 py-1 text-gray-400">Apply Suspension</button>
+                        <button disabled title="Verification letters are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Third Party Verification</button>
+                        <button disabled title="Emergency contacts are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Emergency Contacts</button>
+                        <button disabled title="Intake surveys are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Intake Survey ✕</button>
+                        <button disabled title="Profile merging is available from the profile page" className="rounded border bg-white px-2 py-1 text-gray-400">Merge</button>
+                        <button disabled title="Profiles should be archived through an audited workflow" className="rounded border bg-white px-2 py-1 text-gray-400">Archive</button>
+                      </div>
+                      </div>
+                    </td>
+                  </tr>}
+                </Fragment>)}
               </tbody>
             </table>
           </div>
@@ -231,24 +184,6 @@ export default function GuestSearchPage() {
         onClose={() => setIsCreateOpen(false)}
       />
 
-      {guestToEdit && (
-        <EditGuestModal
-          key={guestToEdit.id}
-          guest={guestToEdit}
-          isOpen
-          onClose={() => setGuestToEdit(null)}
-        />
-      )}
-
-      {/* Delete Guest Modal */}
-      <DeleteGuestModal
-        isOpen={guestToDelete !== null}
-        guestName={guestToDelete?.name ?? ""}
-        isPending={deleteGuest.isPending}
-        errorMessage={deleteGuest.isError ? "Failed to delete guest. Please try again." : null}
-        onClose={closeDeleteConfirmation}
-        onConfirm={handleDelete}
-      />
     </div>
   );
 }

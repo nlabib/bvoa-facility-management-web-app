@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { X } from "lucide-react";
 import { useUpdateGuest } from "../../hooks/useGuests";
 import type { Guest } from "../../api/guestApi";
@@ -14,6 +15,7 @@ export default function EditGuestModal({
   onClose,
 }: EditGuestModalProps) {
   const updateGuest = useUpdateGuest();
+  const [disabilityAffectsMovement, setDisabilityAffectsMovement] = useState(guest.disabilityAffectsMovement);
 
   if (!isOpen) return null;
 
@@ -22,17 +24,19 @@ export default function EditGuestModal({
     const fields = new FormData(e.currentTarget);
 
     try {
-      await updateGuest.mutateAsync({
-        ...guest,
+      await updateGuest.mutateAsync({ id: guest.id, guest: {
         firstName: String(fields.get("firstName") ?? "").trim(),
         preferredName: String(fields.get("preferredName") ?? "").trim() || null,
         middleNames: String(fields.get("middleNames") ?? "").trim() || null,
         lastName: String(fields.get("lastName") ?? "").trim(),
         dateOfBirth: String(fields.get("dateOfBirth") ?? "") || null,
         gender: String(fields.get("gender") ?? "") || null,
-        disabilityAffectsMovement: fields.get("disabilityAffectsMovement") === "yes",
+        disabilityAffectsMovement,
+        mobilityDisabilityDetails: disabilityAffectsMovement
+          ? String(fields.get("mobilityDisabilityDetails") ?? "").trim() || null
+          : null,
         profilePhotoUrl: String(fields.get("profilePhotoUrl") ?? "").trim() || null,
-      });
+      }});
       onClose();
     } catch {
       // The update error is displayed in the modal.
@@ -96,11 +100,14 @@ export default function EditGuestModal({
               </select>
             </label>
             <label className="text-sm font-medium">Disability affects movement
-              <select name="disabilityAffectsMovement" defaultValue={guest.disabilityAffectsMovement ? "yes" : "no"} className="mt-1 h-10 w-full rounded-md border bg-white px-3 font-normal">
+              <select name="disabilityAffectsMovement" value={disabilityAffectsMovement ? "yes" : "no"} onChange={(event) => setDisabilityAffectsMovement(event.target.value === "yes")} className="mt-1 h-10 w-full rounded-md border bg-white px-3 font-normal">
                 <option value="no">No</option>
                 <option value="yes">Yes</option>
               </select>
             </label>
+            {disabilityAffectsMovement && <label className="text-sm font-medium md:col-span-2">Movement-affecting disability details
+              <textarea name="mobilityDisabilityDetails" defaultValue={guest.mobilityDisabilityDetails ?? ""} rows={3} placeholder="Describe any movement-affecting disability or accommodation needs" className="mt-1 w-full rounded-md border px-3 py-2 font-normal" />
+            </label>}
             <label className="text-sm font-medium md:col-span-2">Profile photo URL
               <input name="profilePhotoUrl" type="url" defaultValue={guest.profilePhotoUrl ?? ""} placeholder="https://example.org/photo.jpg" className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
             </label>

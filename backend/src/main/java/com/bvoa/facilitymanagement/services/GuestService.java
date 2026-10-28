@@ -38,7 +38,7 @@ public class GuestService {
 
     public Guest createGuest(Guest guest) {
         validateName(guest);
-        guest.setName(guest.getName().trim());
+        normalizeOptionalFields(guest);
         return guestRepository.save(guest);
     }
 
@@ -61,7 +61,9 @@ public class GuestService {
         existingGuest.setDateOfBirth(guest.getDateOfBirth());
         existingGuest.setGender(guest.getGender());
         existingGuest.setDisabilityAffectsMovement(guest.getDisabilityAffectsMovement());
+        existingGuest.setMobilityDisabilityDetails(guest.getMobilityDisabilityDetails());
         existingGuest.setProfilePhotoUrl(guest.getProfilePhotoUrl());
+        normalizeOptionalFields(existingGuest);
         return guestRepository.save(existingGuest);
     }
 
@@ -164,5 +166,14 @@ public class GuestService {
         }
         guest.setFirstName(guest.getFirstName().trim());
         guest.setLastName(guest.getLastName() == null ? "" : guest.getLastName().trim());
+    }
+
+    private void normalizeOptionalFields(Guest guest) {
+        guest.setMiddleNames(guest.getMiddleNames() == null || guest.getMiddleNames().isBlank()
+            ? null : guest.getMiddleNames().trim());
+        guest.setMobilityDisabilityDetails(Boolean.TRUE.equals(guest.getDisabilityAffectsMovement())
+            && guest.getMobilityDisabilityDetails() != null
+            && !guest.getMobilityDisabilityDetails().isBlank()
+                ? guest.getMobilityDisabilityDetails().trim() : null);
     }
 }

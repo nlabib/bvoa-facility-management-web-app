@@ -110,9 +110,10 @@ class GuestSecurityTests {
                 .cookie(csrfCookie)
                 .header("X-XSRF-TOKEN", csrfCookie.getValue())
                 .contentType("application/json")
-                .content("{\"firstName\":\"Casey\",\"lastName\":\"Guest\"}"))
+                .content("{\"firstName\":\"Casey\",\"middleNames\":\"Taylor\",\"lastName\":\"Guest\"}"))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.name").value("Casey Guest"));
+            .andExpect(jsonPath("$.name").value("Casey Taylor Guest"))
+            .andExpect(jsonPath("$.lastName").value("Guest"));
     }
 
     @Test
@@ -143,7 +144,7 @@ class GuestSecurityTests {
                 .header("X-XSRF-TOKEN", csrfCookie.getValue())
                 .contentType("application/json")
                 .content("""
-                    {"firstName":"Morgan","preferredName":"MJ","middleNames":"Jordan","lastName":"Smith","dateOfBirth":"1990-01-02","gender":"Non-binary","disabilityAffectsMovement":true,"profilePhotoUrl":"https://example.org/morgan.jpg"}
+                    {"firstName":"Morgan","preferredName":"MJ","middleNames":"Jordan","lastName":"Smith","dateOfBirth":"1990-01-02","gender":"Non-binary","disabilityAffectsMovement":true,"mobilityDisabilityDetails":"Uses a cane","profilePhotoUrl":"https://example.org/morgan.jpg"}
                     """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.name").value("Morgan Jordan Smith"))
@@ -152,6 +153,7 @@ class GuestSecurityTests {
             .andExpect(jsonPath("$.dateOfBirth").value("1990-01-02"))
             .andExpect(jsonPath("$.gender").value("Non-binary"))
             .andExpect(jsonPath("$.disabilityAffectsMovement").value(true))
+            .andExpect(jsonPath("$.mobilityDisabilityDetails").value("Uses a cane"))
             .andExpect(jsonPath("$.profilePhotoUrl").value("https://example.org/morgan.jpg"));
 
         for (String searchableName : new String[] { "Morgan", "MJ", "Jordan", "Smith" }) {
@@ -160,6 +162,28 @@ class GuestSecurityTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(guest.getId()));
         }
+    }
+
+    @Test
+    void staffCanChangeALastNameWhenTheEditPayloadIncludesTheOldDisplayName() throws Exception {
+        Guest guest = new Guest();
+        guest.setFirstName("Morgan");
+        guest.setMiddleNames("Jordan");
+        guest.setLastName("Smith");
+        guest = guests.save(guest);
+        Cookie csrfCookie = requestCsrfCookie();
+
+        mockMvc.perform(put("/api/facilities/1/guests/{id}", guest.getId())
+                .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
+                .cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfCookie.getValue())
+                .contentType("application/json")
+                .content("""
+                    {"id":%d,"name":"Morgan Jordan Smith","firstName":"Morgan","middleNames":"Jordan","lastName":"Jones","disabilityAffectsMovement":false}
+                    """.formatted(guest.getId())))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.lastName").value("Jones"))
+            .andExpect(jsonPath("$.name").value("Morgan Jordan Jones"));
     }
 
     @Test
