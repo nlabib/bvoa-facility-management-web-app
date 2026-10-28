@@ -29,8 +29,8 @@ export function GuestListSearch({ listedGuestIds, onAddExisting, onCreate }: Pro
         const displayName = formatGuestSearchName(guest);
         return <div key={guest.id} className="guest-list-search-row">
           <span>{displayName}</span>
-          <button type="button" disabled={alreadyListed} onClick={() => { void onAddExisting(guest.id, guest.name).then(() => setTerm("")); }} className="guest-list-add-button" aria-label={`Add ${displayName} to guest list`}>
-            {alreadyListed ? "Already on list" : "+"}
+          <button type="button" disabled={alreadyListed} title={alreadyListed ? "Already on list" : "Add to guest list"} onClick={() => { void onAddExisting(guest.id, guest.name).then(() => setTerm("")); }} className="guest-list-add-button" aria-label={alreadyListed ? `${displayName} is already on the guest list` : `Add ${displayName} to guest list`}>
+            {alreadyListed ? "✓" : "+"}
           </button>
         </div>;
       })}

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 
 import { useDeleteGuest, useEmergencyContacts, useGuest, useMergeGuest, usePotentialDuplicates } from "../../hooks/useGuests";
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
+import GuestProfileHeader from "./GuestProfileHeader";
 
 export default function GuestProfilePage() {
   const navigate = useNavigate();
@@ -113,28 +114,7 @@ export default function GuestProfilePage() {
         {backLabel}
       </button>
 
-      {/* Profile header */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">
-            {guest.preferredName || guest.name}
-          </h1>
-
-          {guest.preferredName && <>
-            <p className="mt-1 text-sm font-medium text-gray-700">
-              Full name: {guest.name}
-            </p>
-          </>}
-
-          <p className="mt-1 text-sm text-gray-500">
-            Guest ID: {guest.id}
-          </p>
-        </div>
-        <button type="button" onClick={() => setShowEditModal(true)} className="flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-          <Pencil size={18} />
-          Edit Guest
-        </button>
-      </div>
+      <GuestProfileHeader guest={guest} onEdit={() => setShowEditModal(true)} />
 
       <div className="mb-6 flex flex-wrap gap-2 border-b border-gray-200 pb-4">
         {profileTabs.map((tab) => (

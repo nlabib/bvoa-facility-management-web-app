@@ -156,7 +156,10 @@ class GuestSecurityTests {
             .andExpect(jsonPath("$.mobilityDisabilityDetails").value("Uses a cane"))
             .andExpect(jsonPath("$.profilePhotoUrl").value("https://example.org/morgan.jpg"));
 
-        for (String searchableName : new String[] { "Morgan", "MJ", "Jordan", "Smith" }) {
+        for (String searchableName : new String[] {
+            "Morgan", "MJ", "Jordan", "Smith", "Morgan Smith", "MJ Smith",
+            "MJ Morgan Jordan Smith", "Smith Jordan Morgan MJ"
+        }) {
             mockMvc.perform(get("/api/facilities/1/guests/search").param("name", searchableName)
                     .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF")))
                 .andExpect(status().isOk())

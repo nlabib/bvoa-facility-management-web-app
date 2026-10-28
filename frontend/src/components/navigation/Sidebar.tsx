@@ -45,7 +45,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
             type="button"
             onClick={onClose}
             aria-label="Close navigation"
-            className="app-sidebar-close inline-flex h-11 w-11 items-center justify-center rounded hover:bg-gray-700"
+            className="app-sidebar-close inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded hover:bg-gray-700"
           >
             <X size={24} />
           </button>

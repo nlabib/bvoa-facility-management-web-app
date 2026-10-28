@@ -26,7 +26,7 @@ function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
   };
 
   return (
-    <nav className="bg-gray-800 text-white p-4">
+    <nav className="sticky top-0 z-50 bg-gray-800 p-4 text-white">
       <div className="flex w-full items-center justify-between">
         <div className="flex items-center gap-2">
           <button
@@ -35,7 +35,7 @@ function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
             aria-label={isNavOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={isNavOpen}
             aria-controls="app-sidebar"
-            className="app-nav-toggle h-11 w-11 inline-flex items-center justify-center rounded hover:bg-gray-700"
+            className="app-nav-toggle inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded hover:bg-gray-700"
           >
             {isNavOpen ? <X size={24} /> : <Menu size={24} />}
           </button>

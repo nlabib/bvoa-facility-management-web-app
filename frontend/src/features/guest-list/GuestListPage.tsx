@@ -55,15 +55,17 @@ export default function GuestListPage() {
 
   return <main className="guest-list-print-root w-full p-6">
     <GuestListPrintTable reservations={reservations} title={`Guest List for ${displayDate(serviceDate)}`} />
-    <div className="guest-list-screen guest-list-toolbar"><h1 className="text-2xl font-semibold">Guest List for {displayDate(serviceDate)}</h1>
-      <button type="button" onClick={() => window.print()} className="guest-list-print-button print:hidden">Print list</button>
-      <label className="print:hidden ml-auto flex items-center gap-2 text-sm">Date<input aria-label="Guest list date" type="date" value={requestedDate} onChange={(event) => setRequestedDate(event.target.value)} className="guest-list-select" /></label>
-      <button type="button" onClick={() => setServiceDate(requestedDate)} className="guest-list-date-button print:hidden">Go</button>
-    </div>
-    <div className="guest-list-screen guest-list-grid"><section className="min-w-0">
+    <div className="guest-list-screen guest-list-grid">
+      <div className="guest-list-toolbar"><h1 className="text-2xl font-semibold">Guest List for {displayDate(serviceDate)}</h1>
+        <button type="button" onClick={() => window.print()} className="guest-list-print-button print:hidden">Print list</button>
+        <div className="print:hidden ml-auto flex items-center gap-2"><label className="flex items-center gap-2 text-sm">Date<input aria-label="Guest list date" type="date" value={requestedDate} onChange={(event) => setRequestedDate(event.target.value)} className="guest-list-select" /></label>
+          <button type="button" onClick={() => setServiceDate(requestedDate)} className="guest-list-date-button">Go</button>
+        </div>
+      </div>
+      <section className="guest-list-table-section min-w-0">
       {list.isLoading && <p>Loading guest list…</p>}{list.isError && <p className="text-red-600">Could not load the guest list.</p>}
       {!list.isLoading && !list.isError && <GuestListTable reservations={reservations} bins={bins.data ?? []} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={(id, storageBinId) => bin.mutate({ id, storageBinId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onRequestRemoval={setRemovalCandidate} />}
-    </section><aside className="print:hidden"><GuestListSearch listedGuestIds={listedGuestIds} onAddExisting={async (id, name) => { await create.mutateAsync({ requestedName: name, guestProfileId: id }); }} onCreate={createAndAdd} />
+      </section><aside className="guest-list-sidebar print:hidden"><GuestListSearch listedGuestIds={listedGuestIds} onAddExisting={async (id, name) => { await create.mutateAsync({ requestedName: name, guestProfileId: id }); }} onCreate={createAndAdd} />
       {notesFor && <GuestListNotesPanel reservation={notesFor} draft={noteDraft} pending={saveNote.isPending} isError={saveNote.isError} onDraftChange={setNoteDraft} onClose={() => setNotesFor(null)} onSave={() => saveNote.mutate(notesFor)} />}
       {create.isError && <p className="mt-2 text-sm text-red-600">Could not add this guest to the list.</p>}</aside></div>
     {removalCandidate && <RemoveGuestDialog reservation={removalCandidate} serviceDate={serviceDate} pending={remove.isPending} isError={remove.isError} onCancel={() => setRemovalCandidate(null)} onConfirm={confirmRemoval} />}
