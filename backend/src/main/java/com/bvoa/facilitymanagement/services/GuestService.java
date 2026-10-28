@@ -55,6 +55,8 @@ public class GuestService {
         validateName(guest);
         Guest existingGuest = getGuest(id);
         existingGuest.setFirstName(guest.getFirstName());
+        existingGuest.setPreferredName(guest.getPreferredName());
+        existingGuest.setMiddleNames(guest.getMiddleNames());
         existingGuest.setLastName(guest.getLastName());
         existingGuest.setDateOfBirth(guest.getDateOfBirth());
         existingGuest.setGender(guest.getGender());
@@ -93,7 +95,7 @@ public class GuestService {
     }
 
     public Page<Guest> searchGuests(String name, int page, int size) {
-        return guestRepository.findByNameContainingIgnoreCaseAndMergedIntoGuestIsNull(
+        return guestRepository.searchActiveGuestsByName(
             name.trim(), createPageRequest(page, size)
         );
     }

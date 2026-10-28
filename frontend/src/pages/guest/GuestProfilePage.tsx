@@ -144,45 +144,16 @@ export default function GuestProfilePage() {
       </div>
 
       {activeTab === "Profile" && <div className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-6 text-lg font-semibold text-gray-900">
-          Guest Information
-        </h2>
+        <h2 className="mb-6 text-lg font-semibold text-gray-900">Guest Information</h2>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div>
-            <p className="mb-1 text-sm text-gray-500">
-              Full Name
-            </p>
-
-            <p className="font-medium text-gray-900">
-              {guest.name}
-            </p>
-          </div>
-
-          <div>
-            <p className="mb-1 text-sm text-gray-500">
-              Guest ID
-            </p>
-
-            <p className="font-medium text-gray-900">
-              {guest.id}
-            </p>
-          </div>
-
-          <div>
-            <p className="mb-1 text-sm text-gray-500">Date of birth</p>
-            <p className="font-medium text-gray-900">{guest.dateOfBirth ?? "Not recorded"}</p>
-          </div>
-
-          <div>
-            <p className="mb-1 text-sm text-gray-500">Gender</p>
-            <p className="font-medium text-gray-900">{guest.gender ?? "Not recorded"}</p>
-          </div>
-
-          <div>
-            <p className="mb-1 text-sm text-gray-500">Disability affects movement</p>
-            <p className="font-medium text-gray-900">{guest.disabilityAffectsMovement ? "Yes" : "No"}</p>
-          </div>
+          <div><p className="mb-1 text-sm text-gray-500">Full Name</p><p className="font-medium text-gray-900">{guest.name}</p></div>
+          <div><p className="mb-1 text-sm text-gray-500">Guest ID</p><p className="font-medium text-gray-900">{guest.id}</p></div>
+          <div><p className="mb-1 text-sm text-gray-500">Preferred name</p><p className="font-medium text-gray-900">{guest.preferredName ?? "Not recorded"}</p></div>
+          <div><p className="mb-1 text-sm text-gray-500">Middle name(s)</p><p className="font-medium text-gray-900">{guest.middleNames ?? "Not recorded"}</p></div>
+          <div><p className="mb-1 text-sm text-gray-500">Date of birth</p><p className="font-medium text-gray-900">{guest.dateOfBirth ?? "Not recorded"}</p></div>
+          <div><p className="mb-1 text-sm text-gray-500">Gender</p><p className="font-medium text-gray-900">{guest.gender ?? "Not recorded"}</p></div>
+          <div><p className="mb-1 text-sm text-gray-500">Disability affects movement</p><p className="font-medium text-gray-900">{guest.disabilityAffectsMovement ? "Yes" : "No"}</p></div>
         </div>
       </div>}
 

@@ -9,6 +9,8 @@ interface Props {
 
 export default function CreateGuestModal({ isOpen, onClose }: Props) {
   const [firstName, setFirstName] = useState("");
+  const [preferredName, setPreferredName] = useState("");
+  const [middleNames, setMiddleNames] = useState("");
   const [lastName, setLastName] = useState("");
   const createGuest = useCreateGuest();
 
@@ -17,11 +19,18 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (!firstName.trim() || !lastName.trim()) return;
+    if (!firstName.trim()) return;
 
     try {
-      await createGuest.mutateAsync({ firstName: firstName.trim(), lastName: lastName.trim() });
+      await createGuest.mutateAsync({
+        firstName: firstName.trim(),
+        preferredName: preferredName.trim() || null,
+        middleNames: middleNames.trim() || null,
+        lastName: lastName.trim(),
+      });
       setFirstName("");
+      setPreferredName("");
+      setMiddleNames("");
       setLastName("");
       onClose();
     } catch {
@@ -67,6 +76,32 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
             className="mb-4 h-10 w-full rounded-md border px-3"
           />
 
+          <label htmlFor="guest-preferred-name" className="mb-2 block text-sm font-medium">
+            Preferred name <span className="font-normal text-gray-500">(optional)</span>
+          </label>
+
+          <input
+            id="guest-preferred-name"
+            type="text"
+            value={preferredName}
+            onChange={(e) => setPreferredName(e.target.value)}
+            placeholder="Enter preferred name"
+            className="mb-4 h-10 w-full rounded-md border px-3"
+          />
+
+          <label htmlFor="guest-middle-names" className="mb-2 block text-sm font-medium">
+            Middle name(s) <span className="font-normal text-gray-500">(optional)</span>
+          </label>
+
+          <input
+            id="guest-middle-names"
+            type="text"
+            value={middleNames}
+            onChange={(e) => setMiddleNames(e.target.value)}
+            placeholder="Enter middle name(s)"
+            className="mb-4 h-10 w-full rounded-md border px-3"
+          />
+
           <label htmlFor="guest-last-name" className="mb-2 block text-sm font-medium">
             Last name
           </label>
@@ -77,7 +112,6 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             placeholder="Enter last name"
-            required
             className="mb-6 h-10 w-full rounded-md border px-3"
           />
 

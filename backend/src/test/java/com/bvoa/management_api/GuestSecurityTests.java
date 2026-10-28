@@ -4,11 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.bvoa.facilitymanagement.models.Guest;
 import com.bvoa.facilitymanagement.models.StaffUser;
+import com.bvoa.facilitymanagement.repositories.GuestRepository;
 import com.bvoa.facilitymanagement.repositories.StaffUserRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +36,9 @@ class GuestSecurityTests {
     private StaffUserRepository staffUsers;
 
     @Autowired
+    private GuestRepository guests;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -40,6 +46,7 @@ class GuestSecurityTests {
 
     @BeforeEach
     void createStaffAccount() {
+        guests.deleteAll();
         jdbc.update("DELETE FROM facility_staff_permission_overrides");
         jdbc.update("DELETE FROM facility_staff_roles");
         jdbc.update("DELETE FROM role_permissions");
@@ -56,10 +63,13 @@ class GuestSecurityTests {
         jdbc.update("INSERT INTO facility (id, name) VALUES (1, 'Test Facility')");
         jdbc.update("INSERT INTO permissions (id, code) VALUES (1, 'GUEST_READ')");
         jdbc.update("INSERT INTO permissions (id, code) VALUES (2, 'GUEST_CREATE')");
+        jdbc.update("INSERT INTO permissions (id, code) VALUES (3, 'GUEST_UPDATE')");
         jdbc.update("INSERT INTO facility_staff_permission_overrides "
             + "(staff_user_id, facility_id, permission_id, granted) VALUES (?, 1, 1, TRUE)", staffUser.getId());
         jdbc.update("INSERT INTO facility_staff_permission_overrides "
             + "(staff_user_id, facility_id, permission_id, granted) VALUES (?, 1, 2, TRUE)", staffUser.getId());
+        jdbc.update("INSERT INTO facility_staff_permission_overrides "
+            + "(staff_user_id, facility_id, permission_id, granted) VALUES (?, 1, 3, TRUE)", staffUser.getId());
     }
 
     @Test
@@ -117,6 +127,39 @@ class GuestSecurityTests {
                 .content("{\"firstName\":\"Alice\",\"lastName\":\"\"}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.name").value("Alice"));
+    }
+
+    @Test
+    void staffCanUpdateProfilesAndSearchByEverySupportedName() throws Exception {
+        Guest guest = new Guest();
+        guest.setFirstName("Morgan");
+        guest.setLastName("Smith");
+        guest = guests.save(guest);
+        Cookie csrfCookie = requestCsrfCookie();
+
+        mockMvc.perform(put("/api/facilities/1/guests/{id}", guest.getId())
+                .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
+                .cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfCookie.getValue())
+                .contentType("application/json")
+                .content("""
+                    {"firstName":"Morgan","preferredName":"MJ","middleNames":"Jordan","lastName":"Smith","dateOfBirth":"1990-01-02","gender":"Non-binary","disabilityAffectsMovement":true,"profilePhotoUrl":"https://example.org/morgan.jpg"}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.name").value("Morgan Jordan Smith"))
+            .andExpect(jsonPath("$.preferredName").value("MJ"))
+            .andExpect(jsonPath("$.middleNames").value("Jordan"))
+            .andExpect(jsonPath("$.dateOfBirth").value("1990-01-02"))
+            .andExpect(jsonPath("$.gender").value("Non-binary"))
+            .andExpect(jsonPath("$.disabilityAffectsMovement").value(true))
+            .andExpect(jsonPath("$.profilePhotoUrl").value("https://example.org/morgan.jpg"));
+
+        for (String searchableName : new String[] { "Morgan", "MJ", "Jordan", "Smith" }) {
+            mockMvc.perform(get("/api/facilities/1/guests/search").param("name", searchableName)
+                    .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(guest.getId()));
+        }
     }
 
     @Test

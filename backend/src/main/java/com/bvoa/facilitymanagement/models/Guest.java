@@ -25,6 +25,12 @@ public class Guest {
     @Column(name = "first_name")
     private String firstName;
 
+    @Column(name = "preferred_name")
+    private String preferredName;
+
+    @Column(name = "middle_names")
+    private String middleNames;
+
     @Column(name = "last_name")
     private String lastName;
 
@@ -64,6 +70,23 @@ public class Guest {
 
     public void setFirstName(String firstName) {
         this.firstName = firstName;
+        refreshDisplayName();
+    }
+
+    public String getPreferredName() {
+        return preferredName;
+    }
+
+    public void setPreferredName(String preferredName) {
+        this.preferredName = preferredName;
+    }
+
+    public String getMiddleNames() {
+        return middleNames;
+    }
+
+    public void setMiddleNames(String middleNames) {
+        this.middleNames = middleNames;
         refreshDisplayName();
     }
 
@@ -120,7 +143,9 @@ public class Guest {
 
     private void refreshDisplayName() {
         if (firstName != null && lastName != null) {
-            this.name = (firstName.trim() + " " + lastName.trim()).trim();
+            this.name = String.join(" ", firstName.trim(), middleNames == null ? "" : middleNames.trim(), lastName.trim())
+                .trim()
+                .replaceAll("\\s+", " ");
         }
     }
 }
