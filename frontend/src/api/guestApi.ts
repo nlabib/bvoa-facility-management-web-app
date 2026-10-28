@@ -14,6 +14,8 @@ export interface Guest {
     id: number;
     name: string;
     firstName: string;
+    preferredName?: string | null;
+    middleNames?: string | null;
     lastName: string;
     dateOfBirth?: string | null;
     gender?: string | null;
@@ -32,6 +34,8 @@ export interface EmergencyContact {
 
 export interface CreateGuestInput {
     firstName: string;
+    preferredName?: string | null;
+    middleNames?: string | null;
     lastName: string;
 }
 

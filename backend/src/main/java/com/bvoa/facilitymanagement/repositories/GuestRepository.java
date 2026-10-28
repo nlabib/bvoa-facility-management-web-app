@@ -14,7 +14,17 @@ import org.springframework.data.repository.query.Param;
 
 public interface GuestRepository extends JpaRepository<Guest, Long> {
 
-    Page<Guest> findByNameContainingIgnoreCaseAndMergedIntoGuestIsNull(String name, Pageable pageable);
+    @Query("""
+        select guest from Guest guest
+        where guest.mergedIntoGuest is null
+          and (
+            lower(guest.firstName) like lower(concat('%', :name, '%'))
+            or lower(guest.lastName) like lower(concat('%', :name, '%'))
+            or lower(coalesce(guest.preferredName, '')) like lower(concat('%', :name, '%'))
+            or lower(coalesce(guest.middleNames, '')) like lower(concat('%', :name, '%'))
+          )
+        """)
+    Page<Guest> searchActiveGuestsByName(@Param("name") String name, Pageable pageable);
 
     Page<Guest> findByMergedIntoGuestIsNull(Pageable pageable);
 

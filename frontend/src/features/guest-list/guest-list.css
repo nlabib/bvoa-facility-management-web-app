@@ -40,4 +40,21 @@
 .guest-list-dialog-copy { margin-top: .75rem; color: #374151; font-size: .875rem; }
 .guest-list-dialog-actions { margin-top: 1.25rem; display: flex; justify-content: flex-end; gap: .75rem; }
 @media (min-width: 1280px) { .guest-list-grid { grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr); } }
+/* Tablets: narrower columns so the whole row fits a portrait screen without sideways scrolling. */
+@media (max-width: 1023px) {
+  .guest-list-table { min-width: 44rem; }
+  .guest-list-table th, .guest-list-table td { padding: .5rem; }
+  .guest-list-table th:nth-child(1), .guest-list-table td:nth-child(1) { width: 8.5rem; }
+  .guest-list-table th:nth-child(2), .guest-list-table td:nth-child(2) { width: 5rem; }
+  .guest-list-table th:nth-child(3), .guest-list-table td:nth-child(3) { width: 7rem; }
+  .guest-list-table th:nth-child(4), .guest-list-table td:nth-child(4) { width: 8.5rem; }
+  .guest-list-table th:nth-child(5), .guest-list-table td:nth-child(5) { width: 6rem; }
+  .guest-list-table th:nth-child(6), .guest-list-table td:nth-child(6) { width: 4.5rem; }
+  .guest-list-table th:nth-child(7), .guest-list-table td:nth-child(7) { width: 5rem; }
+  .guest-list-table select { width: 100%; }
+}
+/* Touch screens: controls large enough to tap reliably. */
+@media (pointer: coarse) {
+  .guest-list-table select, .guest-list-table button, .guest-list-select, .guest-list-date-button, .guest-list-print-button, .guest-list-add-button { min-height: 2.75rem; }
+}
 @media print { .guest-list-grid, .guest-list-toolbar { display: none !important; } }
