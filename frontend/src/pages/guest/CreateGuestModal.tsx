@@ -9,7 +9,9 @@ interface Props {
 
 export default function CreateGuestModal({ isOpen, onClose }: Props) {
   const [firstName, setFirstName] = useState("");
+  const [middleName, setMiddleName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [preferredName, setPreferredName] = useState("");
   const createGuest = useCreateGuest();
 
   if (!isOpen) return null;
@@ -20,9 +22,16 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
     if (!firstName.trim() || !lastName.trim()) return;
 
     try {
-      await createGuest.mutateAsync({ firstName: firstName.trim(), lastName: lastName.trim() });
+      await createGuest.mutateAsync({
+        firstName: firstName.trim(),
+        middleName: middleName.trim() || undefined,
+        lastName: lastName.trim(),
+        preferredName: preferredName.trim() || undefined,
+      });
       setFirstName("");
+      setMiddleName("");
       setLastName("");
+      setPreferredName("");
       onClose();
     } catch {
       // Error is displayed below.
@@ -67,6 +76,19 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
             className="mb-4 h-10 w-full rounded-md border px-3"
           />
 
+          <label htmlFor="guest-middle-name" className="mb-2 block text-sm font-medium">
+            Middle name(s)
+          </label>
+
+          <input
+            id="guest-middle-name"
+            type="text"
+            value={middleName}
+            onChange={(e) => setMiddleName(e.target.value)}
+            placeholder="Enter middle name(s)"
+            className="mb-4 h-10 w-full rounded-md border px-3"
+          />
+
           <label htmlFor="guest-last-name" className="mb-2 block text-sm font-medium">
             Last name
           </label>
@@ -78,6 +100,19 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
             onChange={(e) => setLastName(e.target.value)}
             placeholder="Enter last name"
             required
+            className="mb-4 h-10 w-full rounded-md border px-3"
+          />
+
+          <label htmlFor="guest-preferred-name" className="mb-2 block text-sm font-medium">
+            Preferred name
+          </label>
+
+          <input
+            id="guest-preferred-name"
+            type="text"
+            value={preferredName}
+            onChange={(e) => setPreferredName(e.target.value)}
+            placeholder="Enter preferred name"
             className="mb-6 h-10 w-full rounded-md border px-3"
           />
 
