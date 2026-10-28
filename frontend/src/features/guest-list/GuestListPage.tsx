@@ -6,13 +6,16 @@ import { GuestListSearch } from "./GuestListSearch";
 import { GuestListNotesPanel } from "./GuestListNotesPanel";
 import { RemoveGuestDialog, StatusChangeDialog } from "./GuestListDialogs";
 import { GuestListPrintTable, GuestListTable } from "./GuestListTable";
-import { displayDate, statusClearsBin, today } from "./workflow";
+import { currentServiceDate, displayDate, statusClearsBin, today } from "./workflow";
 import { useCreateGuest } from "../../hooks/useGuests";
 import "./guest-list.css";
 
 export default function GuestListPage() {
   const [serviceDate, setServiceDate] = useState(today);
   const [requestedDate, setRequestedDate] = useState(today);
+  // Recomputed each render so a page left open past noon offers the newly opened list.
+  const latestDate = currentServiceDate();
+  const requestedFuture = requestedDate > latestDate;
   const [expanded, setExpanded] = useState<number | null>(null);
   const [notesFor, setNotesFor] = useState<Reservation | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
@@ -58,8 +61,8 @@ export default function GuestListPage() {
     <div className="guest-list-screen guest-list-grid">
       <div className="guest-list-toolbar"><h1 className="text-2xl font-semibold">Guest List for {displayDate(serviceDate)}</h1>
         <button type="button" onClick={() => window.print()} className="guest-list-print-button print:hidden">Print list</button>
-        <div className="print:hidden ml-auto flex items-center gap-2"><label className="flex items-center gap-2 text-sm">Date<input aria-label="Guest list date" type="date" value={requestedDate} onChange={(event) => setRequestedDate(event.target.value)} className="guest-list-select" /></label>
-          <button type="button" onClick={() => setServiceDate(requestedDate)} className="guest-list-date-button">Go</button>
+        <div className="print:hidden ml-auto flex items-center gap-2"><label className="flex items-center gap-2 text-sm">Date<input aria-label="Guest list date" type="date" value={requestedDate} max={latestDate} onChange={(event) => setRequestedDate(event.target.value)} className="guest-list-select" /></label>
+          <button type="button" disabled={!requestedDate || requestedFuture} title={requestedFuture ? "This date's Guest List opens at 12:00 PM Eastern that day" : undefined} onClick={() => setServiceDate(requestedDate)} className="guest-list-date-button disabled:cursor-not-allowed disabled:opacity-50">Go</button>
         </div>
       </div>
       <section className="guest-list-table-section min-w-0">
