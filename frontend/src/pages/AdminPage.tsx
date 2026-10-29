@@ -95,7 +95,7 @@ function AdminConfigurationForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <section className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">Facility configuration</h2>
+        <h2 className="mb-4 text-lg font-semibold">Facility Configuration</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <label htmlFor="facility-name" className="block text-sm font-medium">
@@ -152,7 +152,7 @@ function AdminConfigurationForm({
       </section>
 
       <section className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">Suspension rules</h2>
+        <h2 className="mb-4 text-lg font-semibold">Suspension Rules</h2>
         <p className="mb-4 text-sm text-gray-500">
           Standard suspension length for each kind of incident. Staff will see these when applying a suspension.
         </p>
@@ -213,17 +213,17 @@ function AdminConfigurationForm({
         >
           Add rule
         </button>
-      </section>
 
-      <div>
-        <button
-          type="submit"
-          disabled={isPending || !form.name.trim()}
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
-        >
-          {isPending ? "Saving…" : "Save"}
-        </button>
-      </div>
+        <div className="mt-4">
+          <button
+            type="submit"
+            disabled={isPending || !form.name.trim()}
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {isPending ? "Saving…" : "Save"}
+          </button>
+        </div>
+      </section>
       {ruleToRemove !== null && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="remove-rule-title">
         <section className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
           <h2 id="remove-rule-title" className="text-lg font-semibold">Remove suspension rule?</h2>

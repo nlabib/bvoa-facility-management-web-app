@@ -197,7 +197,7 @@ export default function StaffRoleManagement() {
   return (
     <section className="space-y-6">
       <header>
-        <h2 className="text-xl font-semibold text-gray-900">Staff and roles</h2>
+        <h2 className="text-xl font-semibold text-gray-900">Staff and Roles</h2>
         <p className="mt-1 text-sm text-gray-600">
           Staff assignments apply to this facility. Role definitions and their permissions are shared across facilities.
         </p>
@@ -240,7 +240,7 @@ export default function StaffRoleManagement() {
 
       {management.data && <>
         <section className="rounded-lg border border-gray-200 bg-white p-6">
-          <h3 className="mb-4 text-lg font-semibold">Create staff account</h3>
+          <h3 className="mb-4 text-lg font-semibold">Create Staff Account</h3>
           <form id="create-staff-form" onSubmit={submitStaff} className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <label className="text-sm font-medium">Email
@@ -251,7 +251,7 @@ export default function StaffRoleManagement() {
               </label>
             </div>
             <fieldset>
-              <legend className="mb-2 text-sm font-medium">Facility roles</legend>
+              <legend className="mb-2 text-sm font-medium">Facility Roles</legend>
               <div className="flex flex-wrap gap-4">
                 {management.data.roles.map((role) => <label key={role.code} className="flex cursor-pointer items-center gap-2 text-sm">
                   <input type="checkbox" checked={selectedRoleCodes.includes(role.code)} onChange={() => toggleValue(selectedRoleCodes, setSelectedRoleCodes, role.code)} />
@@ -260,7 +260,7 @@ export default function StaffRoleManagement() {
               </div>
             </fieldset>
             <button type="submit" disabled={createStaffMutation.isPending || selectedRoleCodes.length === 0} className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-              {createStaffMutation.isPending ? "Creating…" : "Create staff account"}
+              {createStaffMutation.isPending ? "Creating…" : "Create Staff Account"}
             </button>
             {createStaffMutation.isError && <p role="alert" className="text-sm text-red-600">{errorText(createStaffMutation.error, "Could not create staff account.")}</p>}
             {createStaffMutation.isSuccess && <p role="status" className="text-sm text-green-700">Staff account created.</p>}
@@ -270,7 +270,7 @@ export default function StaffRoleManagement() {
         <section className="rounded-lg border border-gray-200 bg-white p-6">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 className="text-lg font-semibold">Role permissions</h3>
+              <h3 className="text-lg font-semibold">Role Permissions</h3>
               <p className="mt-1 text-sm text-gray-600">
                 Each row is an activity and each column is a role. Role changes apply across facilities.
               </p>
@@ -351,7 +351,7 @@ export default function StaffRoleManagement() {
         </section>
 
         <section className="rounded-lg border border-gray-200 bg-white p-6">
-          <h3 className="mb-4 text-lg font-semibold">Staff at this facility</h3>
+          <h3 className="mb-4 text-lg font-semibold">Staff at This Facility</h3>
           {management.data.staff.length === 0
             ? <p className="text-sm text-gray-500">No staff members are assigned to this facility.</p>
             : <ul className="divide-y divide-gray-200">
@@ -436,7 +436,7 @@ export default function StaffRoleManagement() {
         >
           <div className="mb-6 flex items-center justify-between">
             <div>
-              <h2 id="edit-staff-roles-title" className="text-xl font-semibold">Edit facility roles</h2>
+              <h2 id="edit-staff-roles-title" className="text-xl font-semibold">Edit Facility Roles</h2>
               <p className="mt-1 text-sm text-gray-600">{editingStaff.email}</p>
             </div>
             <button type="button" onClick={() => setEditingStaff(null)} aria-label="Close" className="rounded p-1 text-gray-600 hover:bg-gray-100">
@@ -445,7 +445,7 @@ export default function StaffRoleManagement() {
           </div>
           <form onSubmit={submitStaffRoles} className="space-y-4">
             <fieldset>
-              <legend className="mb-2 text-sm font-medium">Roles at this facility</legend>
+              <legend className="mb-2 text-sm font-medium">Roles at This Facility</legend>
               <div className="space-y-2">
                 {management.data?.roles.map((role) => <label key={role.code} className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
@@ -465,7 +465,7 @@ export default function StaffRoleManagement() {
                 Cancel
               </button>
               <button type="submit" disabled={updateStaffRolesMutation.isPending || editingStaffRoleCodes.length === 0} className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-                {updateStaffRolesMutation.isPending ? "Saving…" : "Save roles"}
+                {updateStaffRolesMutation.isPending ? "Saving…" : "Save Roles"}
               </button>
             </div>
           </form>

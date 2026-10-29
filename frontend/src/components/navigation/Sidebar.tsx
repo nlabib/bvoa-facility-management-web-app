@@ -106,27 +106,18 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               Search for Guests
             </Link>
           </li>
-          {adminAccess.data
-            && (adminAccess.data.canConfigureFacility || adminAccess.data.canManageStaff)
-            && <li className="mb-2">
-              <Link
-                to="/admin"
-                onClick={onClose}
-                className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
-              >
-                Admin
-              </Link>
-            </li>}
         </ul>
-        <div className="mt-auto border-t border-gray-700 pt-4 text-sm">
-          <Link
-            to="/admin"
-            onClick={onClose}
-            className="flex min-h-11 w-full items-center rounded p-2 hover:bg-gray-600"
-          >
-            Admin
-          </Link>
-        </div>
+        {adminAccess.data
+          && (adminAccess.data.canConfigureFacility || adminAccess.data.canManageStaff)
+          && <div className="mt-auto border-t border-gray-700 pt-4 text-sm">
+            <Link
+              to="/admin"
+              onClick={onClose}
+              className="flex min-h-11 w-full items-center rounded p-2 hover:bg-gray-600"
+            >
+              Admin
+            </Link>
+          </div>}
       </aside>
     </>
   );
