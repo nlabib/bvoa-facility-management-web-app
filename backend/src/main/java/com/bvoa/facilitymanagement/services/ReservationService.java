@@ -421,7 +421,7 @@ public class ReservationService {
      * A date's Guest List opens at 12:00 PM Eastern; before then the previous
      * day's list is still the current one. Package-private for tests.
      */
-    static LocalDate currentServiceDate(Instant now) {
+    public static LocalDate currentServiceDate(Instant now) {
         ZonedDateTime eastern = now.atZone(GUEST_LIST_ZONE);
         LocalDate date = eastern.toLocalDate();
         return eastern.getHour() < 12 ? date.minusDays(1) : date;

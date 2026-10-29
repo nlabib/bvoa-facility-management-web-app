@@ -3,6 +3,13 @@
  * Eastern; until then the previous day's list stays current so staff can
  * still record breakfast attendance and early or late departures on it.
  */
+export function currentCalendarDate(now: Date = new Date()): string {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric",
+  }).formatToParts(now).map((part) => [part.type, Number(part.value)]));
+  return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+}
+
 export function currentServiceDate(now: Date = new Date()): string {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", hourCycle: "h23",

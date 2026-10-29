@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createGuest, deleteGuest, getEmergencyContacts, getGuest, getGuestPage, getGuests, getPotentialDuplicates, mergeGuest, searchGuests, updateGuest } from "../api/guestApi";
 
 export function useGuestSearch(name: string, enabled: boolean = true) {
@@ -13,7 +13,6 @@ export function useGuestPage(name: string | null, page: number, size: number) {
   return useQuery({
     queryKey: ["guests", "page", name, page, size],
     queryFn: () => getGuestPage(name, page, size),
-    placeholderData: keepPreviousData,
   });
 }
 

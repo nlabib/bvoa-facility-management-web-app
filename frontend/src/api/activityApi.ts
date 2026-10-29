@@ -15,14 +15,20 @@ export interface ActivityRecord {
   id: number;
   guestId: number;
   guestName: string;
+  preferredName: string | null;
+  lastName: string | null;
   facilityId: number;
   activityType: string;
   /** Local date-time without an offset, e.g. 2026-10-27T18:30:00. */
   recordedAt: string;
 }
 
-export function recordActivity(guestId: number, activityType: string): Promise<ActivityRecord> {
-  return api.post<ActivityRecord>(getActivitiesPath(), { guestId, activityType }).then((response) => response.data);
+export function recordActivity(guestId: number, activityType: string, attendanceDate?: string): Promise<ActivityRecord> {
+  return api.post<ActivityRecord>(getActivitiesPath(), { guestId, activityType, attendanceDate }).then((response) => response.data);
+}
+
+export function removeActivity(activityId: number): Promise<void> {
+  return api.delete(`${getActivitiesPath()}/${activityId}`);
 }
 
 /** Everything recorded at this facility on one day (YYYY-MM-DD), most recent first. */

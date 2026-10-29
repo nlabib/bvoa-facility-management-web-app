@@ -26,6 +26,8 @@ export default function GuestSearchPage() {
   } = useGuestPage(searchName, page, pageSize);
 
   const guests = data?.guests ?? [];
+  const firstGuestNumber = data && guests.length > 0 ? data.page * data.pageSize + 1 : 0;
+  const lastGuestNumber = data && guests.length > 0 ? firstGuestNumber + guests.length - 1 : 0;
 
   const errorStatus = axios.isAxiosError(error) ? error.response?.status : undefined;
   const errorMessage = errorStatus === 401
@@ -120,7 +122,7 @@ export default function GuestSearchPage() {
         {!isLoading && !isError && data && data.totalGuests > 0 && (
           <nav aria-label="Guest pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
             <span>
-              Showing {page * pageSize + 1}–{page * pageSize + guests.length} of {data.totalGuests} guests
+              Showing {firstGuestNumber}–{lastGuestNumber} of {data.totalGuests} guests
             </span>
             <div className="flex items-center gap-2">
               <label className="flex items-center gap-1">
