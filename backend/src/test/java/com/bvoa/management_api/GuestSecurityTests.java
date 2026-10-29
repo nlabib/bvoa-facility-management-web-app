@@ -1,6 +1,7 @@
 package com.bvoa.management_api;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -226,8 +227,45 @@ class GuestSecurityTests {
             .andExpect(status().isOk());
     }
 
+    @Test
+    void loggedInStaffCanUpdateTheirOwnPasswordWithRefreshedCsrfToken() throws Exception {
+        Cookie loginCsrfCookie = requestCsrfCookie();
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                .cookie(loginCsrfCookie)
+                .header("X-XSRF-TOKEN", loginCsrfCookie.getValue())
+                .param("username", "staff@example.org")
+                .param("password", "correct-horse-battery-staple"))
+            .andExpect(status().isNoContent())
+            .andReturn();
+        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
+        assertNotNull(session);
+
+        Cookie updateCsrfCookie = requestCsrfCookie(session);
+        mockMvc.perform(put("/api/staff/me")
+                .session(session)
+                .cookie(updateCsrfCookie)
+                .header("X-XSRF-TOKEN", updateCsrfCookie.getValue())
+                .contentType("application/json")
+                .content("""
+                    {"currentPassword":"correct-horse-battery-staple","email":"staff@example.org","newPassword":"replacement-password"}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.reauthenticate").value("true"));
+
+        assertTrue(passwordEncoder.matches("replacement-password",
+            staffUsers.findByEmailIgnoreCase("staff@example.org").orElseThrow().getPasswordHash()));
+    }
+
     private Cookie requestCsrfCookie() throws Exception {
-        MvcResult result = mockMvc.perform(get("/api/auth/csrf"))
+        return requestCsrfCookie(null);
+    }
+
+    private Cookie requestCsrfCookie(MockHttpSession session) throws Exception {
+        var request = get("/api/auth/csrf");
+        if (session != null) {
+            request.session(session);
+        }
+        MvcResult result = mockMvc.perform(request)
             .andExpect(status().isOk())
             .andExpect(cookie().exists("XSRF-TOKEN"))
             .andReturn();
