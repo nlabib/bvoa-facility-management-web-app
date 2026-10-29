@@ -142,6 +142,7 @@ credentials, or other secrets to GitHub.
 
 ```bash
 cd backend
+export LOCAL_ADMIN_PASSWORD="choose-a-local-dev-password"
 SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
 ```
 

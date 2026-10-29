@@ -96,12 +96,12 @@ Vercel reports each deploy to GitHub only as a `Vercel` commit status. `.github/
 Add a new file `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`; never edit
 one that has been applied. The backend packages these files as Flyway migrations
 and runs pending migrations automatically at startup. Existing local databases
-are baselined at `20261029010000`; empty local databases run the complete
+are baselined at `20261028050000`; empty local databases run the complete
 history. Flyway is disabled for H2 tests.
 
 ## Local development
 1. From the repository root, run `docker compose up -d`. This starts a separate local Postgres database on port `5432`; it does not change Supabase. Stop or reconfigure any other local database already using that port.
-2. Backend: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` (API on 8080). Flyway creates a fresh schema or baselines an existing local schema at `20261029010000`; the local profile also seeds the development admin account. Do not use this profile in deployment.
+2. Backend: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` (API on 8080). Flyway creates a fresh schema or baselines an existing local schema at `20261028050000`, then applies any later migrations; the local profile also seeds the development admin account. Do not use this profile in deployment.
 3. Frontend: `cd frontend && npm ci && npm run dev` (Vite on 5173).
 
 For deployment, leave the `local` profile inactive and configure the backend
