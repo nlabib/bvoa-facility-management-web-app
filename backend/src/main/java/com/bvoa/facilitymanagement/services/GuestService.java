@@ -3,6 +3,7 @@ package com.bvoa.facilitymanagement.services;
 import com.bvoa.facilitymanagement.models.EmergencyContact;
 import com.bvoa.facilitymanagement.models.Guest;
 import com.bvoa.facilitymanagement.repositories.ActivityRepository;
+import com.bvoa.facilitymanagement.repositories.GuestSuspensionRepository;
 import com.bvoa.facilitymanagement.repositories.EmergencyContactRepository;
 import com.bvoa.facilitymanagement.repositories.GuestRepository;
 import java.util.List;
@@ -23,17 +24,20 @@ public class GuestService {
     private final GuestRepository guestRepository;
     private final EmergencyContactRepository emergencyContactRepository;
     private final ActivityRepository activityRepository;
+    private final GuestSuspensionRepository suspensionRepository;
     private final JdbcTemplate jdbc;
 
     public GuestService(
         GuestRepository guestRepository,
         EmergencyContactRepository emergencyContactRepository,
         ActivityRepository activityRepository,
+        GuestSuspensionRepository suspensionRepository,
         JdbcTemplate jdbc
     ) {
         this.guestRepository = guestRepository;
         this.emergencyContactRepository = emergencyContactRepository;
         this.activityRepository = activityRepository;
+        this.suspensionRepository = suspensionRepository;
         this.jdbc = jdbc;
     }
 
@@ -93,6 +97,7 @@ public class GuestService {
                 WHERE checked_in_guest_id = ?
                 """, id);
         activityRepository.deleteByGuestId(id);
+        suspensionRepository.deleteByGuestId(id);
         emergencyContactRepository.deleteByGuestId(id);
         guestRepository.delete(guest);
     }
@@ -165,6 +170,7 @@ public class GuestService {
         }
         emergencyContactRepository.moveContacts(sourceGuestId, targetGuest);
         activityRepository.moveActivities(sourceGuestId, targetGuest);
+        suspensionRepository.moveSuspensions(sourceGuestId, targetGuestId);
         sourceGuest.mergeInto(targetGuest);
         guestRepository.save(sourceGuest);
         return targetGuest;

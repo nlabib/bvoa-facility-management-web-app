@@ -6,6 +6,7 @@ import { useDeleteGuest, useEmergencyContacts, useGuest, useMergeGuest, usePoten
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
 import GuestAttendanceHistory from "./GuestAttendanceHistory";
+import GuestSuspensionsPanel from "./GuestSuspensionsPanel";
 import GuestProfileHeader from "./GuestProfileHeader";
 
 export default function GuestProfilePage() {
@@ -14,7 +15,7 @@ export default function GuestProfilePage() {
   const { guestId } = useParams({
     from: "/main/guests/$guestId",
   });
-  const { from } = useSearch({ from: "/main/guests/$guestId" });
+  const { from, tab } = useSearch({ from: "/main/guests/$guestId" });
   const backTo = from === "guest-list" ? "/reservations" : "/guests";
   const backLabel = from === "guest-list" ? "Back to Guest List" : "Back to Guests";
 
@@ -23,7 +24,7 @@ export default function GuestProfilePage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [activeTab, setActiveTab] = useState("Profile");
+  const [activeTab, setActiveTab] = useState<string>(tab ?? "Profile");
   const deleteGuest = useDeleteGuest();
   const mergeGuest = useMergeGuest();
 
@@ -167,7 +168,9 @@ export default function GuestProfilePage() {
         </ul> : <p className="text-gray-500">No potential duplicates found.</p>}
       </div>}
 
-      {["Suspension", "Third Party Verification Letter", "Guest Survey"].includes(activeTab) && <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
+      {activeTab === "Suspension" && <GuestSuspensionsPanel guestId={guest.id} />}
+
+      {["Third Party Verification Letter", "Guest Survey"].includes(activeTab) && <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
         This section is reserved for the next approved workflow.
       </div>}
 
