@@ -15,6 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest(properties = {
     "spring.datasource.url=jdbc:h2:mem:local-admin;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
+    "spring.flyway.enabled=false",
     "spring.datasource.username=sa", "spring.datasource.password=",
     "spring.jpa.hibernate.ddl-auto=create-drop", "local.admin.password=test-local-admin"
 })

@@ -29,14 +29,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Apply Supabase migrations
-        env:
-          PGPASSWORD: bvoa_dev_password
-        run: |
-          for f in $(ls ../supabase/migrations/*.sql | sort); do
-            psql -h localhost -U bvoa -d bvoa -v ON_ERROR_STOP=1 -f "$f"
-          done
-      - name: Validate JPA mappings against migrated PostgreSQL
+      - name: Apply Flyway migrations and validate JPA mappings against PostgreSQL
         env:
           SCHEMA_VALIDATION_DB_URL: jdbc:postgresql://localhost:5432/bvoa
           SCHEMA_VALIDATION_DB_USERNAME: bvoa

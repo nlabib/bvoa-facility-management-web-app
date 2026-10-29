@@ -50,6 +50,13 @@ status changes to `CHECKED_IN` at the front entrance. The `CALLED_IN`,
 release an active bin and reset the bin selector; other status changes retain
 the selection and audit history.
 
+Use the `CHECKED_OUT` status when a checked-in guest leaves. Checking out
+releases their active bin assignment, marks the bin's linens as needing
+cleaning, and preserves the assignment history. The Guest List shows the
+last-assigned bin for the reservation after checkout so staff can follow up
+about belongings left behind. `LEFT_EARLY` and `LEFT_LATE` departures also
+release the bin and mark its linens as needing cleaning.
+
 `requested_name_normalized` is useful for search (for example, trimmed,
 case-folded, and whitespace-collapsed), but never make it unique. Model the
 two stations with `station = FRONT_ENTRANCE | STORAGE_AREA` and a uniqueness
@@ -144,9 +151,11 @@ same transaction. Never delete the request, reservation, or assignment: the
 nightly list and reports need that history.
 
 The status endpoint accepts `CALLED_IN`, `CHECKED_IN`, `OVERFLOW`, `NO_SHOW`,
-`CANCELLED_EARLY`, `CANCELLED_LATE`, `LEFT_EARLY`, and `LEFT_LATE`. It releases
-the active bin only for called-in, no-show, and cancellation transitions. The
-distinct 7:45 reserved-placement and 8:00 ordinary no-show
+`CANCELLED_EARLY`, `CANCELLED_LATE`, `LEFT_EARLY`, `LEFT_LATE`, and
+`CHECKED_OUT`. It releases the active bin for called-in, no-show, cancellation,
+and departure transitions. Checkout and left-early/late mark the bin's linens
+as needing cleaning while preserving the previous assignment for reference.
+The distinct 7:45 reserved-placement and 8:00 ordinary no-show
 policies belong in a separate scheduled/manual-processing service that selects
 only eligible program and late-arrival rows before calling this operation.
 
