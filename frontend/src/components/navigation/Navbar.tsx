@@ -3,8 +3,10 @@
  */
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Menu, X } from "lucide-react";
 import { signOut } from "../../services/auth";
+import { getFacilityConfiguration } from "../../api/facilityConfigurationApi";
 
 interface NavbarProps {
   isNavOpen: boolean;
@@ -14,6 +16,10 @@ interface NavbarProps {
 function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
   const navigate = useNavigate();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const { data: facility } = useQuery({
+    queryKey: ["facility-configuration"],
+    queryFn: getFacilityConfiguration,
+  });
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
@@ -45,7 +51,13 @@ function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
               alt="Bigger Vision of Athens"
               className="h-10 w-10 object-contain"
             />
-            <div className="text-lg font-bold">BVoA Facility Management</div>
+            <div>
+              <div className="text-lg">
+                <span className="font-bold">BVoA Facility Management</span>
+                {facility?.name && <span className="font-normal text-gray-200"> — {facility.name}</span>}
+              </div>
+              {facility?.address && <div className="text-xs font-normal text-gray-300">{facility.address}</div>}
+            </div>
           </div>
         </div>
         <ul className="flex space-x-4">

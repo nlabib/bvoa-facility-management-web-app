@@ -14,7 +14,7 @@ import DashboardPage from "../pages/DashboardPage";
 import ActivityLogPage from "../pages/ActivityLogPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
 import GuestProfilePage from "../pages/guest/GuestProfilePage";
-import ReservationListPage from "../pages/ReservationListPage";
+import GuestListPage from "../features/guest-list/GuestListPage";
 import AdminPage from "../pages/AdminPage";
 import StorageBinsPage from "../pages/StorageBinsPage";
 import { getCurrentStaffMember } from "../services/auth";
@@ -92,7 +92,7 @@ const guestProfileRoute = createRoute({
 const reservationListRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/reservations",
-  component: ReservationListPage,
+  component: GuestListPage,
 });
 
 const adminRoute = createRoute({

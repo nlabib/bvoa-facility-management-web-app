@@ -42,9 +42,37 @@ export interface CreateGuestInput {
 
 export type UpdateGuestInput = Omit<Guest, "id" | "name">;
 
-/** Spring Data's JSON representation for a paginated endpoint. */
+/** Spring Data's JSON representation for a paginated endpoint (VIA_DTO mode). */
 interface PageResponse<T> {
     content: T[];
+    page: { size: number; number: number; totalElements: number; totalPages: number };
+}
+
+/** One page of guests plus the totals needed for pagination controls. */
+export interface GuestPage {
+    guests: Guest[];
+    /** Zero-based page index. */
+    page: number;
+    pageSize: number;
+    totalPages: number;
+    totalGuests: number;
+}
+
+function toGuestPage(response: PageResponse<Guest>): GuestPage {
+    return {
+        guests: response.content,
+        page: response.page.number,
+        pageSize: response.page.size,
+        totalPages: response.page.totalPages,
+        totalGuests: response.page.totalElements,
+    };
+}
+
+/** Lists guests, or searches them when a name is given; the API allows up to 100 per page. */
+export function getGuestPage(name: string | null, page: number, size: number): Promise<GuestPage> {
+    const path = name === null ? getGuestsPath() : `${getGuestsPath()}/search`;
+    const params = name === null ? { page, size } : { name, page, size };
+    return api.get<PageResponse<Guest>>(path, { params }).then((response) => toGuestPage(response.data));
 }
 
 export function searchGuests(name: string): Promise<Guest[]> {

@@ -1,11 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createGuest, deleteGuest, getEmergencyContacts, getGuest, getGuests, getPotentialDuplicates, mergeGuest, searchGuests, updateGuest } from "../api/guestApi";
+import { createGuest, deleteGuest, getEmergencyContacts, getGuest, getGuestPage, getGuests, getPotentialDuplicates, mergeGuest, searchGuests, updateGuest } from "../api/guestApi";
 
 export function useGuestSearch(name: string, enabled: boolean = true) {
   return useQuery({
     queryKey: ["guests", "search", name],
     queryFn: () => searchGuests(name),
     enabled,
+  });
+}
+
+export function useGuestPage(name: string | null, page: number, size: number) {
+  return useQuery({
+    queryKey: ["guests", "page", name, page, size],
+    queryFn: () => getGuestPage(name, page, size),
   });
 }
 

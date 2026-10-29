@@ -4,17 +4,22 @@ import { createReservation, getReservations, getStorageBins, removeFromGuestList
 import type { Reservation, ReservationInput } from "../../api/reservationApi";
 import { GuestListSearch } from "./GuestListSearch";
 import { GuestListNotesPanel } from "./GuestListNotesPanel";
+import { GuestListAttendancePanel } from "./GuestListAttendancePanel";
 import { RemoveGuestDialog, StatusChangeDialog } from "./GuestListDialogs";
 import { GuestListPrintTable, GuestListTable } from "./GuestListTable";
-import { displayDate, statusClearsBin, today } from "./workflow";
+import { currentServiceDate, displayDate, statusClearsBin, today } from "./workflow";
 import { useCreateGuest } from "../../hooks/useGuests";
 import "./guest-list.css";
 
 export default function GuestListPage() {
   const [serviceDate, setServiceDate] = useState(today);
   const [requestedDate, setRequestedDate] = useState(today);
+  // Recomputed each render so a page left open past noon offers the newly opened list.
+  const latestDate = currentServiceDate();
+  const requestedFuture = requestedDate > latestDate;
   const [expanded, setExpanded] = useState<number | null>(null);
   const [notesFor, setNotesFor] = useState<Reservation | null>(null);
+  const [attendanceFor, setAttendanceFor] = useState<Reservation | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [removalCandidate, setRemovalCandidate] = useState<Reservation | null>(null);
   const [statusChangeCandidate, setStatusChangeCandidate] = useState<{ reservation: Reservation; status: string } | null>(null);
@@ -50,6 +55,7 @@ export default function GuestListPage() {
     if (removalCandidate) remove.mutate(removalCandidate.reservationId, { onSuccess: () => {
       setRemovalCandidate(null); setExpanded(null);
       if (notesFor?.reservationId === removalCandidate.reservationId) setNotesFor(null);
+      if (attendanceFor?.reservationId === removalCandidate.reservationId) setAttendanceFor(null);
     }});
   }
 
@@ -58,16 +64,17 @@ export default function GuestListPage() {
     <div className="guest-list-screen guest-list-grid">
       <div className="guest-list-toolbar"><h1 className="text-2xl font-semibold">Guest List for {displayDate(serviceDate)}</h1>
         <button type="button" onClick={() => window.print()} className="guest-list-print-button print:hidden">Print list</button>
-        <div className="print:hidden ml-auto flex items-center gap-2"><label className="flex items-center gap-2 text-sm">Date<input aria-label="Guest list date" type="date" value={requestedDate} onChange={(event) => setRequestedDate(event.target.value)} className="guest-list-select" /></label>
-          <button type="button" onClick={() => setServiceDate(requestedDate)} className="guest-list-date-button">Go</button>
+        <div className="print:hidden ml-auto flex items-center gap-2"><label className="flex items-center gap-2 text-sm">Date<input aria-label="Guest list date" type="date" value={requestedDate} max={latestDate} onChange={(event) => setRequestedDate(event.target.value)} className="guest-list-select" /></label>
+          <button type="button" disabled={!requestedDate || requestedFuture} title={requestedFuture ? "This date's Guest List opens at 12:00 PM Eastern that day" : undefined} onClick={() => setServiceDate(requestedDate)} className="guest-list-date-button disabled:cursor-not-allowed disabled:opacity-50">Go</button>
         </div>
       </div>
       <section className="guest-list-table-section min-w-0">
       {list.isLoading && <p>Loading guest list…</p>}{list.isError && <p className="text-red-600">Could not load the guest list.</p>}
-      {!list.isLoading && !list.isError && <GuestListTable reservations={reservations} bins={bins.data ?? []} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={(id, storageBinId) => bin.mutate({ id, storageBinId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onRequestRemoval={setRemovalCandidate} />}
+      {!list.isLoading && !list.isError && <GuestListTable reservations={reservations} bins={bins.data ?? []} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={(id, storageBinId) => bin.mutate({ id, storageBinId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />}
       </section><aside className="guest-list-sidebar print:hidden"><GuestListSearch listedGuestIds={listedGuestIds} onAddExisting={async (id, name) => { await create.mutateAsync({ requestedName: name, guestProfileId: id }); }} onCreate={createAndAdd} />
       {notesFor && <GuestListNotesPanel reservation={notesFor} draft={noteDraft} pending={saveNote.isPending} isError={saveNote.isError} onDraftChange={setNoteDraft} onClose={() => setNotesFor(null)} onSave={() => saveNote.mutate(notesFor)} />}
       {create.isError && <p className="mt-2 text-sm text-red-600">Could not add this guest to the list.</p>}</aside></div>
+    {attendanceFor && <div className="guest-list-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="event-attendance-title"><div className="guest-list-attendance-dialog"><GuestListAttendancePanel key={attendanceFor.reservationId} reservation={attendanceFor} serviceDate={serviceDate} onClose={() => setAttendanceFor(null)} /></div></div>}
     {removalCandidate && <RemoveGuestDialog reservation={removalCandidate} serviceDate={serviceDate} pending={remove.isPending} isError={remove.isError} onCancel={() => setRemovalCandidate(null)} onConfirm={confirmRemoval} />}
     {statusChangeCandidate && <StatusChangeDialog reservation={statusChangeCandidate.reservation} status={statusChangeCandidate.status} pending={status.isPending} isError={status.isError} onCancel={() => setStatusChangeCandidate(null)} onConfirm={() => status.mutate({ id: statusChangeCandidate.reservation.reservationId, value: statusChangeCandidate.status }, { onSuccess: () => setStatusChangeCandidate(null) })} />}
   </main>;

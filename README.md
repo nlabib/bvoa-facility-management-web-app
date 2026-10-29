@@ -147,7 +147,9 @@ SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
 
 ```powershell
 cd backend
-$env:SPRING_PROFILES_ACTIVE="local"
+$env:SPRING_PROFILES_ACTIVE = "local"
+$env:LOCAL_ADMIN_EMAIL = "admin@localhost"
+$env:LOCAL_ADMIN_PASSWORD = "choose-a-local-dev-password"
 .\mvnw.cmd spring-boot:run
 ```
 
