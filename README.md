@@ -115,8 +115,10 @@ docker compose up -d postgres
 This starts PostgreSQL on `localhost:5432` with the development database and
 credentials shown in `.env.example`. It runs only the database; start the
 backend and frontend separately in the next steps. Use `docker compose down`
-to stop it. Existing Supabase migrations must be applied to a new local
-database before exercising features that depend on them.
+to stop it. Flyway applies the versioned SQL migrations automatically when the
+backend starts. An existing
+local database is baselined at the latest migration so its data is preserved;
+a fresh database receives the full migration history.
 
 The Docker database and the deployed database are separate:
 
@@ -125,7 +127,7 @@ The Docker database and the deployed database are separate:
   initializer.
 - **Deployment:** continue using Supabase PostgreSQL. Configure the backend
   host's environment with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from your
-  Supabase session-pooler connection details, plus `DDL_AUTO=none`. For
+  Supabase session-pooler connection details, plus `DDL_AUTO=validate`. For
   example, Supabase provides a JDBC URL similar to
   `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require`;
   use the matching Supabase username and database password. Do not activate
@@ -140,6 +142,7 @@ credentials, or other secrets to GitHub.
 
 ```bash
 cd backend
+export LOCAL_ADMIN_PASSWORD="choose-a-local-dev-password"
 SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
 ```
 
@@ -158,8 +161,9 @@ The backend runs at:
 `http://localhost:8080`
 
 **Note:** The database connection must be configured before starting the
-backend. Supabase SQL migrations, rather than Flyway, are the authoritative
-schema history for this project.
+backend. The SQL files under `supabase/migrations/` are the shared migration
+source; Flyway applies them automatically to local PostgreSQL. H2 tests disable
+Flyway because they use their own test schema.
 
 ### 6. Start the Frontend
 
@@ -215,7 +219,7 @@ Spring Boot communicates with the database through Spring Data JPA and the Postg
 
 The API uses staff email/password sign-in with server-side HTTP sessions. All protected `/api/**` routes reject unauthenticated calls with `401`; browser mutations also require a CSRF token. The frontend sends session cookies with credentialed Axios requests and verifies the session before rendering protected routes.
 
-Staff identities are global, while roles and permissions are facility-scoped and data-driven. Apply the staff-account/role migration and provision an enabled staff account before attempting sign-in. See [docs/AUTHENTICATION_AND_AUTHORIZATION.md](docs/AUTHENTICATION_AND_AUTHORIZATION.md) for the request flow, configuration, security model, and production activation steps.
+Staff identities are global, while roles and permissions are facility-scoped and data-driven. Flyway applies the staff-account/role migration at startup; provision an enabled staff account before attempting sign-in. See [docs/AUTHENTICATION_AND_AUTHORIZATION.md](docs/AUTHENTICATION_AND_AUTHORIZATION.md) for the request flow, configuration, security model, and production activation steps.
 
 
 ## Git Workflow
@@ -250,8 +254,9 @@ git push -u origin feature/login-page
 - Keep backend code inside `backend/`.
 - Run ESLint before opening a pull request.
 - Compile and test the backend before pushing changes.
-- Add versioned Supabase SQL migrations for database schema changes; do not
-  edit migrations that have already been applied.
+- Add versioned SQL migrations under `supabase/migrations/` for database schema
+  changes; Flyway applies them at local backend startup. Never edit a migration
+  that has already been applied.
 - Keep `package-lock.json` committed to ensure consistent frontend dependency versions.
 
 ## Project Status
@@ -261,4 +266,3 @@ facility-scoped authorization, activity recording, and the Guest List's
 call-in, status, check-in, and bin-assignment workflow. Production deployment,
 program-policy automation, capacity reporting, and several administrative
 features remain to be completed.
-

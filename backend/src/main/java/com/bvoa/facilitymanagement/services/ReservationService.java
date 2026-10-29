@@ -98,7 +98,8 @@ public class ReservationService {
                        q.late_arrival_reason, q.notes, r.status, r.listed_guest_id, r.checked_in_guest_id,
                        r.guest_profile_deleted,
                        active_bin.storage_bin_id, active_bin.bin_number,
-                       r.bin_selection_made_at IS NOT NULL,
+                       last_bin.bin_number AS last_assigned_bin_number,
+                       r.bin_selection_made_at IS NOT NULL AS bin_selection_made,
                        (SELECT COUNT(*) FROM check_in_confirmations c WHERE c.reservation_id = r.id),
                        NULLIF(BTRIM(listed_guest.preferred_name), '') AS listed_preferred_name,
                        NULLIF(BTRIM(listed_guest.last_name), '') AS listed_last_name
@@ -109,6 +110,13 @@ public class ReservationService {
                     FROM bin_assignments a JOIN storage_bin b ON b.id = a.storage_bin_id
                     WHERE a.reservation_id = r.id AND a.released_at IS NULL
                 ) active_bin ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT b.bin_number
+                    FROM bin_assignments a JOIN storage_bin b ON b.id = a.storage_bin_id
+                    WHERE a.reservation_id = r.id
+                    ORDER BY a.assigned_at DESC, a.id DESC
+                    LIMIT 1
+                ) last_bin ON TRUE
                 WHERE r.facility_id = ? AND r.service_date = ? AND r.removed_from_list_at IS NULL
                 ORDER BY q.created_at, r.id
                 """, (resultSet, rowNum) -> new ReservationListItem(
@@ -116,8 +124,10 @@ public class ReservationService {
                     resultSet.getString(4), resultSet.getString(5), resultSet.getString(6),
                     resultSet.getString(7), nullableLong(resultSet, "listed_guest_id"),
                     nullableLong(resultSet, "checked_in_guest_id"),
-                    resultSet.getBoolean(10), nullableLong(resultSet, "storage_bin_id"),
-                    nullableLong(resultSet, "bin_number"), resultSet.getBoolean(13), resultSet.getInt(14),
+                    resultSet.getBoolean("guest_profile_deleted"), nullableLong(resultSet, "storage_bin_id"),
+                    nullableLong(resultSet, "bin_number"), nullableLong(resultSet, "last_assigned_bin_number"),
+                    resultSet.getBoolean("bin_selection_made"),
+                    resultSet.getInt(15),
                     resultSet.getString("listed_preferred_name"), resultSet.getString("listed_last_name")),
                 facilityId, Date.valueOf(serviceDate));
     }
@@ -355,8 +365,12 @@ public class ReservationService {
         if (!("CALLED_IN".equals(status) || "CHECKED_IN".equals(status) || "OVERFLOW".equals(status)
                 || "NO_SHOW".equals(status) || "CANCELLED_EARLY".equals(status)
                 || "CANCELLED_LATE".equals(status) || "LEFT_EARLY".equals(status)
-                || "LEFT_LATE".equals(status))) {
-            throw badRequest("Status must be CALLED_IN, CHECKED_IN, OVERFLOW, NO_SHOW, CANCELLED_EARLY, CANCELLED_LATE, LEFT_EARLY, or LEFT_LATE");
+                || "LEFT_LATE".equals(status) || "CHECKED_OUT".equals(status))) {
+            throw badRequest("Status must be CALLED_IN, CHECKED_IN, OVERFLOW, NO_SHOW, CANCELLED_EARLY, CANCELLED_LATE, LEFT_EARLY, LEFT_LATE, or CHECKED_OUT");
+        }
+        if ("CHECKED_OUT".equals(status)
+                && !("CHECKED_IN".equals(reservation.status()) || "OVERFLOW".equals(reservation.status()))) {
+            throw conflict("Only a checked-in guest can be checked out");
         }
         if (("CHECKED_IN".equals(status) || "OVERFLOW".equals(status)) && reservation.checkedInGuestId() == null) {
             if (reservation.listedGuestId() == null) {
@@ -366,6 +380,16 @@ public class ReservationService {
                 reservation.listedGuestId(), reservation.id());
         }
         if (clearsBinSelectionStatus(status)) {
+            if (isCheckoutStatus(status)) {
+                jdbc.update("""
+                        UPDATE storage_bin
+                        SET linens_fresh = FALSE
+                        WHERE id IN (
+                            SELECT storage_bin_id FROM bin_assignments
+                            WHERE reservation_id = ? AND released_at IS NULL
+                        )
+                        """, reservation.id());
+            }
             jdbc.update("""
                     UPDATE bin_assignments SET released_at = NOW(), release_reason = ?
                     WHERE reservation_id = ? AND released_at IS NULL
@@ -374,7 +398,7 @@ public class ReservationService {
         }
         if ("CALLED_IN".equals(status)) {
             jdbc.update("DELETE FROM check_in_confirmations WHERE reservation_id = ?", reservation.id());
-        } else if (clearsBinSelectionStatus(status)) {
+        } else if (clearsBinSelectionStatus(status) && !"CHECKED_OUT".equals(status)) {
             jdbc.update("""
                     DELETE FROM check_in_confirmations
                     WHERE reservation_id = ? AND station = 'STORAGE_AREA'
@@ -504,7 +528,12 @@ public class ReservationService {
     }
 
     private static boolean clearsBinSelectionStatus(String status) {
-        return "CALLED_IN".equals(status) || "NO_SHOW".equals(status) || status.startsWith("CANCELLED");
+        return "CALLED_IN".equals(status) || "NO_SHOW".equals(status) || status.startsWith("CANCELLED")
+            || isCheckoutStatus(status);
+    }
+
+    private static boolean isCheckoutStatus(String status) {
+        return "CHECKED_OUT".equals(status) || "LEFT_EARLY".equals(status) || "LEFT_LATE".equals(status);
     }
 
     private static void ensureCheckInAllowed(ReservationRow reservation) {
@@ -556,6 +585,7 @@ public class ReservationService {
                                       String programCode, String lateArrivalReason, String notes,
                                       String status, Long listedGuestId, Long checkedInGuestId,
                                       boolean guestProfileDeleted,
-                                      Long assignedBinId, Long assignedBinLabel, boolean binSelectionMade,
+                                      Long assignedBinId, Long assignedBinLabel, Long lastAssignedBinLabel,
+                                      boolean binSelectionMade,
                                       int confirmationCount, String preferredName, String lastName) {}
 }

@@ -23,6 +23,7 @@ export interface Reservation {
   guestProfileDeleted: boolean;
   assignedBinId: number | null;
   assignedBinLabel: number | null;
+  lastAssignedBinLabel: number | null;
   binSelectionMade: boolean;
   confirmationCount: number;
   preferredName: string | null;

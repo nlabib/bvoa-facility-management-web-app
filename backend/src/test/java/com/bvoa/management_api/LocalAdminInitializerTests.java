@@ -15,6 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest(properties = {
     "spring.datasource.url=jdbc:h2:mem:local-admin;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
+    "spring.flyway.enabled=false",
     "spring.datasource.username=sa", "spring.datasource.password=",
     "spring.jpa.hibernate.ddl-auto=create-drop", "local.admin.password=test-local-admin"
 })
@@ -35,5 +36,7 @@ class LocalAdminInitializerTests {
             admin.getEmail(), facility.getId(), List.of("ADMIN")));
         assertTrue(rolePermissions.hasRoleDerivedPermission(admin.getEmail(), facility.getId(), "GUEST_READ"));
         assertTrue(rolePermissions.hasRoleDerivedPermission(admin.getEmail(), facility.getId(), "STORAGE_BIN_MANAGE"));
+        assertTrue(rolePermissions.hasRoleDerivedPermission(admin.getEmail(), facility.getId(), "FACILITY_CONFIGURE"));
+        assertTrue(rolePermissions.hasRoleDerivedPermission(admin.getEmail(), facility.getId(), "STAFF_ROLE_MANAGE"));
     }
 }

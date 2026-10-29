@@ -49,9 +49,12 @@ interface StatusProps {
 }
 
 export function StatusChangeDialog({ reservation, status, pending, isError, onCancel, onConfirm }: StatusProps) {
+  const isCheckout = ["CHECKED_OUT", "LEFT_EARLY", "LEFT_LATE"].includes(status);
   return <div className="guest-list-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="status-change-title">
     <section className="guest-list-dialog"><h2 id="status-change-title" className="guest-list-dialog-title">Change {reservation.requestedName} to {formatStatus(status)}?</h2>
-      <p className="guest-list-dialog-copy">This will unassign any selected bin and return the Bin field to “Select an option.”</p>
+      <p className="guest-list-dialog-copy">{isCheckout
+        ? "This releases the assigned bin and marks its linens as needing cleaning. The last assigned bin will remain visible on the guest list for reference."
+        : "This will unassign any selected bin and return the Bin field to “Select an option.”"}</p>
       {isError && <p className="mt-3 text-sm text-red-600">Could not change this status. Please try again.</p>}
       <div className="guest-list-dialog-actions"><button type="button" disabled={pending} onClick={onCancel} className="guest-list-cancel-button">Cancel</button><button type="button" disabled={pending} onClick={onConfirm} className="guest-list-danger-button disabled:opacity-50">{pending ? "Changing…" : "Change status"}</button></div>
     </section>

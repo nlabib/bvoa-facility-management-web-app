@@ -1,6 +1,6 @@
 # Authentication, Sessions, and Facility Permissions
 
-**Status:** Implemented in the application; production activation still requires the Supabase migration and at least one provisioned staff account.
+**Status:** Implemented in the application. Production activation still requires a verified Flyway baseline for the existing hosted schema and at least one provisioned staff account.
 
 ## What is protected
 
@@ -124,11 +124,16 @@ global permission bypass.
 
 Before production activation:
 
-1. Apply the Supabase migration. Never edit it after it has been applied; create a new migration for later changes.
+1. Back up the hosted database and verify its schema matches the existing
+   migration history. Baseline Flyway at that verified version before enabling
+   Flyway against the hosted database; do not separately apply the same
+   migrations through Supabase.
 2. Create an enabled staff account with a BCrypt password hash through a controlled administrative procedure.
 3. Set the exact production frontend origin(s) in `CORS_ALLOWED_ORIGINS`.
 4. Set cookie security variables appropriate to the deployment topology.
-5. Set `DDL_AUTO=none` against Supabase so schema changes are migration-controlled.
+5. Set `DDL_AUTO=validate` against Supabase so Hibernate checks mappings without
+   changing the schema. After baselining, set `SPRING_FLYWAY_ENABLED=true`;
+   Flyway should be the only production migration runner.
 
 ## Security-test coverage
 
@@ -141,4 +146,7 @@ Before production activation:
 - a successful password login creates a session that can access a protected endpoint.
 - a staff member granted access at one facility is denied when changing the facility route.
 
-The tests use the in-memory H2 configuration in `backend/src/test/resources/application.properties`. They validate application security behavior but do not prove that Supabase migrations or PostgreSQL-specific behavior work; use PostgreSQL-backed integration testing for that deployment-level confidence.
+The application tests use the in-memory H2 configuration in
+`backend/src/test/resources/application.properties`. CI also applies Flyway
+migrations to disposable PostgreSQL and validates the JPA mappings against the
+resulting schema.

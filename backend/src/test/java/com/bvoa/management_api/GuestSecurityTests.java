@@ -1,6 +1,8 @@
 package com.bvoa.management_api;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -14,6 +16,8 @@ import com.bvoa.facilitymanagement.models.StaffUser;
 import com.bvoa.facilitymanagement.repositories.GuestRepository;
 import com.bvoa.facilitymanagement.repositories.StaffUserRepository;
 import jakarta.servlet.http.Cookie;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -226,14 +230,75 @@ class GuestSecurityTests {
             .andExpect(status().isOk());
     }
 
+    @Test
+    void localAdminCanUpdateOwnAccountWithoutChangingLocalhostEmail() throws Exception {
+        StaffUser staffUser = staffUsers.findByEmailIgnoreCase("staff@example.org").orElseThrow();
+        staffUser.setEmail("admin@localhost");
+        staffUsers.saveAndFlush(staffUser);
+        Cookie csrfCookie = requestCsrfCookie();
+
+        mockMvc.perform(put("/api/staff/me")
+                .with(user("admin@localhost"))
+                .cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfCookie.getValue())
+                .contentType("application/json")
+                .content("""
+                    {"currentPassword":"correct-horse-battery-staple","email":"admin@localhost"}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("admin@localhost"))
+            .andExpect(jsonPath("$.reauthenticate").value("true"));
+    }
+
+    @Test
+    void loggedInStaffCanUpdateTheirOwnPasswordWithRefreshedCsrfToken() throws Exception {
+        Cookie loginCsrfCookie = requestCsrfCookie();
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                .cookie(loginCsrfCookie)
+                .header("X-XSRF-TOKEN", loginCsrfCookie.getValue())
+                .param("username", "staff@example.org")
+                .param("password", "correct-horse-battery-staple"))
+            .andExpect(status().isNoContent())
+            .andReturn();
+        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
+        assertNotNull(session);
+
+        Cookie updateCsrfCookie = requestCsrfCookie(session);
+        mockMvc.perform(put("/api/staff/me")
+                .session(session)
+                .cookie(updateCsrfCookie)
+                .header("X-XSRF-TOKEN", updateCsrfCookie.getValue())
+                .contentType("application/json")
+                .content("""
+                    {"currentPassword":"correct-horse-battery-staple","email":"staff@example.org","newPassword":"replacement-password"}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.reauthenticate").value("true"));
+
+        assertTrue(passwordEncoder.matches("replacement-password",
+            staffUsers.findByEmailIgnoreCase("staff@example.org").orElseThrow().getPasswordHash()));
+    }
+
     private Cookie requestCsrfCookie() throws Exception {
-        MvcResult result = mockMvc.perform(get("/api/auth/csrf"))
+        return requestCsrfCookie(null);
+    }
+
+    private Cookie requestCsrfCookie(MockHttpSession session) throws Exception {
+        var request = get("/api/auth/csrf");
+        if (session != null) {
+            request.session(session);
+        }
+        MvcResult result = mockMvc.perform(request)
             .andExpect(status().isOk())
             .andExpect(cookie().exists("XSRF-TOKEN"))
             .andReturn();
 
         Cookie csrfCookie = result.getResponse().getCookie("XSRF-TOKEN");
         assertNotNull(csrfCookie);
+        Matcher tokenMatcher = Pattern.compile("\"token\":\"([^\"]+)\"")
+            .matcher(result.getResponse().getContentAsString());
+        assertTrue(tokenMatcher.find());
+        assertEquals(csrfCookie.getValue(), tokenMatcher.group(1));
         return csrfCookie;
     }
 }

@@ -5,16 +5,16 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.test.context.SpringBootTest;
 
 /**
- * Runs only in CI after the Supabase migrations have been applied to its
- * disposable PostgreSQL instance. Hibernate validation detects drift between
- * the application mapping and the migration-controlled schema without letting
- * Hibernate change that schema.
+ * Runs only in CI against a disposable PostgreSQL instance. Flyway applies the
+ * migration history, then Hibernate validates the resulting schema.
  */
 @EnabledIfEnvironmentVariable(named = "SCHEMA_VALIDATION_DB_URL", matches = ".+")
 @SpringBootTest(properties = {
     "spring.datasource.url=${SCHEMA_VALIDATION_DB_URL}",
     "spring.datasource.username=${SCHEMA_VALIDATION_DB_USERNAME}",
     "spring.datasource.password=${SCHEMA_VALIDATION_DB_PASSWORD}",
+    "spring.flyway.enabled=true",
+    "spring.flyway.baseline-on-migrate=false",
     "spring.jpa.hibernate.ddl-auto=validate"
 })
 class PostgresSchemaValidationTests {

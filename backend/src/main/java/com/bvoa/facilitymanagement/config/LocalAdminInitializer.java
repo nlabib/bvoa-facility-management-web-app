@@ -59,10 +59,14 @@ public class LocalAdminInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (adminEmail.isBlank() || adminPassword.isBlank()) {
-            throw new IllegalStateException("LOCAL_ADMIN_EMAIL and LOCAL_ADMIN_PASSWORD must be set for the local profile");
+        if (adminEmail.isBlank()) {
+            throw new IllegalStateException("LOCAL_ADMIN_EMAIL must be set for the local profile");
         }
         StaffUser admin = staffUsers.findByEmailIgnoreCase(adminEmail).orElseGet(() -> {
+            if (adminPassword.isBlank()) {
+                throw new IllegalStateException(
+                    "LOCAL_ADMIN_PASSWORD must be set when creating the local administrator");
+            }
             StaffUser user = new StaffUser();
             user.setEmail(adminEmail);
             user.setPasswordHash(passwordEncoder.encode(adminPassword));

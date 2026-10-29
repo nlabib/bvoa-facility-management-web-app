@@ -48,7 +48,7 @@ Results below were run locally on macOS from the downloaded repository snapshot,
 
 ## 4. Current automated baseline — October 26, 2026
 
-The backend test configuration now uses an in-memory H2 database in `backend/src/test/resources/application.properties`. This permits repeatable Spring/JPA/security integration tests without a developer's local PostgreSQL credentials. It is not a substitute for validating Supabase migrations or PostgreSQL-specific behavior.
+The backend test configuration now uses an in-memory H2 database in `backend/src/test/resources/application.properties` with Flyway disabled. This permits repeatable Spring/JPA/security integration tests without a developer's local PostgreSQL credentials. CI separately applies Flyway migrations to disposable PostgreSQL and validates the JPA mappings against that schema; the Supabase migration workflow also checks the SQL scripts against PostgreSQL.
 
 | Check | Result | Evidence / coverage |
 | --- | --- | --- |
