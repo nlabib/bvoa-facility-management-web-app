@@ -286,24 +286,8 @@ export default function AdminPage() {
         Facility settings and suspension rules. Changes apply to this facility only.
       </p>
 
-      <AdminConfigurationForm
-        key={formKey}
-        initial={data}
-        onSave={mutation.mutate}
-        onEdit={mutation.reset}
-        isPending={mutation.isPending}
-      />
-
-      {mutation.isSuccess && (
-        <p role="status" className="text-green-600">Configuration saved.</p>
-      )}
-
-      {mutation.isError && (
-        <p role="alert" className="text-red-600">
-          {axios.isAxiosError(mutation.error) && typeof mutation.error.response?.data?.message === "string"
-            ? mutation.error.response.data.message
-            : "Could not save the configuration."}
-        </p>
+      {access.data.canConfigureFacility && (
+        <>
         {configuration.isPending && <p className="text-sm text-gray-500">Loading configuration…</p>}
         {configuration.isError && <p role="alert" className="text-red-600">
           {axios.isAxiosError(configuration.error) && configuration.error.response?.status === 403
@@ -315,6 +299,7 @@ export default function AdminPage() {
             key={formKey}
             initial={configuration.data}
             onSave={mutation.mutate}
+            onEdit={mutation.reset}
             isPending={mutation.isPending}
           />
           {mutation.isSuccess && <p role="status" className="text-green-600">Configuration saved.</p>}
@@ -324,7 +309,8 @@ export default function AdminPage() {
               : "Could not save the configuration."}
           </p>}
         </>}
-      </>}
+        </>
+      )}
       {access.data.canManageStaff && <StaffRoleManagement />}
     </main>
   );
