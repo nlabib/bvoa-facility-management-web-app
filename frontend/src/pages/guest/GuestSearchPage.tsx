@@ -172,10 +172,9 @@ export default function GuestSearchPage() {
       </div>
 
       {/* Create Guest Modal */}
-      <CreateGuestModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-      />
+      {isCreateOpen && (
+        <CreateGuestModal onClose={() => setIsCreateOpen(false)} />
+      )}
 
     </div>
   );

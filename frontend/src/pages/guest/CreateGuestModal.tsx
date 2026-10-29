@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 import { useCreateGuest } from "../../hooks/useGuests";
 
 interface Props {
-  isOpen: boolean;
   onClose: () => void;
 }
 
-export default function CreateGuestModal({ isOpen, onClose }: Props) {
+export default function CreateGuestModal({ onClose }: Props) {
   const [firstName, setFirstName] = useState("");
   const [preferredName, setPreferredName] = useState("");
   const [middleNames, setMiddleNames] = useState("");
@@ -26,12 +25,6 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
     resetForm();
     onClose();
   }
-
-  useEffect(() => {
-    if (isOpen) resetForm();
-  }, [isOpen]);
-
-  if (!isOpen) return null;
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
