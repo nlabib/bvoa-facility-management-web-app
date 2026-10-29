@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -69,6 +70,34 @@ class ActivityHistoryTests {
         assertEquals(List.of("Shower"), activityService.getActivitiesOn(101L, today).stream()
             .map(Activity::getActivityType).toList());
         assertEquals(List.of(), activityService.getActivitiesOn(101L, today.minusDays(1)));
+    }
+
+    @Test
+    void rejectsDuplicateAttendanceForTheSameGuestAndActivityToday() {
+        activityService.recordActivity(101L, guest.getId(), "Shower");
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+            () -> activityService.recordActivity(101L, guest.getId(), "shower"));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+    }
+
+    @Test
+    void removesAttendanceOnlyFromItsFacility() {
+        Activity activity = activityService.recordActivity(101L, guest.getId(), "Shower");
+
+        activityService.removeActivity(101L, activity.getId());
+
+        assertEquals(List.of(), activityService.getActivitiesOn(101L, java.time.LocalDate.now()));
+        assertThrows(ResponseStatusException.class, () -> activityService.removeActivity(102L, activity.getId()));
+    }
+
+    @Test
+    void rejectsAttendanceForAnUnavailableFutureGuestListDate() {
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+            () -> activityService.recordActivity(101L, guest.getId(), "Shower", java.time.LocalDate.now().plusDays(1)));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
     }
 
     @Test

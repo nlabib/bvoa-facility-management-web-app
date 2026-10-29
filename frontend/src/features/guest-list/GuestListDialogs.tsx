@@ -20,6 +20,25 @@ export function RemoveGuestDialog({ reservation, serviceDate, pending, isError, 
   </div>;
 }
 
+interface UnmarkAttendanceProps {
+  guestName: string;
+  activityType: string;
+  pending: boolean;
+  isError: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+export function UnmarkAttendanceDialog({ guestName, activityType, pending, isError, onCancel, onConfirm }: UnmarkAttendanceProps) {
+  return <div className="guest-list-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="unmark-attendance-title">
+    <section className="guest-list-dialog"><h2 id="unmark-attendance-title" className="guest-list-dialog-title">Unmark {guestName} as attending {activityType}?</h2>
+      <p className="guest-list-dialog-copy">This removes the attendance record. The guest remains in the Guest List and attendance history.</p>
+      {isError && <p className="mt-3 text-sm text-red-600">Could not unmark attendance. Please try again.</p>}
+      <div className="guest-list-dialog-actions"><button type="button" disabled={pending} onClick={onCancel} className="guest-list-cancel-button">Cancel</button><button type="button" disabled={pending} onClick={onConfirm} className="guest-list-danger-button disabled:opacity-50">{pending ? "Unmarking…" : "Unmark attendance"}</button></div>
+    </section>
+  </div>;
+}
+
 interface StatusProps {
   reservation: Reservation;
   status: string;

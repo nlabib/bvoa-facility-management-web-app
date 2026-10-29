@@ -32,16 +32,20 @@ function toForm(data: FacilityConfiguration): FormState {
 function AdminConfigurationForm({
   initial,
   onSave,
+  onEdit,
   isPending,
 }: {
   initial: FacilityConfiguration;
   onSave: (config: FacilityConfiguration) => void;
+  onEdit: () => void;
   isPending: boolean;
 }) {
   const [form, setForm] = useState<FormState>(() => toForm(initial));
   const keyCounter = useRef(initial.suspensionRules.length);
+  const [ruleToRemove, setRuleToRemove] = useState<number | null>(null);
 
   function updateRule(index: number, field: "reason" | "durationDays", value: string) {
+    onEdit();
     setForm((prev) => ({
       ...prev,
       suspensionRules: prev.suspensionRules.map((rule, i) =>
@@ -51,6 +55,7 @@ function AdminConfigurationForm({
   }
 
   function removeRule(index: number) {
+    onEdit();
     setForm((prev) => ({
       ...prev,
       suspensionRules: prev.suspensionRules.filter((_, i) => i !== index),
@@ -58,6 +63,7 @@ function AdminConfigurationForm({
   }
 
   function addRule() {
+    onEdit();
     setForm((prev) => ({
       ...prev,
       suspensionRules: [
@@ -98,7 +104,7 @@ function AdminConfigurationForm({
               type="text"
               required
               value={form.name}
-              onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+              onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, name: e.target.value })); }}
               className="mt-1 h-10 w-full rounded-md border px-3"
             />
           </div>
@@ -110,7 +116,7 @@ function AdminConfigurationForm({
               id="facility-address"
               type="text"
               value={form.address}
-              onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
+              onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, address: e.target.value })); }}
               className="mt-1 h-10 w-full rounded-md border px-3"
             />
           </div>
@@ -124,7 +130,7 @@ function AdminConfigurationForm({
               min={0}
               max={1000}
               value={form.binCount}
-              onChange={(e) => setForm((prev) => ({ ...prev, binCount: e.target.value }))}
+              onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, binCount: e.target.value })); }}
               className="mt-1 h-10 w-full rounded-md border px-3"
             />
           </div>
@@ -136,7 +142,7 @@ function AdminConfigurationForm({
               id="facility-dinner-cutoff"
               type="time"
               value={form.dinnerCutoffTime}
-              onChange={(e) => setForm((prev) => ({ ...prev, dinnerCutoffTime: e.target.value }))}
+              onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, dinnerCutoffTime: e.target.value })); }}
               className="mt-1 h-10 w-full rounded-md border px-3"
             />
           </div>
@@ -186,8 +192,8 @@ function AdminConfigurationForm({
                   <td className="py-1">
                     <button
                       type="button"
-                      onClick={() => removeRule(index)}
-                      className="text-red-700 hover:underline"
+                      onClick={() => setRuleToRemove(index)}
+                      className="min-h-10 rounded border border-red-300 px-3 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
                     >
                       Remove
                     </button>
@@ -216,6 +222,16 @@ function AdminConfigurationForm({
           {isPending ? "Saving…" : "Save"}
         </button>
       </div>
+      {ruleToRemove !== null && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="remove-rule-title">
+        <section className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+          <h2 id="remove-rule-title" className="text-lg font-semibold">Remove suspension rule?</h2>
+          <p className="mt-3 text-sm text-gray-700">This removes the rule from the pending facility configuration. Select Save to apply the change.</p>
+          <div className="mt-5 flex justify-end gap-3">
+            <button type="button" onClick={() => setRuleToRemove(null)} className="min-h-10 rounded border border-gray-300 px-3 text-sm font-medium hover:bg-gray-50">Cancel</button>
+            <button type="button" onClick={() => { removeRule(ruleToRemove); setRuleToRemove(null); }} className="min-h-10 rounded bg-red-700 px-3 text-sm font-medium text-white hover:bg-red-800">Remove rule</button>
+          </div>
+        </section>
+      </div>}
     </form>
   );
 }
@@ -276,6 +292,7 @@ export default function AdminPage() {
         key={formKey}
         initial={data}
         onSave={mutation.mutate}
+        onEdit={mutation.reset}
         isPending={mutation.isPending}
       />
 

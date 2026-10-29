@@ -53,6 +53,7 @@ export interface GuestPage {
     guests: Guest[];
     /** Zero-based page index. */
     page: number;
+    pageSize: number;
     totalPages: number;
     totalGuests: number;
 }
@@ -61,6 +62,7 @@ function toGuestPage(response: PageResponse<Guest>): GuestPage {
     return {
         guests: response.content,
         page: response.page.number,
+        pageSize: response.page.size,
         totalPages: response.page.totalPages,
         totalGuests: response.page.totalElements,
     };
