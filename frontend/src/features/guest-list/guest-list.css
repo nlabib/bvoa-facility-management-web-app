@@ -30,6 +30,8 @@
 .guest-list-entry-editor { margin-top: .75rem; }
 .guest-list-name-button { display: block; width: 100%; min-height: 3rem; border: 0; background: transparent; padding: .25rem; color: #1d4ed8; font-weight: 500; text-align: left; cursor: pointer; }
 .guest-list-name-button:hover, .guest-list-name-button:focus-visible { border-radius: .25rem; background: #eff6ff; text-decoration: underline; outline: none; }
+.guest-list-identity { display: block; }
+.guest-list-suspension-status { display: block; margin-top: .125rem; color: #b91c1c; font-size: .875rem; font-weight: 600; }
 .guest-list-profile-deleted { margin-left: .25rem; color: #6b7280; font-size: .75rem; }
 .guest-list-confirmation { display: block; margin-top: .25rem; color: #6b7280; font-size: .75rem; }
 .guest-list-confirmation-placeholder { visibility: hidden; }

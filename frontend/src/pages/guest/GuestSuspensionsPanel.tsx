@@ -39,6 +39,8 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
   const [days, setDays] = useState("");
   const [startsOn, setStartsOn] = useState("");
   const [notes, setNotes] = useState("");
+  const [suspensionToLift, setSuspensionToLift] = useState<number | null>(null);
+  const [isApplyConfirmationOpen, setIsApplyConfirmationOpen] = useState(false);
 
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: ["suspensions"] });
@@ -48,6 +50,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
     mutationFn: (input: CreateSuspensionInput) => createSuspension(guestId, input),
     onSuccess: () => {
       invalidate();
+      setIsApplyConfirmationOpen(false);
       setRuleIndex("");
       setReason("");
       setDays("");
@@ -58,13 +61,17 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
 
   const lift = useMutation({
     mutationFn: liftSuspension,
-    onSuccess: () => invalidate(),
+    onSuccess: () => {
+      invalidate();
+      setSuspensionToLift(null);
+    },
   });
 
   const activeSuspension = suspensions?.find((s) => s.active);
   const today = todayIsoDate();
 
   function handleRuleChange(value: string) {
+    create.reset();
     setRuleIndex(value);
     if (value === "") {
       setReason("");
@@ -81,6 +88,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
 
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    setIsApplyConfirmationOpen(true);
+  }
+
+  function applySuspension() {
     create.mutate({
       reason: reason.trim(),
       durationDays: Number(days),
@@ -134,7 +145,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 required
                 maxLength={255}
                 value={reason}
-                onChange={(e) => setReason(e.target.value)}
+                onChange={(e) => {
+                  create.reset();
+                  setReason(e.target.value);
+                }}
                 className="mt-1 h-10 w-full rounded-md border px-3"
               />
             </div>
@@ -149,7 +163,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 min={1}
                 max={3650}
                 value={days}
-                onChange={(e) => setDays(e.target.value)}
+                onChange={(e) => {
+                  create.reset();
+                  setDays(e.target.value);
+                }}
                 className="mt-1 h-10 w-full rounded-md border px-3"
               />
             </div>
@@ -161,7 +178,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 id="suspension-start"
                 type="date"
                 value={startsOn}
-                onChange={(e) => setStartsOn(e.target.value)}
+                onChange={(e) => {
+                  create.reset();
+                  setStartsOn(e.target.value);
+                }}
                 className="mt-1 h-10 w-full rounded-md border px-3"
               />
               <p className="mt-1 text-xs text-gray-500">Leave blank to start today.</p>
@@ -174,7 +194,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 id="suspension-notes"
                 rows={3}
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => {
+                  create.reset();
+                  setNotes(e.target.value);
+                }}
                 className="mt-1 w-full rounded-md border px-3 py-2"
               />
             </div>
@@ -186,7 +209,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
               disabled={create.isPending || !reason.trim() || !days.trim()}
               className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
             >
-              {create.isPending ? "Applying…" : "Apply suspension"}
+              {create.isPending ? "Applying…" : "Apply Suspension"}
             </button>
           </div>
 
@@ -243,19 +266,15 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                       {status === "ended" && <span>Ended</span>}
                       {status === "scheduled" && <span>Scheduled</span>}
                     </td>
-                    <td className="py-2">
+                    <td className="py-2 text-right">
                       {showLift && (
                         <button
                           type="button"
                           disabled={lift.isPending}
-                          onClick={() => {
-                            if (window.confirm("Lift this suspension? The guest will be able to call in again.")) {
-                              lift.mutate(s.id);
-                            }
-                          }}
-                          className="text-sm text-blue-700 hover:underline disabled:opacity-50"
+                          onClick={() => setSuspensionToLift(s.id)}
+                          className="inline-flex min-h-10 items-center rounded-md border border-blue-700 bg-blue-700 px-3 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          Lift
+                          Lift Suspension
                         </button>
                       )}
                     </td>
@@ -270,6 +289,78 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
           <p role="alert" className="mt-2 text-red-600">Could not lift the suspension.</p>
         )}
       </section>
+
+      {suspensionToLift !== null && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lift-suspension-title"
+        >
+          <section className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+            <h2 id="lift-suspension-title" className="text-lg font-semibold">
+              Lift Suspension?
+            </h2>
+            <p className="mt-3 text-sm text-gray-700">
+              This will end the suspension, allowing the guest to call in again.
+            </p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setSuspensionToLift(null)}
+                disabled={lift.isPending}
+                className="min-h-10 rounded border border-gray-300 px-3 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => lift.mutate(suspensionToLift)}
+                disabled={lift.isPending}
+                className="min-h-10 rounded bg-blue-700 px-3 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+              >
+                {lift.isPending ? "Lifting…" : "Lift Suspension"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {isApplyConfirmationOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="apply-suspension-title"
+        >
+          <section className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+            <h2 id="apply-suspension-title" className="text-lg font-semibold">
+              Apply Suspension?
+            </h2>
+            <p className="mt-3 text-sm text-gray-700">
+              This will prevent the guest from calling in or staying until the suspension ends.
+            </p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setIsApplyConfirmationOpen(false)}
+                disabled={create.isPending}
+                className="min-h-10 rounded border border-gray-300 px-3 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={applySuspension}
+                disabled={create.isPending}
+                className="min-h-10 rounded bg-red-700 px-3 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50"
+              >
+                {create.isPending ? "Applying…" : "Apply Suspension"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

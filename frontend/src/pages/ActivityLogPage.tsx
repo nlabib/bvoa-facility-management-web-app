@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { activityTypes, getActivitiesOn, recordActivity, removeActivity, type ActivityRecord } from "../api/activityApi";
 import { formatGuestSearchName } from "../api/guestDisplay";
+import { getActiveSuspensions } from "../api/suspensionApi";
 import { useGuestSearch } from "../hooks/useGuests";
 import { UnmarkAttendanceDialog } from "../features/guest-list/GuestListDialogs";
 import "../features/guest-list/guest-list.css";
@@ -28,6 +29,14 @@ export default function ActivityLogPage() {
     guestTerm.trim(),
     guestTerm.trim().length > 0 && selectedGuest === null,
   );
+  const searchedGuests = guestSearch.data ?? [];
+  const searchedGuestIds = searchedGuests.map((guest) => guest.id);
+  const activeSuspensions = useQuery({
+    queryKey: ["suspensions", "active", searchedGuestIds],
+    queryFn: () => getActiveSuspensions(searchedGuestIds),
+    enabled: searchedGuestIds.length > 0,
+  });
+  const suspendedGuestIds = new Set((activeSuspensions.data ?? []).map((suspension) => suspension.guestId));
 
   const record = useMutation({
     mutationFn: () => recordActivity(selectedGuest!.id, activityType, date),
@@ -118,14 +127,14 @@ export default function ActivityLogPage() {
                   />
                   {guestTerm.trim().length > 0 && (
                     <ul className="mt-1 max-h-60 overflow-y-auto rounded border">
-                      {(guestSearch.data ?? []).slice(0, 8).map((guest) => (
+                      {searchedGuests.slice(0, 8).map((guest) => (
                         <li key={guest.id}>
                           <button
                             type="button"
                             className="block w-full px-3 py-2 text-left text-sm hover:bg-gray-50"
                             onClick={() => setSelectedGuest({ id: guest.id, name: formatGuestSearchName(guest) })}
                           >
-                            {formatGuestSearchName(guest)}
+                            {formatGuestSearchName(guest)}{suspendedGuestIds.has(guest.id) ? " (Currently suspended)" : ""}
                           </button>
                         </li>
                       ))}

@@ -1,6 +1,8 @@
 import { Fragment } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { Reservation, ReservationInput, StorageBinOption } from "../../api/reservationApi";
+import { getActiveSuspensions } from "../../api/suspensionApi";
 import { GuestListEntryEditor } from "./GuestListEntryEditor";
 import { canSelectBin, formatLateArrivalReason, formatStatus, selectableStatuses, showsCheckInConfirmation } from "./workflow";
 
@@ -32,12 +34,20 @@ export function GuestListPrintTable({ reservations, title }: { reservations: Res
 }
 
 export function GuestListTable({ reservations, bins, expandedId, binPending, onToggleExpanded, onEdit, onBinChange, onStatusChange, onOpenNotes, onOpenAttendance, onRequestRemoval }: Props) {
+  const guestIds = reservations.flatMap((reservation) => reservation.listedGuestId === null ? [] : [reservation.listedGuestId]);
+  const activeSuspensions = useQuery({
+    queryKey: ["suspensions", "active", guestIds],
+    queryFn: () => getActiveSuspensions(guestIds),
+    enabled: guestIds.length > 0,
+  });
+  const suspendedGuestIds = new Set((activeSuspensions.data ?? []).map((suspension) => suspension.guestId));
+
   return <div className="guest-list-table-wrap"><table className="guest-list-table"><thead><tr>
     <th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Event Attendance</th><th>Notes</th><th>Update</th>
   </tr></thead><tbody>{reservations.map((reservation) => <Fragment key={reservation.reservationId}>
     <tr>
       <td><button type="button" onClick={() => onToggleExpanded(reservation.reservationId)} className="guest-list-name-button" aria-expanded={expandedId === reservation.reservationId}>
-        <span>{displayGuestListName(reservation)}</span>{reservation.guestProfileDeleted && <span className="guest-list-profile-deleted">(Guest profile deleted)</span>}
+        <span className="guest-list-identity"><span>{displayGuestListName(reservation)}</span>{reservation.listedGuestId !== null && suspendedGuestIds.has(reservation.listedGuestId) && <span className="guest-list-suspension-status">(Currently suspended)</span>}{reservation.guestProfileDeleted && <span className="guest-list-profile-deleted">(Guest profile deleted)</span>}</span>
         <span className={`guest-list-confirmation${showsCheckInConfirmation(reservation.status) ? "" : " guest-list-confirmation-placeholder"}`} aria-hidden={!showsCheckInConfirmation(reservation.status)}>{showsCheckInConfirmation(reservation.status) ? (reservation.confirmationCount === 2 ? "Fully checked-in" : `Check-in confirmation: ${reservation.confirmationCount}/2`) : "Check-in confirmation: 0/2"}</span>
       </button></td>
       <td className="text-gray-600">{formatLateArrivalReason(reservation.lateArrivalReason)}</td>
