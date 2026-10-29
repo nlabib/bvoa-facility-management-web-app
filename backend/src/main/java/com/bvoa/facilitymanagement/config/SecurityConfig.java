@@ -24,6 +24,9 @@ import org.springframework.util.StringUtils;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    public static final String RAW_CSRF_TOKEN_ATTRIBUTE =
+        SecurityConfig.class.getName() + ".RAW_CSRF_TOKEN";
+
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http, StaffUserDetailsService staffUserDetailsService) throws Exception {
@@ -81,8 +84,9 @@ public class SecurityConfig {
                 HttpServletRequest request,
                 HttpServletResponse response,
                 Supplier<CsrfToken> csrfToken) {
-            xorTokenHandler.handle(request, response, csrfToken);
-            csrfToken.get();
+            CsrfToken token = csrfToken.get();
+            request.setAttribute(RAW_CSRF_TOKEN_ATTRIBUTE, token.getToken());
+            xorTokenHandler.handle(request, response, () -> token);
         }
 
         @Override

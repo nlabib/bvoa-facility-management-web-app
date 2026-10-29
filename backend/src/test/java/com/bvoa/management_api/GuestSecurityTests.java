@@ -1,5 +1,6 @@
 package com.bvoa.management_api;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -15,6 +16,8 @@ import com.bvoa.facilitymanagement.models.StaffUser;
 import com.bvoa.facilitymanagement.repositories.GuestRepository;
 import com.bvoa.facilitymanagement.repositories.StaffUserRepository;
 import jakarta.servlet.http.Cookie;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -272,6 +275,10 @@ class GuestSecurityTests {
 
         Cookie csrfCookie = result.getResponse().getCookie("XSRF-TOKEN");
         assertNotNull(csrfCookie);
+        Matcher tokenMatcher = Pattern.compile("\"token\":\"([^\"]+)\"")
+            .matcher(result.getResponse().getContentAsString());
+        assertTrue(tokenMatcher.find());
+        assertEquals(csrfCookie.getValue(), tokenMatcher.group(1));
         return csrfCookie;
     }
 }
