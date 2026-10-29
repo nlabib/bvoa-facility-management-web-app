@@ -385,7 +385,10 @@ public class StaffManagementService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
         }
 
-        String email = normalizeEmail(request.email());
+        String requestedEmail = request.email() == null ? "" : request.email().trim();
+        String email = requestedEmail.equalsIgnoreCase(staffUser.getEmail())
+            ? staffUser.getEmail()
+            : normalizeEmail(requestedEmail);
         if (!email.equalsIgnoreCase(staffUser.getEmail())
                 && staffUsers.findByEmailIgnoreCase(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with that email already exists");

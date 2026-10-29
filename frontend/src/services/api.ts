@@ -19,7 +19,7 @@ export const api = axios.create({
   withCredentials: true,
 });
 
-async function getCsrfToken(): Promise<string> {
+export async function getCsrfToken(): Promise<string> {
   if (!csrfTokenRequest) {
     csrfTokenRequest = api.get<{ token: string }>("/auth/csrf")
       .then((response) => response.data.token)
@@ -35,7 +35,7 @@ api.interceptors.request.use(async (config) => {
   const method = config.method?.toUpperCase();
   const requiresCsrf = method !== undefined && !["GET", "HEAD", "OPTIONS"].includes(method);
 
-  if (requiresCsrf && config.url !== "/auth/csrf") {
+  if (requiresCsrf && config.url !== "/auth/csrf" && !config.headers.has("X-XSRF-TOKEN")) {
     config.headers.set("X-XSRF-TOKEN", await getCsrfToken());
   }
 

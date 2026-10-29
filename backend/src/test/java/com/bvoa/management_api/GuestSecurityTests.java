@@ -231,6 +231,26 @@ class GuestSecurityTests {
     }
 
     @Test
+    void localAdminCanUpdateOwnAccountWithoutChangingLocalhostEmail() throws Exception {
+        StaffUser staffUser = staffUsers.findByEmailIgnoreCase("staff@example.org").orElseThrow();
+        staffUser.setEmail("admin@localhost");
+        staffUsers.saveAndFlush(staffUser);
+        Cookie csrfCookie = requestCsrfCookie();
+
+        mockMvc.perform(put("/api/staff/me")
+                .with(user("admin@localhost"))
+                .cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfCookie.getValue())
+                .contentType("application/json")
+                .content("""
+                    {"currentPassword":"correct-horse-battery-staple","email":"admin@localhost"}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("admin@localhost"))
+            .andExpect(jsonPath("$.reauthenticate").value("true"));
+    }
+
+    @Test
     void loggedInStaffCanUpdateTheirOwnPasswordWithRefreshedCsrfToken() throws Exception {
         Cookie loginCsrfCookie = requestCsrfCookie();
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")

@@ -150,7 +150,7 @@ public class StaffManagementController {
 
     public record UpdateOwnAccountPayload(
         @NotBlank @Size(max = 72) String currentPassword,
-        @NotBlank @Email @Size(max = 320) String email,
+        @NotBlank @Size(max = 320) String email,
         @Size(min = 12, max = 72) String newPassword
     ) {}
 }

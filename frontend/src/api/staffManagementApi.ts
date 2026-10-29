@@ -1,4 +1,4 @@
-import { api } from "../services/api";
+import { api, getCsrfToken } from "../services/api";
 
 const facilityId = import.meta.env.VITE_FACILITY_ID
   ?? (import.meta.env.DEV ? "1" : undefined);
@@ -101,6 +101,10 @@ export function updateOwnAccount(input: {
   email: string;
   newPassword?: string;
 }): Promise<{ email: string; reauthenticate: string }> {
-  return api.put<{ email: string; reauthenticate: string }>("/staff/me", input)
+  return getCsrfToken().then((csrfToken) =>
+    api.put<{ email: string; reauthenticate: string }>("/staff/me", input, {
+      headers: { "X-XSRF-TOKEN": csrfToken },
+    }),
+  )
     .then((response) => response.data);
 }
