@@ -29,7 +29,7 @@ public interface GuestRepository extends JpaRepository<Guest, Long>, JpaSpecific
           and guest.mergedIntoGuest is null
           and lower(guest.firstName) = lower(:firstName)
           and lower(guest.lastName) = lower(:lastName)
-          and (:dateOfBirth is null or guest.dateOfBirth = :dateOfBirth)
+          and guest.dateOfBirth = :dateOfBirth
         order by guest.id
         """)
     List<Guest> findPotentialDuplicates(
@@ -37,5 +37,19 @@ public interface GuestRepository extends JpaRepository<Guest, Long>, JpaSpecific
         @Param("firstName") String firstName,
         @Param("lastName") String lastName,
         @Param("dateOfBirth") LocalDate dateOfBirth
+    );
+
+    @Query("""
+        select guest from Guest guest
+        where guest.id <> :guestId
+          and guest.mergedIntoGuest is null
+          and lower(guest.firstName) = lower(:firstName)
+          and lower(guest.lastName) = lower(:lastName)
+        order by guest.id
+        """)
+    List<Guest> findPotentialDuplicatesByName(
+        @Param("guestId") Long guestId,
+        @Param("firstName") String firstName,
+        @Param("lastName") String lastName
     );
 }

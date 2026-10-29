@@ -75,7 +75,7 @@ export default function EditGuestModal({
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <label className="text-sm font-medium">First name
-              <input name="firstName" required autoFocus defaultValue={guest.firstName} className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
+              <input name="firstName" required autoFocus defaultValue={guest.firstName ?? ""} className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
             </label>
             <label className="text-sm font-medium">Preferred name
               <input name="preferredName" defaultValue={guest.preferredName ?? ""} placeholder="Optional" className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
@@ -84,7 +84,7 @@ export default function EditGuestModal({
               <input name="middleNames" defaultValue={guest.middleNames ?? ""} placeholder="Optional" className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
             </label>
             <label className="text-sm font-medium">Last name
-              <input name="lastName" defaultValue={guest.lastName} className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
+              <input name="lastName" defaultValue={guest.lastName ?? ""} className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
             </label>
             <label className="text-sm font-medium">Date of birth
               <input name="dateOfBirth" type="date" defaultValue={guest.dateOfBirth ?? ""} className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />

@@ -93,6 +93,8 @@ PUT /api/facilities/{facilityId}/reservations/{reservationId}/bin
 POST /api/facilities/{facilityId}/reservations/{reservationId}/check-in/front-entrance
 POST /api/facilities/{facilityId}/reservations/{reservationId}/check-in/storage-area
 PATCH /api/facilities/{facilityId}/reservations/{reservationId}/status
+GET /api/facilities/{facilityId}/storage-bins
+PUT /api/facilities/{facilityId}/storage-bins/{storageBinId}/clean
 ```
 
 Each endpoint must load the reservation/request by both its ID and
@@ -102,6 +104,12 @@ for example `RESERVATION_CREATE`, `RESERVATION_READ`, `RESERVATION_UPDATE`,
 `BIN_ASSIGN`, and `CHECK_IN_CONFIRM`.
 This closes the present gap where the generic guest endpoints are only
 authenticated, not facility-authorized.
+
+The storage-bin inventory and cleaning endpoints require
+`STORAGE_BIN_MANAGE`. Inventory reports availability from active
+`bin_assignments`; assigning or releasing a bin remains part of the nightly
+Guest List workflow. Marking a bin clean locks it, rejects active assignments,
+and records the wash date and fresh-linen status.
 
 `assignBin` should be a short `@Transactional` service operation:
 

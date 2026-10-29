@@ -4,7 +4,9 @@
 
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
+import { getAdminAccess } from "../../api/adminAccessApi";
 import "./navigation.css";
 
 interface SidebarProps {
@@ -13,6 +15,12 @@ interface SidebarProps {
 }
 
 function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const adminAccess = useQuery({
+    queryKey: ["facility-admin-access"],
+    queryFn: getAdminAccess,
+    retry: false,
+  });
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
@@ -73,6 +81,15 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
 
           <li className="mb-2">
             <Link
+              to="/storage-bins"
+              onClick={onClose}
+              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+            >
+              Storage Bins
+            </Link>
+          </li>
+          <li className="mb-2">
+            <Link
               to="/activities"
               onClick={onClose}
               className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
@@ -89,6 +106,17 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               Search for Guests
             </Link>
           </li>
+          {adminAccess.data
+            && (adminAccess.data.canConfigureFacility || adminAccess.data.canManageStaff)
+            && <li className="mb-2">
+              <Link
+                to="/admin"
+                onClick={onClose}
+                className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+              >
+                Admin
+              </Link>
+            </li>}
         </ul>
         <div className="mt-auto border-t border-gray-700 pt-4 text-sm">
           <Link

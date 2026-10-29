@@ -135,6 +135,50 @@ public class ReservationService {
                 facilityId);
     }
 
+    @Transactional(readOnly = true)
+    public List<StorageBinInventoryItem> getStorageBinInventory(Long facilityId) {
+        return jdbc.query("""
+                SELECT b.id, b.bin_number, b.last_used_date, b.last_washed_date, b.linens_fresh,
+                       a.id IS NULL AS available
+                FROM storage_bin b
+                LEFT JOIN bin_assignments a ON a.storage_bin_id = b.id AND a.released_at IS NULL
+                WHERE b.facility_id = ?
+                ORDER BY b.bin_number NULLS LAST, b.id
+                """, (resultSet, rowNum) -> new StorageBinInventoryItem(
+                    resultSet.getLong("id"),
+                    resultSet.getObject("bin_number", Integer.class),
+                    resultSet.getObject("last_used_date", LocalDate.class),
+                    resultSet.getObject("last_washed_date", LocalDate.class),
+                    resultSet.getObject("linens_fresh", Boolean.class),
+                    resultSet.getBoolean("available")),
+                facilityId);
+    }
+
+    @Transactional
+    public void markStorageBinClean(Long facilityId, Long storageBinId) {
+        Long binId = jdbc.query("""
+                SELECT id FROM storage_bin WHERE id = ? AND facility_id = ? FOR UPDATE
+                """, resultSet -> resultSet.next() ? resultSet.getLong("id") : null,
+            storageBinId, facilityId);
+        if (binId == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Storage bin not found at this facility");
+        }
+
+        Integer activeAssignments = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM bin_assignments
+                WHERE storage_bin_id = ? AND released_at IS NULL
+                """, Integer.class, binId);
+        if (activeAssignments != null && activeAssignments > 0) {
+            throw conflict("Cannot mark a storage bin clean while it is assigned");
+        }
+
+        jdbc.update("""
+                UPDATE storage_bin
+                SET last_washed_date = CURRENT_DATE, linens_fresh = TRUE
+                WHERE id = ? AND facility_id = ?
+                """, binId, facilityId);
+    }
+
     @Transactional
     public ReservationListItem updateReservation(
             Long facilityId, Long reservationId,
@@ -506,6 +550,8 @@ public class ReservationService {
                                  boolean fullyConfirmed) {}
     public record ReservationStatusSummary(long reservationId, String status) {}
     public record StorageBinOption(long id, long label, boolean available) {}
+    public record StorageBinInventoryItem(long id, Integer binNumber, LocalDate lastUsedDate,
+                                          LocalDate lastWashedDate, Boolean linensFresh, boolean available) {}
     public record ReservationListItem(long reservationId, LocalDate serviceDate, String requestedName,
                                       String programCode, String lateArrivalReason, String notes,
                                       String status, Long listedGuestId, Long checkedInGuestId,
