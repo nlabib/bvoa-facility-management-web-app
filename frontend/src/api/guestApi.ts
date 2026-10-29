@@ -13,10 +13,10 @@ function getGuestsPath() {
 export interface Guest {
     id: number;
     name: string;
-    firstName: string;
+    firstName?: string | null;
     preferredName?: string | null;
     middleNames?: string | null;
-    lastName: string;
+    lastName?: string | null;
     dateOfBirth?: string | null;
     gender?: string | null;
     disabilityAffectsMovement: boolean;
@@ -53,6 +53,7 @@ export interface GuestPage {
     guests: Guest[];
     /** Zero-based page index. */
     page: number;
+    pageSize: number;
     totalPages: number;
     totalGuests: number;
 }
@@ -61,6 +62,7 @@ function toGuestPage(response: PageResponse<Guest>): GuestPage {
     return {
         guests: response.content,
         page: response.page.number,
+        pageSize: response.page.size,
         totalPages: response.page.totalPages,
         totalGuests: response.page.totalElements,
     };

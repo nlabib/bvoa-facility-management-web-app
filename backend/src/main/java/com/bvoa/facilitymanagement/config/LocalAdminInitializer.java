@@ -28,7 +28,8 @@ public class LocalAdminInitializer implements ApplicationRunner {
     private static final List<String> LOCAL_PERMISSION_CODES = List.of(
         "GUEST_READ", "GUEST_CREATE", "GUEST_UPDATE", "ACTIVITY_CREATE",
         "RESERVATION_CREATE", "RESERVATION_READ", "RESERVATION_UPDATE",
-        "BIN_ASSIGN", "CHECK_IN_CONFIRM", "FACILITY_CONFIGURE");
+        "BIN_ASSIGN", "CHECK_IN_CONFIRM", "FACILITY_CONFIGURE", "STORAGE_BIN_MANAGE",
+        "STAFF_ROLE_MANAGE");
 
     private final StaffUserRepository staffUsers;
     private final FacilityRepository facilities;

@@ -18,6 +18,11 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
     List<Activity> findByFacilityIdAndRecordedAtGreaterThanEqualAndRecordedAtLessThanOrderByRecordedAtDescIdDesc(
         Long facilityId, LocalDateTime start, LocalDateTime end);
 
+    java.util.Optional<Activity> findByIdAndFacilityId(Long id, Long facilityId);
+
+    boolean existsByGuestIdAndFacilityIdAndActivityTypeIgnoreCaseAndRecordedAtGreaterThanEqualAndRecordedAtLessThan(
+        Long guestId, Long facilityId, String activityType, LocalDateTime start, LocalDateTime end);
+
     @Modifying
     @Query("update Activity activity set activity.guest = :targetGuest where activity.guest.id = :sourceGuestId")
     void moveActivities(@Param("sourceGuestId") Long sourceGuestId, @Param("targetGuest") Guest targetGuest);

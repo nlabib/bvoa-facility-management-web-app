@@ -3,18 +3,28 @@ import { X } from "lucide-react";
 import { useCreateGuest } from "../../hooks/useGuests";
 
 interface Props {
-  isOpen: boolean;
   onClose: () => void;
 }
 
-export default function CreateGuestModal({ isOpen, onClose }: Props) {
+export default function CreateGuestModal({ onClose }: Props) {
   const [firstName, setFirstName] = useState("");
   const [preferredName, setPreferredName] = useState("");
   const [middleNames, setMiddleNames] = useState("");
   const [lastName, setLastName] = useState("");
   const createGuest = useCreateGuest();
 
-  if (!isOpen) return null;
+  function resetForm() {
+    setFirstName("");
+    setPreferredName("");
+    setMiddleNames("");
+    setLastName("");
+    createGuest.reset();
+  }
+
+  function handleClose() {
+    resetForm();
+    onClose();
+  }
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,11 +38,7 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
         middleNames: middleNames.trim() || null,
         lastName: lastName.trim(),
       });
-      setFirstName("");
-      setPreferredName("");
-      setMiddleNames("");
-      setLastName("");
-      onClose();
+      handleClose();
     } catch {
       // Error is displayed below.
     }
@@ -53,7 +59,7 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close"
             className="cursor-pointer"
           >
@@ -124,7 +130,7 @@ export default function CreateGuestModal({ isOpen, onClose }: Props) {
           <div className="flex justify-end gap-3">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="cursor-pointer rounded-md border px-4 py-2 text-sm"
             >
               Cancel

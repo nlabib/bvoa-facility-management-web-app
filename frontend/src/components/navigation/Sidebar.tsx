@@ -4,7 +4,9 @@
 
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
+import { getAdminAccess } from "../../api/adminAccessApi";
 import "./navigation.css";
 
 interface SidebarProps {
@@ -13,6 +15,12 @@ interface SidebarProps {
 }
 
 function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const adminAccess = useQuery({
+    queryKey: ["facility-admin-access"],
+    queryFn: getAdminAccess,
+    retry: false,
+  });
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
@@ -34,7 +42,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
       )}
       <aside
         id="app-sidebar"
-        className={`app-sidebar fixed inset-y-0 left-0 z-40 w-64 bg-gray-800 p-4 text-white transition-transform ${
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-gray-800 p-4 text-white transition-transform ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -63,21 +71,30 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
 
           <li className="mb-2">
             <Link
-              to="/activities"
+              to="/reservations"
               onClick={onClose}
               className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
             >
-              Activities &amp; events
+              Guest List
             </Link>
           </li>
 
           <li className="mb-2">
             <Link
-              to="/reservations"
+              to="/storage-bins"
               onClick={onClose}
               className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
             >
-              Guest list
+              Storage Bins
+            </Link>
+          </li>
+          <li className="mb-2">
+            <Link
+              to="/activities"
+              onClick={onClose}
+              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+            >
+              Activities &amp; Events
             </Link>
           </li>
           <li className="mb-2">
@@ -89,7 +106,27 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               Search for Guests
             </Link>
           </li>
+          {adminAccess.data
+            && (adminAccess.data.canConfigureFacility || adminAccess.data.canManageStaff)
+            && <li className="mb-2">
+              <Link
+                to="/admin"
+                onClick={onClose}
+                className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+              >
+                Admin
+              </Link>
+            </li>}
         </ul>
+        <div className="mt-auto border-t border-gray-700 pt-4 text-sm">
+          <Link
+            to="/admin"
+            onClick={onClose}
+            className="flex min-h-11 w-full items-center rounded p-2 hover:bg-gray-600"
+          >
+            Admin
+          </Link>
+        </div>
       </aside>
     </>
   );

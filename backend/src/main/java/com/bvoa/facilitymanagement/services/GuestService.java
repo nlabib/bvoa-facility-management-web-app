@@ -124,6 +124,11 @@ public class GuestService {
 
     public List<Guest> findPotentialDuplicates(Long id) {
         Guest guest = getGuest(id);
+        if (guest.getDateOfBirth() == null) {
+            return guestRepository.findPotentialDuplicatesByName(
+                id, guest.getFirstName(), guest.getLastName()
+            );
+        }
         return guestRepository.findPotentialDuplicates(
             id, guest.getFirstName(), guest.getLastName(), guest.getDateOfBirth()
         );

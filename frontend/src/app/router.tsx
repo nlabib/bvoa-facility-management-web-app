@@ -14,9 +14,11 @@ import DashboardPage from "../pages/DashboardPage";
 import ActivityLogPage from "../pages/ActivityLogPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
 import GuestProfilePage from "../pages/guest/GuestProfilePage";
-import ReservationListPage from "../pages/ReservationListPage";
+import GuestListPage from "../features/guest-list/GuestListPage";
 import AdminPage from "../pages/AdminPage";
+import StorageBinsPage from "../pages/StorageBinsPage";
 import { getCurrentStaffMember } from "../services/auth";
+import { getAdminAccess } from "../api/adminAccessApi";
 
 // Root route
 const rootRoute = createRootRoute({
@@ -92,13 +94,25 @@ const guestProfileRoute = createRoute({
 const reservationListRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/reservations",
-  component: ReservationListPage,
+  component: GuestListPage,
 });
 
 const adminRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/admin",
   component: AdminPage,
+  beforeLoad: async () => {
+    const access = await getAdminAccess().catch(() => null);
+    if (!access || (!access.canConfigureFacility && !access.canManageStaff)) {
+      throw redirect({ to: "/dashboard" });
+    }
+  },
+});
+
+const storageBinsRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/storage-bins",
+  component: StorageBinsPage,
 });
 
 // Combine routes
@@ -114,6 +128,7 @@ const routeTree = rootRoute.addChildren([
     guestProfileRoute,
     reservationListRoute,
     adminRoute,
+    storageBinsRoute,
   ]),
 ]);
 

@@ -43,7 +43,7 @@ export default function GuestSearchResults({
                   type="button"
                   onClick={() => onToggleGuest(guest.id)}
                   aria-expanded={expandedGuestId === guest.id}
-                  className="flex min-h-10 w-full cursor-pointer items-center text-left font-medium text-blue-600 hover:underline"
+                  className="guest-list-name-button"
                 >
                   {formatGuestSearchName(guest)}
                 </button>

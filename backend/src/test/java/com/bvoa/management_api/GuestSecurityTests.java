@@ -190,6 +190,24 @@ class GuestSecurityTests {
     }
 
     @Test
+    void potentialDuplicateLookupWorksWhenDateOfBirthIsMissing() throws Exception {
+        Guest original = new Guest();
+        original.setFirstName("Casey");
+        original.setLastName("Guest");
+        guests.save(original);
+
+        Guest duplicate = new Guest();
+        duplicate.setFirstName("Casey");
+        duplicate.setLastName("Guest");
+        duplicate = guests.save(duplicate);
+
+        mockMvc.perform(get("/api/facilities/1/guests/{id}/potential-duplicates", original.getId())
+                .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].id").value(duplicate.getId()));
+    }
+
+    @Test
     void successfulLoginCreatesASessionThatCanAccessProtectedApi() throws Exception {
         Cookie csrfCookie = requestCsrfCookie();
 
