@@ -1,28 +1,45 @@
-import { api, clearCsrfToken } from "./api";
+import { api } from "./api";
+import { supabase } from "./supabase";
 
 export interface AuthenticatedStaffMember {
   email: string;
+  /** False until an administrator gives the account a role at a facility. */
+  approved: boolean;
 }
 
 export async function signIn(email: string, password: string): Promise<void> {
-  const form = new URLSearchParams({ username: email, password });
-  await api.post("/auth/login", form, {
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
+
+/**
+ * Creates a Supabase Auth account. When email confirmation is on, the person
+ * must follow the emailed link before they can sign in. Either way the staff
+ * account has no access until an administrator approves it.
+ * Returns true when the person is signed in straight away.
+ */
+export async function signUp(email: string, password: string): Promise<boolean> {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: `${window.location.origin}/login` },
   });
+  if (error) throw error;
+  return data.session !== null;
+}
+
+export async function changePassword(newPassword: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw error;
 }
 
 export async function getCurrentStaffMember(): Promise<AuthenticatedStaffMember> {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error("Not signed in");
   const response = await api.get<AuthenticatedStaffMember>("/auth/me");
   return response.data;
 }
 
 export async function signOut(): Promise<void> {
-  try {
-    await api.post("/auth/logout");
-  } finally {
-    // Spring Security removes the previous session's CSRF token during logout.
-    // This must run even if the logout response is interrupted because the UI
-    // still returns to the sign-in screen.
-    clearCsrfToken();
-  }
+  await supabase.auth.signOut();
 }

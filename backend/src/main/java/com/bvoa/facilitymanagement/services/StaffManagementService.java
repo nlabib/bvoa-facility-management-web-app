@@ -12,7 +12,6 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,21 +21,15 @@ import org.springframework.http.HttpStatus;
 public class StaffManagementService {
 
     private static final Pattern ROLE_CODE = Pattern.compile("[A-Z][A-Z0-9_]{1,99}");
-    private static final int MIN_PASSWORD_LENGTH = 12;
 
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate namedJdbc;
     private final StaffUserRepository staffUsers;
-    private final PasswordEncoder passwordEncoder;
 
-    public StaffManagementService(
-            JdbcTemplate jdbc,
-            StaffUserRepository staffUsers,
-            PasswordEncoder passwordEncoder) {
+    public StaffManagementService(JdbcTemplate jdbc, StaffUserRepository staffUsers) {
         this.jdbc = jdbc;
         this.namedJdbc = new NamedParameterJdbcTemplate(jdbc);
         this.staffUsers = staffUsers;
-        this.passwordEncoder = passwordEncoder;
     }
 
     public record PermissionView(String code, String description) {}
@@ -47,7 +40,12 @@ public class StaffManagementService {
         List<RoleView> roles,
         List<PermissionView> permissions
     ) {}
-    public record CreateStaffRequest(String email, String password, List<String> roleCodes) {}
+    /**
+     * Gives an email roles at a facility. Passwords live in Supabase Auth: if
+     * the person already signed up this approves them, otherwise the account
+     * is waiting with these roles when they sign up with that email.
+     */
+    public record CreateStaffRequest(String email, List<String> roleCodes) {}
     public record CreateRoleRequest(
         String code,
         String displayName,
@@ -57,7 +55,6 @@ public class StaffManagementService {
     public record UpdateRolePermissionsRequest(List<String> permissionCodes) {}
     public record UpdateRoleDetailsRequest(String displayName, String description) {}
     public record UpdateStaffRolesRequest(List<String> roleCodes) {}
-    public record UpdateOwnAccountRequest(String currentPassword, String email, String newPassword) {}
 
     @Transactional(readOnly = true)
     public StaffManagementData getFacilityStaff(Long facilityId) {
@@ -122,7 +119,6 @@ public class StaffManagementService {
         }
 
         String email = normalizeEmail(request.email());
-        validatePassword(request.password(), "Password");
         List<String> roleCodes = normalizeRoleCodes(request.roleCodes());
         if (roleCodes.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select at least one role");
@@ -139,18 +135,19 @@ public class StaffManagementService {
             }
             roleIds.add(foundIds.get(0));
         }
-        if (staffUsers.findByEmailIgnoreCase(email).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with that email already exists");
+        StaffUser staffUser = staffUsers.findByEmailIgnoreCase(email).orElse(null);
+        if (staffUser != null && hasFacilityRole(staffUser.getId(), facilityId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "That person is already staff at this facility");
         }
-
-        StaffUser staffUser = new StaffUser();
-        staffUser.setEmail(email);
-        staffUser.setPasswordHash(passwordEncoder.encode(request.password()));
-        staffUser.setEnabled(true);
-        try {
-            staffUser = staffUsers.saveAndFlush(staffUser);
-        } catch (DuplicateKeyException exception) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with that email already exists");
+        if (staffUser == null) {
+            staffUser = new StaffUser();
+            staffUser.setEmail(email);
+            staffUser.setEnabled(true);
+            try {
+                staffUser = staffUsers.saveAndFlush(staffUser);
+            } catch (DuplicateKeyException exception) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with that email already exists");
+            }
         }
         try {
             for (Long roleId : roleIds) {
@@ -376,34 +373,11 @@ public class StaffManagementService {
         }
     }
 
-    @Transactional
-    public String updateOwnAccount(String authenticatedEmail, UpdateOwnAccountRequest request) {
-        StaffUser staffUser = staffUsers.findByEmailIgnoreCase(authenticatedEmail)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Staff account not found"));
-        if (request.currentPassword() == null
-                || !passwordEncoder.matches(request.currentPassword(), staffUser.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
-        }
 
-        String requestedEmail = request.email() == null ? "" : request.email().trim();
-        String email = requestedEmail.equalsIgnoreCase(staffUser.getEmail())
-            ? staffUser.getEmail()
-            : normalizeEmail(requestedEmail);
-        if (!email.equalsIgnoreCase(staffUser.getEmail())
-                && staffUsers.findByEmailIgnoreCase(email).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with that email already exists");
-        }
-        if (request.newPassword() != null && !request.newPassword().isBlank()) {
-            validatePassword(request.newPassword(), "New password");
-            staffUser.setPasswordHash(passwordEncoder.encode(request.newPassword()));
-        }
-        staffUser.setEmail(email);
-        try {
-            staffUsers.saveAndFlush(staffUser);
-        } catch (DuplicateKeyException exception) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with that email already exists");
-        }
-        return email;
+    private boolean hasFacilityRole(Long staffUserId, Long facilityId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM facility_staff_roles WHERE staff_user_id = ? AND facility_id = ?)
+                """, Boolean.class, staffUserId, facilityId));
     }
 
     private boolean facilityExists(Long facilityId) {
@@ -420,15 +394,6 @@ public class StaffManagementService {
         return normalized;
     }
 
-    private static void validatePassword(String password, String label) {
-        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, label + " must be at least " + MIN_PASSWORD_LENGTH + " characters");
-        }
-        if (password.length() > 72) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + " is too long");
-        }
-    }
 
     private static List<String> normalizeRoleCodes(List<String> codes) {
         if (codes == null) return List.of();

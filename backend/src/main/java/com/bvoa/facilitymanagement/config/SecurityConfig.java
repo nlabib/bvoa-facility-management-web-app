@@ -1,59 +1,53 @@
 package com.bvoa.facilitymanagement.config;
 
-import com.bvoa.facilitymanagement.services.StaffUserDetailsService;
-import jakarta.servlet.http.HttpServletRequest;
+import com.bvoa.facilitymanagement.services.StaffAccountService;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.function.Supplier;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
-import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
-import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.util.StringUtils;
 
-/** Defines API-wide authentication and session protection. */
+/**
+ * Staff sign in with Supabase Auth in the browser and send the Supabase access
+ * token as a bearer token. The API is stateless: no server session, so no
+ * CSRF token is needed.
+ */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    public static final String RAW_CSRF_TOKEN_ATTRIBUTE =
-        SecurityConfig.class.getName() + ".RAW_CSRF_TOKEN";
-
     @Bean
-    SecurityFilterChain securityFilterChain(
-            HttpSecurity http, StaffUserDetailsService staffUserDetailsService) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, StaffAccountService staffAccounts) throws Exception {
         http
             .cors(Customizer.withDefaults())
-            .csrf(csrf -> csrf
-                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
-            .userDetailsService(staffUserDetailsService)
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authorize -> authorize
-                .requestMatchers("/api/auth/csrf", "/api/auth/login", "/actuator/health")
-                    .permitAll()
+                .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
-            .formLogin(login -> login
-                .loginProcessingUrl("/api/auth/login")
-                .successHandler((request, response, authentication) ->
-                    response.setStatus(HttpServletResponse.SC_NO_CONTENT))
-                .failureHandler((request, response, exception) ->
-                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED))
-                .permitAll())
-            .logout(logout -> logout
-                .logoutUrl("/api/auth/logout")
-                .invalidateHttpSession(true)
-                .clearAuthentication(true)
-                .deleteCookies("JSESSIONID"))
-            .sessionManagement(session -> session.sessionFixation().migrateSession())
+            .oauth2ResourceServer(oauth2 -> oauth2
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(new SupabaseJwtAuthenticationConverter(staffAccounts))))
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, exception) ->
                     response.sendError(HttpServletResponse.SC_UNAUTHORIZED)));
@@ -61,40 +55,41 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * Verifies Supabase access tokens: signature (project signing keys, or the
+     * legacy shared secret when configured), expiry, issuer, and the
+     * "authenticated" audience that Supabase gives signed-in users.
+     */
+    @Bean
+    JwtDecoder jwtDecoder(
+            @Value("${supabase.url}") String supabaseUrl,
+            @Value("${supabase.jwt-secret:}") String legacyJwtSecret) {
+        String issuer = supabaseUrl.replaceAll("/$", "") + "/auth/v1";
+        NimbusJwtDecoder decoder = StringUtils.hasText(legacyJwtSecret)
+            ? NimbusJwtDecoder.withSecretKey(new SecretKeySpec(legacyJwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"))
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build()
+            : NimbusJwtDecoder.withJwkSetUri(issuer + "/.well-known/jwks.json")
+                .jwsAlgorithms(algorithms -> {
+                    algorithms.add(SignatureAlgorithm.ES256);
+                    algorithms.add(SignatureAlgorithm.RS256);
+                })
+                .build();
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<Jwt>(
+            JwtValidators.createDefaultWithIssuer(issuer),
+            token -> {
+                List<String> audience = token.getAudience();
+                return audience != null && audience.contains("authenticated")
+                    ? OAuth2TokenValidatorResult.success()
+                    : OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error("invalid_token", "Token is not for a signed-in user", null));
+            }));
+        return decoder;
+    }
+
+    /** Still used for the local-only administrator seeded by LocalAdminInitializer. */
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    /**
-     * Supports a single-page app safely: browser requests send the raw token
-     * from the XSRF-TOKEN cookie in the X-XSRF-TOKEN header, while server-rendered
-     * forms keep Spring Security's XOR-masked token behavior.
-     */
-    private static final class SpaCsrfTokenRequestHandler
-            extends CsrfTokenRequestAttributeHandler {
-
-        private final CsrfTokenRequestHandler plainTokenHandler =
-            new CsrfTokenRequestAttributeHandler();
-        private final CsrfTokenRequestHandler xorTokenHandler =
-            new XorCsrfTokenRequestAttributeHandler();
-
-        @Override
-        public void handle(
-                HttpServletRequest request,
-                HttpServletResponse response,
-                Supplier<CsrfToken> csrfToken) {
-            CsrfToken token = csrfToken.get();
-            request.setAttribute(RAW_CSRF_TOKEN_ATTRIBUTE, token.getToken());
-            xorTokenHandler.handle(request, response, () -> token);
-        }
-
-        @Override
-        public String resolveCsrfTokenValue(
-                HttpServletRequest request, CsrfToken csrfToken) {
-            String headerValue = request.getHeader(csrfToken.getHeaderName());
-            return (StringUtils.hasText(headerValue) ? plainTokenHandler : xorTokenHandler)
-                .resolveCsrfTokenValue(request, csrfToken);
-        }
     }
 }

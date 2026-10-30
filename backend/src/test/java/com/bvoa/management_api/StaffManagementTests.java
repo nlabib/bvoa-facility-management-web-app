@@ -1,6 +1,7 @@
 package com.bvoa.management_api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -9,7 +10,6 @@ import com.bvoa.facilitymanagement.repositories.StaffUserRepository;
 import com.bvoa.facilitymanagement.services.StaffManagementService;
 import com.bvoa.facilitymanagement.services.StaffManagementService.CreateRoleRequest;
 import com.bvoa.facilitymanagement.services.StaffManagementService.CreateStaffRequest;
-import com.bvoa.facilitymanagement.services.StaffManagementService.UpdateOwnAccountRequest;
 import com.bvoa.facilitymanagement.services.StaffManagementService.UpdateRolePermissionsRequest;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,7 +66,7 @@ class StaffManagementTests {
         assertEquals(List.of("TEST_PERMISSION"), role.permissions());
 
         var created = staffManagement.createStaffMember(FACILITY_ID, new CreateStaffRequest(
-            " New.Staff@Example.org ", "long-enough-test-password", List.of(role.code())));
+            " New.Staff@Example.org ", List.of(role.code())));
 
         assertEquals("new.staff@example.org", created.email());
         assertTrue(jdbc.queryForObject("""
@@ -77,28 +77,26 @@ class StaffManagementTests {
                 WHERE fsr.facility_id = ? AND s.email = ? AND r.code = ?
             )
             """, Boolean.class, FACILITY_ID, created.email(), role.code()));
-        assertTrue(passwordEncoder.matches("long-enough-test-password",
-            staffUsers.findByEmailIgnoreCase(created.email()).orElseThrow().getPasswordHash()));
+        assertNull(staffUsers.findByEmailIgnoreCase(created.email()).orElseThrow().getPasswordHash());
         assertEquals(List.of(role.code()), staffManagement.getFacilityStaff(FACILITY_ID).staff().stream()
             .filter(member -> member.email().equals(created.email()))
             .findFirst().orElseThrow().roles());
     }
 
     @Test
-    void updatesOnlyTheAuthenticatedStaffAccountAfterVerifyingCurrentPassword() {
-        StaffUser staffUser = new StaffUser();
-        staffUser.setEmail("new.staff@example.org");
-        staffUser.setPasswordHash(passwordEncoder.encode("original-password"));
-        staffUser.setEnabled(true);
-        staffUser = staffUsers.saveAndFlush(staffUser);
+    void addingAnExistingSignedUpAccountApprovesItAtTheFacility() {
+        var role = staffManagement.createRole(new CreateRoleRequest(
+            "test_staff", "Test Staff", "A test role", List.of("TEST_PERMISSION")));
+        StaffUser signedUp = new StaffUser();
+        signedUp.setEmail("new.staff@example.org");
+        signedUp.setEnabled(true);
+        staffUsers.saveAndFlush(signedUp);
 
-        String updatedEmail = staffManagement.updateOwnAccount(staffUser.getEmail(),
-            new UpdateOwnAccountRequest("original-password", "updated.staff@example.org", "replacement-password"));
+        staffManagement.createStaffMember(FACILITY_ID, new CreateStaffRequest("new.staff@example.org", List.of(role.code())));
 
-        StaffUser updated = staffUsers.findByEmailIgnoreCase(updatedEmail).orElseThrow();
-        assertEquals("updated.staff@example.org", updated.getEmail());
-        assertTrue(passwordEncoder.matches("replacement-password", updated.getPasswordHash()));
-        assertTrue(staffUsers.findByEmailIgnoreCase("new.staff@example.org").isEmpty());
+        assertEquals(List.of(role.code()), staffManagement.getFacilityStaff(FACILITY_ID).staff().stream()
+            .filter(member -> member.email().equals("new.staff@example.org"))
+            .findFirst().orElseThrow().roles());
     }
 
     @Test
