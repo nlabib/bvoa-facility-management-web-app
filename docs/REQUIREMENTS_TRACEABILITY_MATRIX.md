@@ -1,8 +1,8 @@
 # Requirements Traceability Matrix (RTM)
 
 **Project:** BVoA Facility Management Web App  
-**Version:** 0.2
-**Updated:** October 26, 2026
+**Version:** 0.3
+**Updated:** October 30, 2026
 **Status convention:** `Planned — not verified` means the requirement is in the approved working baseline but has not yet been verified as delivered. `Implemented — pending acceptance` means code and targeted automated evidence exist, but release/feature acceptance remains outstanding.
 
 ## Purpose and scope
@@ -24,11 +24,11 @@ The intended core deliverable is the daily shelter workflow: guest management an
 
 Workflow-level tracing (requirement ↔ workflow) and the list of remaining features with their origins live in [WORKFLOW_TRACEABILITY.md](WORKFLOW_TRACEABILITY.md).
 
-## Implementation update — October 26, 2026
+## Implementation update — October 30, 2026
 
 The project now has protected API routes, staff password sign-in, server-side sessions, CSRF protection, credentialed browser requests, and session-aware guest API calls. `GuestSecurityTests` provides passing automated evidence for unauthenticated rejection, CSRF enforcement, authenticated reads/mutations, and password-login session access; see [TESTING.md](TESTING.md).
 
-The configurable authorization database model (roles, permissions, role permissions, facility assignments, and individual facility overrides) is present. Guest and reservation operations now use facility-scoped permission checks. Administrative role-management screens/endpoints and the remaining resource-level checks remain future work, so related requirements are correctly retained as `In progress`.
+The configurable authorization database model (roles, permissions, role permissions, facility assignments, and individual facility overrides) is present. Guest and reservation operations use facility-scoped permission checks. Administrators can now create, edit, and remove staff roles; create staff accounts; and update staff-role assignments for a facility. Resource and sensitive-workflow authorization coverage is still incomplete, so the related requirements remain `In progress`.
 
 The reservation and Guest List foundation is implemented: a name-only request is
 separate from a guest profile, a reservation retains the nightly operational
@@ -36,9 +36,13 @@ record, PostgreSQL partial unique indexes prevent concurrent active-bin
 collisions, and front-entrance/storage-area confirmations are independently
 retained. The date-driven Guest List supports guest search/creation, duplicate
 prevention, linked profiles, notes, status changes, printed output, logical
-removal, and bin selection by public bin label. The program/no-show policy
-processor, capacity display, and PostgreSQL concurrency acceptance evidence are
-still outstanding.
+removal, and bin selection by public bin label. Guest profiles now support
+middle/preferred names, activity-history viewing, suspension history and
+creation/lifting, and duplicate-profile merging. Staff can record attendance
+from the Guest List and review activity history; administrators can manage
+basic facility settings, suspension rules, staff roles, and storage-bin
+inventory. The program/no-show policy processor, capacity display, full
+room/storage configuration, and acceptance evidence remain outstanding.
 
 ## Status values
 
@@ -65,18 +69,18 @@ still outstanding.
 | FR-09 | The system supports approved late arrivals and separate ordinary/reserved-placement no-show processes. | Core | SRC-02 No-Show Processing; Call-In workflow | AT-FR-09 late exceptions, 7:45 reserved and 8:00 ordinary paths | Planned — not verified |
 | FR-10 | The system supports configurable reservation rules for program participants with special benefits. | Core | SRC-02 Program-Specific Operating Rules | AT-FR-10 program-rule application test | Planned — not verified |
 | FR-11 | Staff can record participation in services and activities. | Conditional | SRC-02 Activity Tracking | AT-FR-11 activity recording and invalid-entry test | In progress |
-| FR-12 | Staff can view guest activity and attendance histories. | Conditional | SRC-01; SRC-04 activity scenarios | AT-FR-12 history accuracy and guest-isolation test | Planned — not verified |
+| FR-12 | Staff can view guest activity and attendance histories. | Conditional | SRC-01; SRC-04 activity scenarios | AT-FR-12 history accuracy and guest-isolation test; `ActivityHistoryTests` targeted evidence | In progress |
 | FR-13 | Administrators can configure additional activity and service types. | Conditional | SRC-01 | AT-FR-13 authorized activity-type configuration | Planned — not verified |
 | FR-14 | The system supports multiple shelter locations. | Core | SRC-01; SRC-05 architecture | AT-FR-14 location-specific data and capacity test | Planned — not verified |
-| FR-15 | Administrators can configure capacity, rooms, and storage spaces. | Core | SRC-02 Storage and Linen | AT-FR-15 authorized resource configuration test | Planned — not verified |
+| FR-15 | Administrators can configure capacity, rooms, and storage spaces. | Core | SRC-02 Storage and Linen | AT-FR-15 authorized resource configuration test; storage-bin inventory management is implemented | In progress |
 | FR-16 | Staff can assign, update, and reassign guest storage bins. | Core | SRC-02 Storage and Linen | AT-FR-16 assignment, reassignment, and availability test | Implemented — pending acceptance |
 | FR-17 | Staff can record linen usage and identify linens requiring washing. | Core | SRC-02 Storage and Linen | AT-FR-17 counter/threshold and reassignment-reset test | Planned — not verified |
 | FR-18 | Staff can print a wash list and bulk-mark linens clean after laundering. | Core | SRC-02 Storage and Linen | AT-FR-18 printable list and bulk-clean test | Planned — not verified |
-| FR-19 | Staff can record suspensions with reason and applicable period. | Core | SRC-02 Guest Profile and Intake | AT-FR-19 suspension creation and audit-visible details | Planned — not verified |
-| FR-20 | Administrators can configure and modify suspension rules. | Core | SRC-01 | AT-FR-20 authorization and rule-change effect test | Planned — not verified |
-| FR-21 | Authorized users can see suspension information and earliest return date. | Core | SRC-02 Call-In workflow | AT-FR-21 suspension display and date calculation test | Planned — not verified |
+| FR-19 | Staff can record suspensions with reason and applicable period. | Core | SRC-02 Guest Profile and Intake | AT-FR-19 suspension creation and audit-visible details; `GuestSuspensionTests` targeted evidence | In progress |
+| FR-20 | Administrators can configure and modify suspension rules. | Core | SRC-01 | AT-FR-20 authorization and rule-change effect test; facility rule configuration is implemented | In progress |
+| FR-21 | Authorized users can see suspension information and earliest return date. | Core | SRC-02 Call-In workflow | AT-FR-21 suspension display and date calculation test; `GuestSuspensionTests` targeted evidence | In progress |
 | FR-22 | Suspended guests cannot receive reservations when ineligible. | Core | SRC-02 Call-In workflow | AT-FR-22 blocked add action/server-side denial test | Planned — not verified |
-| FR-23 | Staff can initiate a suspension directly from a guest profile. | Core | SRC-02 Guest Profile and Intake | AT-FR-23 profile-level suspension action test | Planned — not verified |
+| FR-23 | Staff can initiate a suspension directly from a guest profile. | Core | SRC-02 Guest Profile and Intake | AT-FR-23 profile-level suspension action test; `GuestSuspensionTests` targeted evidence | In progress |
 | FR-24 | The system supports Emergency Shelter, Community Impact, and County initiative programs with distinct rules. | Core | SRC-02 Program-Specific Operating Rules | AT-FR-24 rule differentiation, including Community Impact exception | Planned — not verified |
 | FR-25 | Program managers can add/remove participants in assigned programs. | Conditional | SRC-01 | AT-FR-25 program-manager authorization and membership test | Planned — not verified |
 | FR-26 | Participants are associated with programs and receive their applicable reservation benefits. | Core | SRC-02 Program-Specific Operating Rules | AT-FR-26 membership-to-benefit integration test | Planned — not verified |
@@ -89,7 +93,7 @@ still outstanding.
 | FR-33 | Users can report reservation outcomes, call-ins, and actual stays. | Conditional | SRC-02 Reporting | AT-FR-33 report reconciliation test | Planned — not verified |
 | FR-34 | Users can report service and activity participation. | Conditional | SRC-02 Reporting | AT-FR-34 activity-report accuracy test | Planned — not verified |
 | FR-35 | Users can report selected date ranges. | Conditional | SRC-02 Reporting | AT-FR-35 date-boundary/range test | Planned — not verified |
-| FR-36 | Administrators can assign roles to user accounts. | Conditional | SRC-01; SRC-06 | AT-FR-36 role-assignment UI/API and effect test | In progress |
+| FR-36 | Administrators can assign roles to user accounts. | Conditional | SRC-01; SRC-06 | AT-FR-36 role-assignment UI/API and effect test; `StaffManagementTests` targeted evidence | In progress |
 | FR-37 | Features and guest information are restricted by assigned roles/permissions. | Core | SRC-01; SRC-02 baseline employee visibility; SRC-06 | AT-FR-37 facility-permission authorization matrix test | In progress |
 | FR-38 | The system supports administrator, staff, and program-manager access levels. | Core | SRC-01; SRC-06 | AT-FR-38 configured representative-role access test | In progress |
 
@@ -127,7 +131,7 @@ These items are explicitly optional. Promote an item to a committed release scop
 
 | ID | Requirement / concise acceptance outcome | Delivery scope | Business-rule trace | Planned verification | Status |
 | --- | --- | --- | --- | --- | --- |
-| FR-NTH-01 | Staff can identify and merge duplicate profiles. | Nice-to-have | SRC-01; SRC-02 duplicate detection | AT-NTH-01 duplicate merge/history-preservation test | Planned — not verified |
+| FR-NTH-01 | Staff can identify and merge duplicate profiles. | Nice-to-have | SRC-01; SRC-02 duplicate detection | AT-NTH-01 duplicate merge/history-preservation test; suspension-transfer coverage in `GuestSuspensionTests` | In progress |
 | FR-NTH-02 | Administrators can schedule activity days and show only today’s activities. | Nice-to-have | SRC-01; SRC-02 Activity Tracking | AT-NTH-02 schedule-driven activity display test | Planned — not verified |
 | FR-NTH-03 | Administrators can configure room accessibility and occupancy restrictions. | Nice-to-have | SRC-01 | AT-NTH-03 room-attribute configuration test | Planned — not verified |
 | FR-NTH-04 | Storage-bin selection prioritizes prior usage and linen cleanliness. | Nice-to-have | SRC-01; SRC-02 Storage and Linen | AT-NTH-04 ordered-bin recommendation test | Planned — not verified |
