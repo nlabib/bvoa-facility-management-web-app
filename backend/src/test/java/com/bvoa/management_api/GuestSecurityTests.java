@@ -1,13 +1,11 @@
 package com.bvoa.management_api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -15,26 +13,35 @@ import com.bvoa.facilitymanagement.models.Guest;
 import com.bvoa.facilitymanagement.models.StaffUser;
 import com.bvoa.facilitymanagement.repositories.GuestRepository;
 import com.bvoa.facilitymanagement.repositories.StaffUserRepository;
-import jakarta.servlet.http.Cookie;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
-@SpringBootTest
+/*
+ * The mocked JwtDecoder gives this class its own application context, so it
+ * also gets its own in-memory database instead of recreating the shared one.
+ */
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:bvoa_security;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
 class GuestSecurityTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    /** Stands in for Supabase's signing keys so tests can present chosen tokens. */
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @Autowired
     private StaffUserRepository staffUsers;
@@ -96,23 +103,12 @@ class GuestSecurityTests {
             .andExpect(status().isForbidden());
     }
 
-    @Test
-    void stateChangingRequestWithoutCsrfTokenIsRejected() throws Exception {
-        mockMvc.perform(post("/api/facilities/1/guests")
-                .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
-                .contentType("application/json")
-                .content("{\"firstName\":\"Casey\",\"lastName\":\"Guest\"}"))
-            .andExpect(status().isForbidden());
-    }
 
     @Test
-    void authenticatedStateChangingRequestWithCsrfTokenIsAccepted() throws Exception {
-        Cookie csrfCookie = requestCsrfCookie();
+    void authenticatedStaffCanCreateGuest() throws Exception {
 
         mockMvc.perform(post("/api/facilities/1/guests")
                 .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
-                .cookie(csrfCookie)
-                .header("X-XSRF-TOKEN", csrfCookie.getValue())
                 .contentType("application/json")
                 .content("{\"firstName\":\"Casey\",\"middleNames\":\"Taylor\",\"lastName\":\"Guest\"}"))
             .andExpect(status().isCreated())
@@ -122,12 +118,9 @@ class GuestSecurityTests {
 
     @Test
     void authenticatedStaffCanCreateNameOnlyGuestFromGuestList() throws Exception {
-        Cookie csrfCookie = requestCsrfCookie();
 
         mockMvc.perform(post("/api/facilities/1/guests")
                 .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
-                .cookie(csrfCookie)
-                .header("X-XSRF-TOKEN", csrfCookie.getValue())
                 .contentType("application/json")
                 .content("{\"firstName\":\"Alice\",\"lastName\":\"\"}"))
             .andExpect(status().isCreated())
@@ -140,12 +133,9 @@ class GuestSecurityTests {
         guest.setFirstName("Morgan");
         guest.setLastName("Smith");
         guest = guests.save(guest);
-        Cookie csrfCookie = requestCsrfCookie();
 
         mockMvc.perform(put("/api/facilities/1/guests/{id}", guest.getId())
                 .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
-                .cookie(csrfCookie)
-                .header("X-XSRF-TOKEN", csrfCookie.getValue())
                 .contentType("application/json")
                 .content("""
                     {"firstName":"Morgan","preferredName":"MJ","middleNames":"Jordan","lastName":"Smith","dateOfBirth":"1990-01-02","gender":"Non-binary","disabilityAffectsMovement":true,"mobilityDisabilityDetails":"Uses a cane","profilePhotoUrl":"https://example.org/morgan.jpg"}
@@ -178,12 +168,9 @@ class GuestSecurityTests {
         guest.setMiddleNames("Jordan");
         guest.setLastName("Smith");
         guest = guests.save(guest);
-        Cookie csrfCookie = requestCsrfCookie();
 
         mockMvc.perform(put("/api/facilities/1/guests/{id}", guest.getId())
                 .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF"))
-                .cookie(csrfCookie)
-                .header("X-XSRF-TOKEN", csrfCookie.getValue())
                 .contentType("application/json")
                 .content("""
                     {"id":%d,"name":"Morgan Jordan Smith","firstName":"Morgan","middleNames":"Jordan","lastName":"Jones","disabilityAffectsMovement":false}
@@ -212,93 +199,64 @@ class GuestSecurityTests {
     }
 
     @Test
-    void successfulLoginCreatesASessionThatCanAccessProtectedApi() throws Exception {
-        Cookie csrfCookie = requestCsrfCookie();
+    void verifiedSupabaseTokenReachesTheApiAsTheStaffMember() throws Exception {
+        givenSupabaseToken("valid-token", "Staff@Example.org");
 
-        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
-                .cookie(csrfCookie)
-                .header("X-XSRF-TOKEN", csrfCookie.getValue())
-                .param("username", "staff@example.org")
-                .param("password", "correct-horse-battery-staple"))
-            .andExpect(status().isNoContent())
-            .andReturn();
-
-        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
-        assertNotNull(session);
-
-        mockMvc.perform(get("/api/facilities/1/guests").session(session))
+        mockMvc.perform(get("/api/facilities/1/guests").header("Authorization", "Bearer valid-token"))
             .andExpect(status().isOk());
     }
 
     @Test
-    void localAdminCanUpdateOwnAccountWithoutChangingLocalhostEmail() throws Exception {
-        StaffUser staffUser = staffUsers.findByEmailIgnoreCase("staff@example.org").orElseThrow();
-        staffUser.setEmail("admin@localhost");
-        staffUsers.saveAndFlush(staffUser);
-        Cookie csrfCookie = requestCsrfCookie();
+    void firstSignInCreatesAnAccountWithNoAccessUntilApproved() throws Exception {
+        givenSupabaseToken("new-user-token", "new.signup@example.org");
 
-        mockMvc.perform(put("/api/staff/me")
-                .with(user("admin@localhost"))
-                .cookie(csrfCookie)
-                .header("X-XSRF-TOKEN", csrfCookie.getValue())
-                .contentType("application/json")
-                .content("""
-                    {"currentPassword":"correct-horse-battery-staple","email":"admin@localhost"}
-                    """))
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer new-user-token"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.email").value("admin@localhost"))
-            .andExpect(jsonPath("$.reauthenticate").value("true"));
+            .andExpect(jsonPath("$.email").value("new.signup@example.org"))
+            .andExpect(jsonPath("$.approved").value(false));
+        mockMvc.perform(get("/api/facilities/1/guests").header("Authorization", "Bearer new-user-token"))
+            .andExpect(status().isForbidden());
+
+        StaffUser created = staffUsers.findByEmailIgnoreCase("new.signup@example.org").orElseThrow();
+        assertNull(created.getPasswordHash());
     }
 
     @Test
-    void loggedInStaffCanUpdateTheirOwnPasswordWithRefreshedCsrfToken() throws Exception {
-        Cookie loginCsrfCookie = requestCsrfCookie();
-        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
-                .cookie(loginCsrfCookie)
-                .header("X-XSRF-TOKEN", loginCsrfCookie.getValue())
-                .param("username", "staff@example.org")
-                .param("password", "correct-horse-battery-staple"))
-            .andExpect(status().isNoContent())
-            .andReturn();
-        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
-        assertNotNull(session);
+    void approvedStaffIsReportedAsApproved() throws Exception {
+        givenSupabaseToken("valid-token", "staff@example.org");
 
-        Cookie updateCsrfCookie = requestCsrfCookie(session);
-        mockMvc.perform(put("/api/staff/me")
-                .session(session)
-                .cookie(updateCsrfCookie)
-                .header("X-XSRF-TOKEN", updateCsrfCookie.getValue())
-                .contentType("application/json")
-                .content("""
-                    {"currentPassword":"correct-horse-battery-staple","email":"staff@example.org","newPassword":"replacement-password"}
-                    """))
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer valid-token"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.reauthenticate").value("true"));
-
-        assertTrue(passwordEncoder.matches("replacement-password",
-            staffUsers.findByEmailIgnoreCase("staff@example.org").orElseThrow().getPasswordHash()));
+            .andExpect(jsonPath("$.approved").value(true));
     }
 
-    private Cookie requestCsrfCookie() throws Exception {
-        return requestCsrfCookie(null);
+    @Test
+    void disabledStaffAccountIsRejected() throws Exception {
+        StaffUser staffUser = staffUsers.findByEmailIgnoreCase("staff@example.org").orElseThrow();
+        staffUser.setEnabled(false);
+        staffUsers.saveAndFlush(staffUser);
+        givenSupabaseToken("valid-token", "staff@example.org");
+
+        mockMvc.perform(get("/api/facilities/1/guests").header("Authorization", "Bearer valid-token"))
+            .andExpect(status().isUnauthorized());
     }
 
-    private Cookie requestCsrfCookie(MockHttpSession session) throws Exception {
-        var request = get("/api/auth/csrf");
-        if (session != null) {
-            request.session(session);
-        }
-        MvcResult result = mockMvc.perform(request)
-            .andExpect(status().isOk())
-            .andExpect(cookie().exists("XSRF-TOKEN"))
-            .andReturn();
+    @Test
+    void invalidTokenIsRejected() throws Exception {
+        when(jwtDecoder.decode("forged")).thenThrow(new BadJwtException("bad signature"));
 
-        Cookie csrfCookie = result.getResponse().getCookie("XSRF-TOKEN");
-        assertNotNull(csrfCookie);
-        Matcher tokenMatcher = Pattern.compile("\"token\":\"([^\"]+)\"")
-            .matcher(result.getResponse().getContentAsString());
-        assertTrue(tokenMatcher.find());
-        assertEquals(csrfCookie.getValue(), tokenMatcher.group(1));
-        return csrfCookie;
+        mockMvc.perform(get("/api/facilities/1/guests").header("Authorization", "Bearer forged"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    private void givenSupabaseToken(String token, String email) {
+        when(jwtDecoder.decode(token)).thenReturn(Jwt.withTokenValue(token)
+            .header("alg", "ES256")
+            .subject("supabase-user-id")
+            .claim("email", email)
+            .audience(List.of("authenticated"))
+            .issuedAt(Instant.now())
+            .expiresAt(Instant.now().plusSeconds(3600))
+            .build());
     }
 }

@@ -11,13 +11,10 @@ import {
   updateFacilityStaffRoles,
   updateRoleDetails,
   updateRolePermissions,
-  updateOwnAccount,
   type RoleView,
   type StaffMemberView,
 } from "../../api/staffManagementApi";
-import { clearCsrfToken } from "../../services/api";
-import { getCurrentStaffMember } from "../../services/auth";
-import { useNavigate } from "@tanstack/react-router";
+import { changePassword, getCurrentStaffMember } from "../../services/auth";
 
 function errorText(error: unknown, fallback: string) {
   if (axios.isAxiosError(error) && typeof error.response?.data?.message === "string") {
@@ -28,7 +25,6 @@ function errorText(error: unknown, fallback: string) {
 
 export default function StaffRoleManagement() {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const createRoleForm = useRef<HTMLFormElement>(null);
   const [selectedRoleCodes, setSelectedRoleCodes] = useState<string[]>([]);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
@@ -45,11 +41,10 @@ export default function StaffRoleManagement() {
     queryFn: getStaffManagement,
   });
   const accountMutation = useMutation({
-    mutationFn: updateOwnAccount,
-    onSuccess: async () => {
-      clearCsrfToken();
-      await queryClient.clear();
-      await navigate({ to: "/login" });
+    mutationFn: changePassword,
+    onSuccess: () => {
+      const form = document.getElementById("account-form") as HTMLFormElement | null;
+      form?.reset();
     },
   });
   const createStaffMutation = useMutation({
@@ -106,11 +101,7 @@ export default function StaffRoleManagement() {
   function submitAccount(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    accountMutation.mutate({
-      currentPassword: String(form.get("currentPassword")),
-      email: String(form.get("email")).trim(),
-      newPassword: String(form.get("newPassword") ?? "") || undefined,
-    });
+    accountMutation.mutate(String(form.get("newPassword")));
   }
 
   function submitStaff(event: React.SubmitEvent<HTMLFormElement>) {
@@ -118,7 +109,6 @@ export default function StaffRoleManagement() {
     const form = new FormData(event.currentTarget);
     createStaffMutation.mutate({
       email: String(form.get("email")).trim(),
-      password: String(form.get("password")),
       roleCodes: selectedRoleCodes,
     });
   }
@@ -206,26 +196,21 @@ export default function StaffRoleManagement() {
       <section className="rounded-lg border border-gray-200 bg-white p-6">
         <h3 className="mb-1 text-lg font-semibold">My account</h3>
         <p className="mb-4 text-sm text-gray-600">
-          Confirm your current password to change your email or password. You’ll be signed out after saving.
+          Signed in as {account.data?.email ?? "…"}. Your password is managed by Supabase Auth.
         </p>
         {account.isPending && <p className="text-sm text-gray-500">Loading account…</p>}
         {account.isError && <p role="alert" className="text-sm text-red-600">Could not load your account.</p>}
-        {account.data && <form onSubmit={submitAccount} className="grid gap-4 md:grid-cols-2">
-          <label className="text-sm font-medium">Email
-            <input name="email" type="email" required maxLength={320} defaultValue={account.data.email} className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
-          </label>
-          <label className="text-sm font-medium">Current password
-            <input name="currentPassword" type="password" required maxLength={72} autoComplete="current-password" className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
-          </label>
+        {account.data && <form id="account-form" onSubmit={submitAccount} className="grid gap-4 md:grid-cols-2">
           <label className="text-sm font-medium">New password
-            <input name="newPassword" type="password" minLength={12} maxLength={72} autoComplete="new-password" placeholder="Leave blank to keep current password" className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
+            <input name="newPassword" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
           </label>
           <div className="flex items-end">
             <button type="submit" disabled={accountMutation.isPending} className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50">
-              {accountMutation.isPending ? "Saving…" : "Update account"}
+              {accountMutation.isPending ? "Saving…" : "Change password"}
             </button>
           </div>
-          {accountMutation.isError && <p role="alert" className="text-sm text-red-600 md:col-span-2">{errorText(accountMutation.error, "Could not update your account.")}</p>}
+          {accountMutation.isSuccess && <p role="status" className="text-sm text-green-700 md:col-span-2">Password changed.</p>}
+          {accountMutation.isError && <p role="alert" className="text-sm text-red-600 md:col-span-2">{accountMutation.error instanceof Error && accountMutation.error.message ? accountMutation.error.message : "Could not change your password."}</p>}
         </form>}
       </section>
 
@@ -240,14 +225,14 @@ export default function StaffRoleManagement() {
 
       {management.data && <>
         <section className="rounded-lg border border-gray-200 bg-white p-6">
-          <h3 className="mb-4 text-lg font-semibold">Create Staff Account</h3>
+          <h3 className="mb-1 text-lg font-semibold">Add or Approve Staff</h3>
+          <p className="mb-4 text-sm text-gray-600">
+            Give an email roles at this facility. If they already created an account, this approves it; otherwise the roles are ready when they sign up with that email.
+          </p>
           <form id="create-staff-form" onSubmit={submitStaff} className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <label className="text-sm font-medium">Email
                 <input name="email" type="email" required maxLength={320} className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
-              </label>
-              <label className="text-sm font-medium">Temporary password
-                <input name="password" type="password" required minLength={12} maxLength={72} autoComplete="new-password" className="mt-1 h-10 w-full rounded-md border px-3 font-normal" />
               </label>
             </div>
             <fieldset>
@@ -260,7 +245,7 @@ export default function StaffRoleManagement() {
               </div>
             </fieldset>
             <button type="submit" disabled={createStaffMutation.isPending || selectedRoleCodes.length === 0} className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-              {createStaffMutation.isPending ? "Creating…" : "Create Staff Account"}
+              {createStaffMutation.isPending ? "Saving…" : "Add or Approve Staff"}
             </button>
             {createStaffMutation.isError && <p role="alert" className="text-sm text-red-600">{errorText(createStaffMutation.error, "Could not create staff account.")}</p>}
             {createStaffMutation.isSuccess && <p role="status" className="text-sm text-green-700">Staff account created.</p>}

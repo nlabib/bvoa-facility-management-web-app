@@ -1,4 +1,4 @@
-import { api, getCsrfToken } from "../services/api";
+import { api } from "../services/api";
 
 const facilityId = import.meta.env.VITE_FACILITY_ID
   ?? (import.meta.env.DEV ? "1" : undefined);
@@ -38,9 +38,12 @@ export function getStaffManagement(): Promise<StaffManagementData> {
     .then((response) => response.data);
 }
 
+/**
+ * Gives an email roles at this facility. If the person already signed up this
+ * approves them; otherwise the roles are waiting when they sign up.
+ */
 export function createStaffMember(input: {
   email: string;
-  password: string;
   roleCodes: string[];
 }): Promise<StaffMemberView> {
   return api.post<StaffMemberView>(`${getFacilityStaffPath()}/staff`, input)
@@ -96,15 +99,3 @@ export function removeStaffFromFacility(email: string): Promise<void> {
   return api.delete(`${getFacilityStaffPath()}/staff/${encodeURIComponent(email)}`);
 }
 
-export function updateOwnAccount(input: {
-  currentPassword: string;
-  email: string;
-  newPassword?: string;
-}): Promise<{ email: string; reauthenticate: string }> {
-  return getCsrfToken().then((csrfToken) =>
-    api.put<{ email: string; reauthenticate: string }>("/staff/me", input, {
-      headers: { "X-XSRF-TOKEN": csrfToken },
-    }),
-  )
-    .then((response) => response.data);
-}

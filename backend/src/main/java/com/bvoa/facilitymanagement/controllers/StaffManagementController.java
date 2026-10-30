@@ -9,18 +9,14 @@ import com.bvoa.facilitymanagement.services.StaffManagementService.RoleView;
 import com.bvoa.facilitymanagement.services.StaffManagementService.UpdateRoleDetailsRequest;
 import com.bvoa.facilitymanagement.services.StaffManagementService.UpdateRolePermissionsRequest;
 import com.bvoa.facilitymanagement.services.StaffManagementService.UpdateStaffRolesRequest;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -53,7 +49,7 @@ public class StaffManagementController {
             @PathVariable Long facilityId,
             @Valid @RequestBody CreateStaffPayload payload) {
         return staffManagement.createStaffMember(facilityId,
-            new CreateStaffRequest(payload.email(), payload.password(), payload.roleCodes()));
+            new CreateStaffRequest(payload.email(), payload.roleCodes()));
     }
 
     @PostMapping("/api/facilities/{facilityId}/staff-management/roles")
@@ -110,25 +106,9 @@ public class StaffManagementController {
         staffManagement.removeStaffFromFacility(facilityId, email);
     }
 
-    @PutMapping("/api/staff/me")
-    public Map<String, String> updateOwnAccount(
-            Authentication authentication,
-            @Valid @RequestBody UpdateOwnAccountPayload payload,
-            HttpServletRequest request) {
-        String email = staffManagement.updateOwnAccount(authentication.getName(),
-            new StaffManagementService.UpdateOwnAccountRequest(
-                payload.currentPassword(), payload.email(), payload.newPassword()));
-        var session = request.getSession(false);
-        if (session != null) {
-            session.invalidate();
-        }
-        SecurityContextHolder.clearContext();
-        return Map.of("email", email, "reauthenticate", "true");
-    }
 
     public record CreateStaffPayload(
         @NotBlank @Email @Size(max = 320) String email,
-        @NotBlank @Size(min = 12, max = 72) String password,
         @NotEmpty List<@NotBlank String> roleCodes
     ) {}
 
@@ -148,9 +128,4 @@ public class StaffManagementController {
 
     public record UpdateStaffRolesPayload(@NotEmpty List<@NotBlank String> roleCodes) {}
 
-    public record UpdateOwnAccountPayload(
-        @NotBlank @Size(max = 72) String currentPassword,
-        @NotBlank @Size(max = 320) String email,
-        @Size(min = 12, max = 72) String newPassword
-    ) {}
 }

@@ -22,7 +22,8 @@ public class StaffUser {
     @Column(nullable = false, unique = true, length = 320)
     private String email;
 
-    @Column(name = "password_hash", nullable = false, length = 255)
+    /** Only set for the local-only administrator; real staff sign in with Supabase Auth. */
+    @Column(name = "password_hash", length = 255)
     private String passwordHash;
 
     @Column(nullable = false)

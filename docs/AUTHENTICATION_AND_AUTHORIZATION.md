@@ -1,52 +1,29 @@
 # Authentication, Sessions, and Facility Permissions
 
-**Status:** Implemented in the application. Production activation still requires a verified Flyway baseline for the existing hosted schema and at least one provisioned staff account.
+**Status:** Implemented. Staff sign in with Supabase Auth; production activation still requires a hosted API and a verified Flyway baseline for the existing hosted schema.
 
-## What is protected
+## Sign-in with Supabase Auth
 
-The backend uses Spring Security and server-side HTTP sessions. All `/api/**` routes require an authenticated session except:
+Staff sign in and sign up with **Supabase Auth** (email and password) in the browser. Supabase keeps the passwords; the API never sees them.
 
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /api/auth/csrf` | Creates/exposes the browser CSRF token. |
-| `POST /api/auth/login` | Processes form-encoded credentials. |
-| `GET /actuator/health` | Health probe. |
+1. The login page (`frontend/src/pages/LoginPage.tsx`) calls `supabase.auth.signInWithPassword` or `supabase.auth.signUp` (`frontend/src/services/auth.ts`). Sign-up sends a confirmation email; the person must follow the link before they can sign in.
+2. supabase-js keeps the session and refreshes the access token. `frontend/src/services/api.ts` adds `Authorization: Bearer <access token>` to every API request.
+3. The API (`SecurityConfig`) is a stateless OAuth2 resource server. It verifies the token's signature against the project's published keys (`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, ES256), its expiry, its issuer (`<SUPABASE_URL>/auth/v1`), and the `authenticated` audience. There is no server session and therefore no CSRF token.
+4. `SupabaseJwtAuthenticationConverter` takes the token's `email` and loads the matching `staff_users` row through `StaffAccountService`, creating it on first sign-in. Controllers keep receiving a `UserDetails` named by the email, so facility permission checks are unchanged.
 
-An unauthenticated request to any other API route receives `401 Unauthorized`. The security configuration is in `backend/src/main/java/com/bvoa/facilitymanagement/config/SecurityConfig.java`.
+All `/api/**` routes require a valid token except `GET /actuator/health`. A missing, expired, or forged token gets `401`.
 
-## Browser sign-in flow
+## Sign-up and approval
 
-1. The frontend calls `GET /api/auth/csrf`.
-2. The backend supplies an `XSRF-TOKEN` cookie and returns its value in the response body.
-3. The frontend retains that CSRF value in memory and sends it as `X-XSRF-TOKEN` with form-encoded `username` and `password` to `POST /api/auth/login`.
-4. On success, Spring Security creates an HTTP session and returns `204 No Content`.
-5. Protected routes use `GET /api/auth/me` to confirm the session. Logout posts to `/api/auth/logout`, which invalidates the server session and clears `JSESSIONID`.
+Anyone can create a Supabase account, but a new staff account has **no facility roles**, so every facility-scoped endpoint returns `403`. `GET /api/auth/me` returns `{ "email", "approved" }`; the app shows a "waiting for approval" notice while `approved` is false.
 
-The Axios configuration (`frontend/src/services/api.ts`) uses `withCredentials` and never stores an authentication token in local or session storage. `frontend/src/app/router.tsx` protects the application layout by calling `/api/auth/me`; client-side route hiding is therefore not the access-control boundary—the API is.
+An administrator approves someone on the Admin page under **Add or Approve Staff** by entering their email and choosing roles. If the person has not signed up yet, the roles are waiting for them when they do. `enabled=false` on `staff_users` blocks an account even with a valid token.
 
-## CSRF protection
+## Staff accounts
 
-CSRF protection is enabled for all state-changing requests, including login and logout. The SPA CSRF handler accepts the raw token sent by Axios in `X-XSRF-TOKEN`; this is necessary because Spring Security's default masked-token handler is intended for server-rendered forms. The frontend obtains that value from `/api/auth/csrf` and keeps it in memory instead of depending on JavaScript access to the API host's cookie. This works when the frontend and API are hosted on different origins; the API still validates the header against the cookie it receives.
+`staff_users` links a Supabase user (by email) to facility roles. `password_hash` is empty for Supabase users; it is only used by the local-development administrator. Password changes go through Supabase (`supabase.auth.updateUser`), from the Admin page's **My account** section.
 
-Do not disable CSRF to resolve a `403`. First obtain a token from `/api/auth/csrf`, retain the returned value in memory, and send it in the configured header.
-
-## Staff accounts and password handling
-
-`staff_users` holds global sign-in identities:
-
-- `email` is unique and normalized to lowercase by the entity.
-- `password_hash` must contain a BCrypt hash; never store or commit plaintext passwords.
-- `enabled=false` prevents sign-in.
-
-`StaffUserDetailsService` loads this record for Spring Security. A staff account alone does not grant access to a facility.
-
-For local development, run `docker compose up -d` from the repository root and
-start the backend with the `local` Spring profile. The local-only initializer
-creates `admin@localhost` with the default password `local-admin`, creates a
-local facility if needed, and assigns the `ADMIN` role to the account at every
-facility. The `ADMIN` role grants all facility permission codes. Set
-`LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD` to override the default login.
-Do not activate this profile or use these credentials in production.
+For local development, sign up in the app with the email you set as `LOCAL_ADMIN_EMAIL`; the `local` profile's initializer gives that email the `ADMIN` role at every facility. Do not activate this profile in production.
 
 ## Configurable facility-scoped authorization
 
@@ -106,12 +83,13 @@ not from the browser request body.
 
 | Variable | Local default | Production guidance |
 | --- | --- | --- |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Exact frontend origins, comma-separated; never `*` with sessions. |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Exact frontend origins, comma-separated. |
 | `VITE_API_URL` | `http://localhost:8080` | Public API origin, without `/api`. |
-| `SESSION_COOKIE_SAME_SITE` | `Lax` | Use `None` only for a cross-site HTTPS deployment. |
-| `SESSION_COOKIE_SECURE` | `false` | Set `true` in HTTPS production, especially with `SameSite=None`. |
+| `SUPABASE_URL` (API) | the BVoA project URL | Supabase project whose tokens the API accepts. |
+| `SUPABASE_JWT_SECRET` (API) | unset | Only for a project still signing tokens with the legacy shared secret. |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | the BVoA project | Public values; the publishable key only allows Supabase Auth calls. |
 
-Prefer frontend and API subdomains under one parent site (for example, `app.example.org` and `api.example.org`). If they are on unrelated sites, modern browsers can restrict session cookies even when CORS is correct.
+In the Supabase dashboard (Authentication > URL Configuration), set **Site URL** to the production frontend and add each frontend origin's `/login` page to **Redirect URLs**, so confirmation emails link back to the app.
 
 ### Local development administrator
 
@@ -128,10 +106,9 @@ Before production activation:
    migration history. Baseline Flyway at that verified version before enabling
    Flyway against the hosted database; do not separately apply the same
    migrations through Supabase.
-2. Create an enabled staff account with a BCrypt password hash through a controlled administrative procedure.
+2. Sign up with the first administrator's email, then give that account the `ADMIN` role in `facility_staff_roles` (once); after that, administrators approve others from the Admin page.
 3. Set the exact production frontend origin(s) in `CORS_ALLOWED_ORIGINS`.
-4. Set cookie security variables appropriate to the deployment topology.
-5. Set `DDL_AUTO=validate` against Supabase so Hibernate checks mappings without
+4. Set `DDL_AUTO=validate` against Supabase so Hibernate checks mappings without
    changing the schema. After baselining, set `SPRING_FLYWAY_ENABLED=true`;
    Flyway should be the only production migration runner.
 
@@ -141,9 +118,9 @@ Before production activation:
 
 - anonymous protected reads return `401`;
 - an authenticated staff identity can read protected data;
-- a state-changing request without CSRF receives `403`;
-- a matching CSRF cookie/header permits a protected mutation;
-- a successful password login creates a session that can access a protected endpoint.
+- a verified Supabase token reaches the API as that staff member; a forged token gets `401`;
+- first sign-in creates a staff account that `/api/auth/me` reports as not approved and that gets `403` on facility data;
+- a disabled staff account is rejected even with a valid token;
 - a staff member granted access at one facility is denied when changing the facility route.
 
 The application tests use the in-memory H2 configuration in
