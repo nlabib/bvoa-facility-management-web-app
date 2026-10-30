@@ -2,12 +2,12 @@
 
 | Piece | Where it runs | Pipeline |
 |---|---|---|
-| React frontend (`frontend/`) | Vercel | Vercel's GitHub integration: preview per PR, production on `main` |
+| React frontend (`frontend/`) | Vercel | `.github/workflows/vercel-deploy.yml`: preview per PR, production on `main` |
 | Postgres (schema in `supabase/migrations/`) | Supabase | Flyway applies migrations when enabled; `.github/workflows/supabase.yml` also validates SQL on a disposable Postgres |
 | Spring Boot API (`backend/`) | Not hosted yet (see below) | `ci.yml` tests it against PostgreSQL |
 | Tests, lint, build | GitHub Actions | `.github/workflows/ci.yml` |
 
-No GitHub secrets are needed for Vercel or Supabase.
+Vercel deploys need three GitHub secrets (see below); Supabase needs none.
 
 ## Architecture
 
@@ -75,10 +75,12 @@ The browser obtains `/api/auth/csrf`, then posts credentials to `/api/auth/login
    when Flyway is used; Flyway should be the sole production migration runner.
 
 ### 2. Vercel
-1. Import the GitHub repo at [vercel.com/new](https://vercel.com/new). Set **Root Directory** to `frontend`, framework Vite. Vercel's GitHub app then deploys every PR as a preview and `main` to production; no token is needed.
+1. Import the GitHub repo at [vercel.com/new](https://vercel.com/new). Set **Root Directory** to `frontend`, framework Vite.
 2. Project Settings > Environment Variables: add `VITE_API_URL` (the public backend URL) and `VITE_FACILITY_ID` for Production, and for Preview.
-
-On the Hobby plan, Vercel blocks deploys of commits whose author is not a member of the Vercel team. Move to Pro or add collaborators to the team if others push branches.
+3. Deploys run from GitHub Actions, not Vercel's Git integration. Vercel blocks Git-triggered deploys of commits whose author is not a member of the Vercel team (on any plan, unless each teammate has a seat), and on this repo most merge commits are authored by teammates. `frontend/vercel.json` therefore sets `git.deploymentEnabled: false`, and `.github/workflows/vercel-deploy.yml` deploys with the project owner's token instead. Add these repository secrets (Settings > Secrets and variables > Actions):
+   - `VERCEL_TOKEN`: create at [vercel.com/account/tokens](https://vercel.com/account/tokens), scoped to the team that owns the project.
+   - `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`: Vercel project Settings > General shows the Project ID; the team's ID is under team Settings > General. Running `npx vercel link` in `frontend/` also writes both to `frontend/.vercel/project.json` (not committed).
+   With the secrets in place, re-run the latest "Vercel deploy" workflow on `main` (Actions tab > Run workflow) to publish the current code.
 
 Branch protection on `main`: require the `backend`, `frontend` and `validate` checks.
 
@@ -86,11 +88,11 @@ Branch protection on `main`: require the `backend`, `frontend` and `validate` ch
 - **Pull request:** CI applies Flyway migrations to a clean disposable Postgres
   and validates Hibernate mappings. The Supabase migration workflow also checks
   the SQL scripts against disposable Postgres.
-- **Merge to main:** Vercel deploys production. Once the backend is hosted,
+- **Merge to main:** the Vercel deploy workflow builds and deploys production; each same-repo PR gets a preview URL in a comment. Once the backend is hosted,
   run Flyway against production after the existing Supabase schema has been
   safely baselined.
 
-Vercel reports each deploy to GitHub only as a `Vercel` commit status. `.github/workflows/github-deployments.yml` copies every successful one into the repo's Deployments list: **Production** (https://bvoa-facility-management-web-app.vercel.app) for commits on `main`, and **Preview** for other branches, linking the Vercel inspector page. It uses only `GITHUB_TOKEN`.
+The deploy workflow runs in GitHub's **Production** and **Preview** environments, so each deploy appears in the repo's Deployments list with its URL (production is https://bvoa-facility-management-web-app.vercel.app).
 
 ## Database changes
 Add a new file `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`; never edit
