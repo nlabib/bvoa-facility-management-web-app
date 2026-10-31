@@ -1,14 +1,4 @@
-import { api } from "../services/api";
-
-const facilityId = import.meta.env.VITE_FACILITY_ID
-    ?? (import.meta.env.DEV ? "1" : undefined);
-
-function getGuestsPath() {
-    if (!facilityId) {
-        throw new Error("VITE_FACILITY_ID must be configured for facility-scoped guest access.");
-    }
-    return `/facilities/${encodeURIComponent(facilityId)}/guests`;
-}
+import { facilityId, rpc } from "../services/rpc";
 
 export interface Guest {
     id: number;
@@ -70,47 +60,46 @@ function toGuestPage(response: PageResponse<Guest>): GuestPage {
 
 /** Lists guests, or searches them when a name is given; the API allows up to 100 per page. */
 export function getGuestPage(name: string | null, page: number, size: number): Promise<GuestPage> {
-    const path = name === null ? getGuestsPath() : `${getGuestsPath()}/search`;
-    const params = name === null ? { page, size } : { name, page, size };
-    return api.get<PageResponse<Guest>>(path, { params }).then((response) => toGuestPage(response.data));
+    const call = name === null
+        ? rpc<PageResponse<Guest>>("list_guests", { p_facility_id: facilityId, p_page: page, p_size: size })
+        : rpc<PageResponse<Guest>>("search_guests", { p_facility_id: facilityId, p_name: name, p_page: page, p_size: size });
+    return call.then((response) => toGuestPage(response));
 }
 
 export function searchGuests(name: string): Promise<Guest[]> {
-    return api
-        .get<PageResponse<Guest>>(`${getGuestsPath()}/search`, { params: { name } })
-        .then((response) => response.data.content);
+    return rpc<PageResponse<Guest>>("search_guests", { p_facility_id: facilityId, p_name: name, p_page: 0, p_size: 100 })
+        .then((response) => response.content);
 }
 
 export function getGuests(): Promise<Guest[]> {
-    return api
-        .get<PageResponse<Guest>>(getGuestsPath())
-        .then((response) => response.data.content);
-}   
+    return rpc<PageResponse<Guest>>("list_guests", { p_facility_id: facilityId, p_page: 0, p_size: 100 })
+        .then((response) => response.content);
+}
 
 export function getGuest(id: number): Promise<Guest> {
-    return api.get<Guest>(`${getGuestsPath()}/${id}`).then((response) => response.data);
+    return rpc<Guest>("get_guest", { p_guest_id: id });
 }
 
 export function createGuest(guest: CreateGuestInput): Promise<Guest> {
-    return api.post<Guest>(getGuestsPath(), guest).then((response) => response.data);
+    return rpc<Guest>("create_guest", { p_guest: guest });
 }
 
 export function updateGuest(id: number, guest: UpdateGuestInput): Promise<Guest> {
-    return api.put<Guest>(`${getGuestsPath()}/${id}`, guest).then((response) => response.data);
+    return rpc<Guest>("update_guest", { p_guest_id: id, p_guest: guest });
 }
 
 export function deleteGuest(id: number): Promise<void> {
-    return api.delete<void>(`${getGuestsPath()}/${id}`).then(() => undefined);
+    return rpc<void>("delete_guest", { p_guest_id: id }).then(() => undefined);
 }
 
 export function getPotentialDuplicates(id: number): Promise<Guest[]> {
-    return api.get<Guest[]>(`${getGuestsPath()}/${id}/potential-duplicates`).then((response) => response.data);
+    return rpc<Guest[]>("list_potential_duplicates", { p_guest_id: id });
 }
 
 export function getEmergencyContacts(id: number): Promise<EmergencyContact[]> {
-    return api.get<EmergencyContact[]>(`${getGuestsPath()}/${id}/emergency-contacts`).then((response) => response.data);
+    return rpc<EmergencyContact[]>("list_emergency_contacts", { p_guest_id: id });
 }
 
 export function mergeGuest(sourceGuestId: number, targetGuestId: number): Promise<Guest> {
-    return api.post<Guest>(`${getGuestsPath()}/${sourceGuestId}/merge-into/${targetGuestId}`).then((response) => response.data);
+    return rpc<Guest>("merge_guest", { p_source_guest_id: sourceGuestId, p_target_guest_id: targetGuestId });
 }

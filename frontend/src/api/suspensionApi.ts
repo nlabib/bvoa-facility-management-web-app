@@ -1,12 +1,4 @@
-import { api } from "../services/api";
-
-const facilityId = import.meta.env.VITE_FACILITY_ID
-  ?? (import.meta.env.DEV ? "1" : undefined);
-
-function getFacilityPath() {
-  if (!facilityId) throw new Error("VITE_FACILITY_ID must be configured for suspension access.");
-  return `/facilities/${encodeURIComponent(facilityId)}`;
-}
+import { rpc } from "../services/rpc";
 
 export interface Suspension {
   id: number;
@@ -45,26 +37,25 @@ export interface CreateSuspensionInput {
 }
 
 export function getGuestSuspensions(guestId: number): Promise<Suspension[]> {
-  return api.get<Suspension[]>(`${getFacilityPath()}/guests/${guestId}/suspensions`).then((response) => response.data);
+  return rpc<Suspension[]>("list_guest_suspensions", { p_guest_id: guestId });
 }
 
 export function createSuspension(guestId: number, input: CreateSuspensionInput): Promise<Suspension> {
-  return api.post<Suspension>(`${getFacilityPath()}/guests/${guestId}/suspensions`, input).then((response) => response.data);
+  return rpc<Suspension>("create_suspension", { p_guest_id: guestId, p_reason: input.reason, p_duration_days: input.durationDays, p_starts_on: input.startsOn ?? null, p_notes: input.notes ?? null });
 }
 
 export function liftSuspension(suspensionId: number): Promise<Suspension> {
-  return api.post<Suspension>(`${getFacilityPath()}/suspensions/${suspensionId}/lift`).then((response) => response.data);
+  return rpc<Suspension>("lift_suspension", { p_suspension_id: suspensionId });
 }
 
 /** Active suspensions for the given guests; guests without one are omitted. */
 export function getActiveSuspensions(guestIds: number[]): Promise<ActiveSuspension[]> {
   if (guestIds.length === 0) return Promise.resolve([]);
-  return api.get<ActiveSuspension[]>(`${getFacilityPath()}/suspensions/active`, { params: { guestIds: guestIds.join(",") } })
-    .then((response) => response.data);
+  return rpc<ActiveSuspension[]>("list_active_suspensions", { p_guest_ids: guestIds });
 }
 
 export function getSuspensionRuleOptions(): Promise<SuspensionRuleOption[]> {
-  return api.get<SuspensionRuleOption[]>(`${getFacilityPath()}/suspension-rules`).then((response) => response.data);
+  return rpc<SuspensionRuleOption[]>("list_suspension_rule_options");
 }
 
 /** "Dec 25, 2026" from a YYYY-MM-DD date, without time-zone shifts. */

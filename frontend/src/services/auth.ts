@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { callFunction } from "./rpc";
 import { supabase } from "./supabase";
 
 export interface AuthenticatedStaffMember {
@@ -36,8 +36,8 @@ export async function changePassword(newPassword: string): Promise<void> {
 export async function getCurrentStaffMember(): Promise<AuthenticatedStaffMember> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error("Not signed in");
-  const response = await api.get<AuthenticatedStaffMember>("/auth/me");
-  return response.data;
+  // Also creates the staff account on first sign-in (with no access until approved).
+  return callFunction<AuthenticatedStaffMember>("current_staff_member");
 }
 
 export async function signOut(): Promise<void> {

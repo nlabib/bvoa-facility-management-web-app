@@ -1,12 +1,4 @@
-import { api } from "../services/api";
-
-const facilityId = import.meta.env.VITE_FACILITY_ID
-  ?? (import.meta.env.DEV ? "1" : undefined);
-
-function getConfigurationPath() {
-  if (!facilityId) throw new Error("VITE_FACILITY_ID must be configured for facility configuration.");
-  return `/facilities/${encodeURIComponent(facilityId)}/configuration`;
-}
+import { rpc } from "../services/rpc";
 
 export interface SuspensionRule {
   reason: string;
@@ -23,10 +15,10 @@ export interface FacilityConfiguration {
 }
 
 export function getFacilityConfiguration(): Promise<FacilityConfiguration> {
-  return api.get<FacilityConfiguration>(getConfigurationPath()).then((response) => response.data);
+  return rpc<FacilityConfiguration>("get_facility_configuration");
 }
 
 /** Saves the whole configuration; the suspension rule list replaces the stored one. */
 export function updateFacilityConfiguration(configuration: FacilityConfiguration): Promise<FacilityConfiguration> {
-  return api.put<FacilityConfiguration>(getConfigurationPath(), configuration).then((response) => response.data);
+  return rpc<FacilityConfiguration>("update_facility_configuration", { p_configuration: configuration });
 }

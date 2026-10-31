@@ -84,7 +84,21 @@ The browser obtains `/api/auth/csrf`, then posts credentials to `/api/auth/login
 
 Branch protection on `main`: require the `backend`, `frontend` and `validate` checks.
 
-## How it works
+## Runtime architecture (Supabase + Vercel only)
+
+Since the `20261031000000_move_api_into_supabase_functions.sql` migration the site needs no Java server:
+
+- **Vercel** builds and serves the React app.
+- **Supabase Auth** signs staff in; **Supabase Postgres** stores the data.
+- The browser calls database functions with `supabase.rpc()` (`frontend/src/services/rpc.ts`). Each function is a translation of one former Spring Boot endpoint and checks the caller's facility permission first (`bvoa_require_permission`), using the same roles, permissions and per-user overrides.
+- Every table has row-level security with no policies, and only the endpoint functions are executable by the `authenticated` role, so the public API key cannot read tables directly.
+- `VITE_FACILITY_ID` selects the facility (defaults to `1`). `VITE_API_URL` is no longer used.
+
+The Spring Boot code in `backend/` is kept for reference and its tests still run in CI, but it is not deployed.
+
+**Applying database changes:** new files in `supabase/migrations/` must be run on the hosted project (Supabase SQL Editor, or `supabase db push`). They are not applied automatically.
+
+
 - **Pull request:** CI applies Flyway migrations to a clean disposable Postgres
   and validates Hibernate mappings. The Supabase migration workflow also checks
   the SQL scripts against disposable Postgres.
