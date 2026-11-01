@@ -28,10 +28,11 @@ Run these from the repository root, unless otherwise stated. Install dependencie
 | --- | --- | --- |
 | Frontend setup | `cd frontend && npm ci` | Installs locked frontend dependencies (setup, not a test) |
 | Frontend lint | `cd frontend && npm run lint` | ESLint code-quality rules |
+| Frontend unit tests | `cd frontend && npm test` | Vitest unit tests for date, status and name-formatting helpers |
 | Frontend build | `cd frontend && npm run build` | TypeScript compilation and Vite production build |
 | Backend tests | `cd backend && ./mvnw test` | Compiles Java and runs Maven-configured tests |
 
-**Note:** Execute each command from the repository root, or navigate back to the root between commands. The frontend currently has no `npm test` script in `package.json`; do not claim frontend automated unit tests are configured. Linting and building are useful checks but do not prove feature behavior.
+**Note:** Execute each command from the repository root, or navigate back to the root between commands. Frontend unit tests cover pure helpers only; there are no component or end-to-end tests yet. Linting and building are useful checks but do not prove feature behavior. CI runs all of these on every pull request (see "Continuous integration" in the README).
 
 ## 3. Historical baseline — October 21, 2026
 
