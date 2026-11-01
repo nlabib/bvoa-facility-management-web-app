@@ -33,6 +33,7 @@ Web application built to manage guests and facility resources, assign workers ro
 ### Testing
 - JUnit
 - Mockito
+- Vitest (frontend unit tests)
 - ESLint and TypeScript/Vite production builds
 
 ### Database
@@ -191,8 +192,9 @@ check-in are documented in
 | Command | Description |
 |---|---|
 | `npm run dev` | Start development server |
-| `npm run build` | Build frontend for production |
-| `npm run lint` | Run ESLint, once configured |
+| `npm run build` | Type-check and build frontend for production |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run Vitest unit tests once |
 | `npm ci` | Install dependencies from lockfile |
 
 ### Backend
@@ -205,6 +207,39 @@ check-in are documented in
 | `./mvnw clean package` | Build application JAR |
 
 On Windows, replace `./mvnw` with `.\mvnw.cmd`.
+
+## Continuous integration
+
+The [CI workflow](.github/workflows/ci.yml) runs on every pull request (any
+target branch), on every push to `main`, and on demand from the Actions tab
+(**CI → Run workflow**). A newer push to the same branch cancels the run in
+progress. It needs no secrets and has two jobs:
+
+| Job | What it checks | Reproduce locally |
+|---|---|---|
+| `frontend` | ESLint, Vitest unit tests, TypeScript type-check and Vite production build (Node 22) | `cd frontend && npm ci && npm run lint && npm test && npm run build` |
+| `backend` | Applies the Flyway migrations to a disposable PostgreSQL 16 and validates the JPA mappings, then compiles, runs the JUnit tests (H2) and packages the JAR (Java 21) | `cd backend && ./mvnw -B verify` |
+
+The PostgreSQL schema check needs a database. To run it locally, start
+`docker compose up -d` and set `SCHEMA_VALIDATION_DB_URL`,
+`SCHEMA_VALIDATION_DB_USERNAME` and `SCHEMA_VALIDATION_DB_PASSWORD` to point at
+it before `./mvnw -B -Dtest=PostgresSchemaValidationTests test`; without them
+the test is skipped.
+
+Two other workflows also run on pull requests: [Supabase migrations](.github/workflows/supabase.yml)
+applies `supabase/migrations/*.sql` to a throwaway PostgreSQL when those files
+change, and [Vercel deploy](.github/workflows/vercel-deploy.yml) publishes a
+preview.
+
+**Where to see results:** the **Checks** tab of a pull request (and the status
+list above the merge button), or the repository's **Actions** tab for every run.
+Click a failed job to read its log.
+
+**Make the checks required:** in **Settings → Branches**, add a branch
+protection rule (or ruleset) for `main`, enable **Require status checks to pass
+before merging**, and add `frontend` and `backend`. The check names are the
+job names in `ci.yml`; they appear in the search box once the workflow has run
+at least once.
 
 ## Database
 
