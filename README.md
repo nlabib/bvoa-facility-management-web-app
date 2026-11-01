@@ -26,8 +26,8 @@ Web application built to manage guests and facility resources, assign workers ro
 - Versioned Supabase SQL migrations (validated in CI)
 
 ### Hosting & Deployment
-- Vercel (Frontend)
-- Render or Railway (Backend)
+- Vercel (frontend, deployed by GitHub Actions)
+- Supabase (database, sign-in, and the API the browser calls)
 - GitHub Actions
 
 ### Testing
@@ -52,136 +52,35 @@ project/
 └── README.md
 ```
 
-## Prerequisites
-
-The setup scripts install missing development tools where supported.
-
-**macOS:**
-- Homebrew
-- Git
-
-**Windows:**
-- WinGet
-- Git
-- PowerShell
-
-The project requires Java 21, Node.js, and npm.
-
 ## Getting Started
 
-### 1. Clone the Repository
+**[docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md)** walks through
+starting the whole app on your computer: the React frontend plus a local
+Supabase stack (database, sign-in and API) with a ready-made admin account.
+The short version, with Node.js 22 and Docker Desktop running:
 
 ```bash
-git clone https://github.com/Code-Cruncher-Omega/bvoa-facility-management-web-app.git
+git clone https://github.com/nlabib/bvoa-facility-management-web-app.git
 cd bvoa-facility-management-web-app
+npx supabase@2 start              # local database + auth + API, runs migrations and seed
+cp .env.example .env              # Windows: Copy-Item .env.example .env
+cd frontend && npm ci && npm run dev
 ```
 
-### 2. Set Up the Development Environment
+Open <http://localhost:5173>, choose **Create an account**, and sign up as
+`admin@example.com` (any 8+ character password); that account is already an
+administrator in the local database.
 
-**macOS:**
+The Java backend in `backend/` is no longer needed to run the app; see the
+guide's last section if you work on it.
 
-```bash
-chmod +x setup.sh
-./setup.sh
-```
-
-**Windows (PowerShell):**
-
-```powershell
-.\setup.ps1
-```
-
-The scripts will:
-
-1. Check for Java 21, Node.js, and npm.
-2. Install missing tools using the platform's package manager.
-3. Install frontend dependencies.
-4. Download backend dependencies and compile the application.
-
-### 3. Start the Local Database
-
-Copy `.env.example` to `.env` and replace its placeholder database and local
-administrator values. The backend reads its database settings from the
-environment. Never commit passwords, database connection strings containing
-credentials, or other secrets to GitHub.
-
-For a local database, start the included PostgreSQL container from the
-repository root:
-
-```powershell
-docker compose up -d postgres
-```
-
-This starts PostgreSQL on `localhost:5432` with the development database and
-credentials shown in `.env.example`. It runs only the database; start the
-backend and frontend separately in the next steps. Use `docker compose down`
-to stop it. Flyway applies the versioned SQL migrations automatically when the
-backend starts. An existing
-local database is baselined at the latest migration so its data is preserved;
-a fresh database receives the full migration history.
-
-The Docker database and the deployed database are separate:
-
-- **Local development:** use the `local` Spring profile. It connects to the
-  Docker database on `localhost:5432` and enables the local-only admin
-  initializer.
-- **Deployment:** continue using Supabase PostgreSQL. Configure the backend
-  host's environment with `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from your
-  Supabase session-pooler connection details, plus `DDL_AUTO=validate`. For
-  example, Supabase provides a JDBC URL similar to
-  `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require`;
-  use the matching Supabase username and database password. Do not activate
-  the `local` Spring profile in deployment.
-
-Never commit production passwords, database connection strings containing
-credentials, or other secrets to GitHub.
-
-### 5. Start the Backend
-
-**macOS:**
-
-```bash
-cd backend
-export LOCAL_ADMIN_PASSWORD="choose-a-local-dev-password"
-SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
-```
-
-**Windows:**
-
-```powershell
-cd backend
-$env:SPRING_PROFILES_ACTIVE = "local"
-$env:LOCAL_ADMIN_EMAIL = "admin@localhost"
-$env:LOCAL_ADMIN_PASSWORD = "choose-a-local-dev-password"
-.\mvnw.cmd spring-boot:run
-```
-
-The backend runs at:
-
-`http://localhost:8080`
-
-**Note:** The database connection must be configured before starting the
-backend. The SQL files under `supabase/migrations/` are the shared migration
-source; Flyway applies them automatically to local PostgreSQL. H2 tests disable
-Flyway because they use their own test schema.
-
-### 6. Start the Frontend
-
-Open a separate terminal:
-
-```bash
-cd frontend
-npm run dev
-```
-
-The frontend typically runs at:
-
-`http://localhost:5173`
-
-See the [architecture diagram](docs/architecture/bvoa-architecture.png), [deployment guide](docs/DEPLOYMENT.md), and [authentication and authorization guide](docs/AUTHENTICATION_AND_AUTHORIZATION.md).
-The implemented reservation foundation and planned follow-on work for the
-name-based nightly workflow, transactional bin assignment, and two-station
-check-in are documented in
+**How deployment works** (Vercel previews and production, environment
+variables, secrets, applying database migrations, rollback):
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Also see the
+[architecture diagram](docs/architecture/bvoa-architecture.png) and the
+[authentication and authorization guide](docs/AUTHENTICATION_AND_AUTHORIZATION.md).
+The reservation foundation and planned follow-on work for the nightly
+workflow, bin assignment, and two-station check-in are documented in
 [RESERVATIONS_AND_CHECKIN.md](docs/RESERVATIONS_AND_CHECKIN.md).
 
 ## Development Commands
