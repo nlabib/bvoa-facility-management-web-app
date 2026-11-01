@@ -1,14 +1,4 @@
-import { api } from "../services/api";
-
-const facilityId = import.meta.env.VITE_FACILITY_ID
-  ?? (import.meta.env.DEV ? "1" : undefined);
-
-function getFacilityStaffPath() {
-  if (!facilityId) {
-    throw new Error("VITE_FACILITY_ID must be configured for facility staff management.");
-  }
-  return `/facilities/${encodeURIComponent(facilityId)}/staff-management`;
-}
+import { facilityId, rpc } from "../services/rpc";
 
 export interface PermissionView {
   code: string;
@@ -34,8 +24,7 @@ export interface StaffManagementData {
 }
 
 export function getStaffManagement(): Promise<StaffManagementData> {
-  return api.get<StaffManagementData>(getFacilityStaffPath())
-    .then((response) => response.data);
+  return rpc<StaffManagementData>("get_staff_management", { p_facility_id: facilityId });
 }
 
 /**
@@ -46,8 +35,11 @@ export function createStaffMember(input: {
   email: string;
   roleCodes: string[];
 }): Promise<StaffMemberView> {
-  return api.post<StaffMemberView>(`${getFacilityStaffPath()}/staff`, input)
-    .then((response) => response.data);
+  return rpc<StaffMemberView>("create_staff_member", {
+    p_facility_id: facilityId,
+    p_email: input.email,
+    p_role_codes: input.roleCodes,
+  });
 }
 
 export function createRole(input: {
@@ -56,18 +48,24 @@ export function createRole(input: {
   description: string;
   permissionCodes: string[];
 }): Promise<RoleView> {
-  return api.post<RoleView>(`${getFacilityStaffPath()}/roles`, input)
-    .then((response) => response.data);
+  return rpc<RoleView>("create_role", {
+    p_facility_id: facilityId,
+    p_code: input.code,
+    p_display_name: input.displayName,
+    p_description: input.description ?? null,
+    p_permission_codes: input.permissionCodes,
+  });
 }
 
 export function updateRolePermissions(input: {
   roleCode: string;
   permissionCodes: string[];
 }): Promise<RoleView> {
-  return api.put<RoleView>(
-    `${getFacilityStaffPath()}/roles/${encodeURIComponent(input.roleCode)}/permissions`,
-    { permissionCodes: input.permissionCodes },
-  ).then((response) => response.data);
+  return rpc<RoleView>("update_role_permissions", {
+    p_facility_id: facilityId,
+    p_role_code: input.roleCode,
+    p_permission_codes: input.permissionCodes,
+  });
 }
 
 export function updateRoleDetails(input: {
@@ -75,27 +73,35 @@ export function updateRoleDetails(input: {
   displayName: string;
   description: string;
 }): Promise<RoleView> {
-  return api.put<RoleView>(
-    `${getFacilityStaffPath()}/roles/${encodeURIComponent(input.roleCode)}`,
-    { displayName: input.displayName, description: input.description },
-  ).then((response) => response.data);
+  return rpc<RoleView>("update_role_details", {
+    p_facility_id: facilityId,
+    p_role_code: input.roleCode,
+    p_display_name: input.displayName,
+    p_description: input.description ?? null,
+  });
 }
 
 export function deleteRole(roleCode: string): Promise<void> {
-  return api.delete(`${getFacilityStaffPath()}/roles/${encodeURIComponent(roleCode)}`);
+  return rpc<void>("delete_role", {
+    p_facility_id: facilityId,
+    p_role_code: roleCode,
+  }).then(() => undefined);
 }
 
 export function updateFacilityStaffRoles(input: {
   email: string;
   roleCodes: string[];
 }): Promise<StaffMemberView> {
-  return api.put<StaffMemberView>(
-    `${getFacilityStaffPath()}/staff/${encodeURIComponent(input.email)}/roles`,
-    { roleCodes: input.roleCodes },
-  ).then((response) => response.data);
+  return rpc<StaffMemberView>("update_facility_staff_roles", {
+    p_facility_id: facilityId,
+    p_email: input.email,
+    p_role_codes: input.roleCodes,
+  });
 }
 
 export function removeStaffFromFacility(email: string): Promise<void> {
-  return api.delete(`${getFacilityStaffPath()}/staff/${encodeURIComponent(email)}`);
+  return rpc<void>("remove_staff_from_facility", {
+    p_facility_id: facilityId,
+    p_email: email,
+  }).then(() => undefined);
 }
-

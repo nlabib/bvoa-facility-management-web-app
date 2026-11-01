@@ -1,14 +1,4 @@
-import { api } from "../services/api";
-
-const facilityId = import.meta.env.VITE_FACILITY_ID
-  ?? (import.meta.env.DEV ? "1" : undefined);
-
-function getReservationsPath() {
-  if (!facilityId) {
-    throw new Error("VITE_FACILITY_ID must be configured for facility-scoped reservation access.");
-  }
-  return `/facilities/${encodeURIComponent(facilityId)}/reservations`;
-}
+import { rpc } from "../services/rpc";
 
 export interface Reservation {
   reservationId: number;
@@ -45,34 +35,42 @@ export interface ReservationInput {
 }
 
 export function getReservations(serviceDate: string): Promise<Reservation[]> {
-  return api.get<Reservation[]>(getReservationsPath(), { params: { serviceDate } })
-    .then((response) => response.data);
+  return rpc<Reservation[]>("list_reservations", { p_service_date: serviceDate });
 }
 
 export function createReservation(serviceDate: string, input: ReservationInput): Promise<Reservation> {
-  return api.post(`${getReservationsPath().replace(/\/reservations$/, "/reservation-requests")}`, {
-    serviceDate,
-    ...input,
-  }).then((response) => response.data);
+  return rpc<Reservation>("create_reservation", {
+    p_service_date: serviceDate,
+    p_requested_name: input.requestedName,
+    p_guest_profile_id: input.guestProfileId ?? null,
+    p_program_code: input.programCode ?? null,
+    p_late_arrival_reason: input.lateArrivalReason ?? null,
+    p_notes: input.notes ?? null,
+  });
 }
 
 export function updateReservation(id: number, input: ReservationInput): Promise<Reservation> {
-  return api.patch<Reservation>(`${getReservationsPath()}/${id}`, input).then((response) => response.data);
+  return rpc<Reservation>("update_reservation", {
+    p_reservation_id: id,
+    p_requested_name: input.requestedName,
+    p_program_code: input.programCode ?? null,
+    p_late_arrival_reason: input.lateArrivalReason ?? null,
+    p_notes: input.notes ?? null,
+  });
 }
 
 export function updateReservationStatus(id: number, status: string): Promise<void> {
-  return api.patch(`${getReservationsPath()}/${id}/status`, { status });
+  return rpc<void>("update_reservation_status", { p_reservation_id: id, p_status: status }).then(() => undefined);
 }
 
 export function removeFromGuestList(id: number): Promise<void> {
-  return api.delete(`${getReservationsPath()}/${id}`);
+  return rpc<void>("remove_reservation", { p_reservation_id: id }).then(() => undefined);
 }
 
 export function getStorageBins(): Promise<StorageBinOption[]> {
-  return api.get<StorageBinOption[]>(`${getReservationsPath().replace(/\/reservations$/, "/bins")}`)
-    .then((response) => response.data);
+  return rpc<StorageBinOption[]>("list_bin_options", {});
 }
 
 export function updateReservationBin(id: number, storageBinId: number | null): Promise<void> {
-  return api.put(`${getReservationsPath()}/${id}/bin`, { storageBinId });
+  return rpc<void>("update_reservation_bin", { p_reservation_id: id, p_storage_bin_id: storageBinId }).then(() => undefined);
 }

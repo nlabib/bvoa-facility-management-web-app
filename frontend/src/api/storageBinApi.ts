@@ -1,14 +1,4 @@
-import { api } from "../services/api";
-
-const facilityId = import.meta.env.VITE_FACILITY_ID
-  ?? (import.meta.env.DEV ? "1" : undefined);
-
-function getStorageBinsPath() {
-  if (!facilityId) {
-    throw new Error("VITE_FACILITY_ID must be configured for facility-scoped storage-bin access.");
-  }
-  return `/facilities/${encodeURIComponent(facilityId)}/storage-bins`;
-}
+import { rpc } from "../services/rpc";
 
 export interface StorageBinInventoryItem {
   id: number;
@@ -20,11 +10,9 @@ export interface StorageBinInventoryItem {
 }
 
 export function getStorageBinInventory(): Promise<StorageBinInventoryItem[]> {
-  return api.get<StorageBinInventoryItem[]>(getStorageBinsPath())
-    .then((response) => response.data);
+  return rpc<StorageBinInventoryItem[]>("list_storage_bin_inventory", {});
 }
 
 export function markStorageBinClean(storageBinId: number): Promise<void> {
-  return api.put(`${getStorageBinsPath()}/${storageBinId}/clean`)
-    .then(() => undefined);
+  return rpc<void>("mark_storage_bin_clean", { p_storage_bin_id: storageBinId }).then(() => undefined);
 }
