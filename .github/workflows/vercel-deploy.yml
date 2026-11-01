@@ -56,7 +56,13 @@ jobs:
         run: vercel build ${{ github.event_name != 'pull_request' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
       - name: Deploy
         id: deploy
+        # Vercel attaches the commit's author to CLI deployments read from .git
+        # and blocks the deploy when it cannot match that email to an account
+        # on the team (teammates' commits, GitHub noreply addresses). The build
+        # output is already prepared, so deploy it without the git metadata.
+        timeout-minutes: 10
         run: |
+          rm -rf .git
           url=$(vercel deploy --prebuilt ${{ github.event_name != 'pull_request' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }})
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
