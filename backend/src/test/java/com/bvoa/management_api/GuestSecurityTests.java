@@ -61,15 +61,18 @@ class GuestSecurityTests {
         staffUser.setEnabled(true);
         staffUsers.save(staffUser);
         jdbc.update("INSERT INTO facility (id, name) VALUES (1, 'Test Facility')");
-        jdbc.update("INSERT INTO permissions (id, code) VALUES (1, 'GUEST_READ')");
-        jdbc.update("INSERT INTO permissions (id, code) VALUES (2, 'GUEST_CREATE')");
-        jdbc.update("INSERT INTO permissions (id, code) VALUES (3, 'GUEST_UPDATE')");
+        jdbc.update("INSERT INTO permissions (code) VALUES ('GUEST_READ')");
+        jdbc.update("INSERT INTO permissions (code) VALUES ('GUEST_CREATE')");
+        jdbc.update("INSERT INTO permissions (code) VALUES ('GUEST_UPDATE')");
         jdbc.update("INSERT INTO facility_staff_permission_overrides "
-            + "(staff_user_id, facility_id, permission_id, granted) VALUES (?, 1, 1, TRUE)", staffUser.getId());
+            + "(staff_user_id, facility_id, permission_id, granted) "
+            + "SELECT ?, 1, id, TRUE FROM permissions WHERE code = 'GUEST_READ'", staffUser.getId());
         jdbc.update("INSERT INTO facility_staff_permission_overrides "
-            + "(staff_user_id, facility_id, permission_id, granted) VALUES (?, 1, 2, TRUE)", staffUser.getId());
+            + "(staff_user_id, facility_id, permission_id, granted) "
+            + "SELECT ?, 1, id, TRUE FROM permissions WHERE code = 'GUEST_CREATE'", staffUser.getId());
         jdbc.update("INSERT INTO facility_staff_permission_overrides "
-            + "(staff_user_id, facility_id, permission_id, granted) VALUES (?, 1, 3, TRUE)", staffUser.getId());
+            + "(staff_user_id, facility_id, permission_id, granted) "
+            + "SELECT ?, 1, id, TRUE FROM permissions WHERE code = 'GUEST_UPDATE'", staffUser.getId());
     }
 
     @Test
