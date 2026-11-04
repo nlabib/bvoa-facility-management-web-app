@@ -1,0 +1,65 @@
+import { rpc } from "../services/rpc";
+
+export interface Suspension {
+  id: number;
+  guestId: number;
+  reason: string;
+  notes: string | null;
+  /** YYYY-MM-DD */
+  startsOn: string;
+  /** Earliest date (YYYY-MM-DD) the guest may call in or stay again. */
+  returnsOn: string;
+  createdBy: string;
+  createdAt: string;
+  liftedAt: string | null;
+  liftedBy: string | null;
+  active: boolean;
+}
+
+export interface ActiveSuspension {
+  guestId: number;
+  reason: string;
+  returnsOn: string;
+}
+
+/** A standard suspension configured on the Admin page. */
+export interface SuspensionRuleOption {
+  reason: string;
+  durationDays: number;
+}
+
+export interface CreateSuspensionInput {
+  reason: string;
+  durationDays: number;
+  /** Defaults to today (Eastern) when omitted. */
+  startsOn?: string | null;
+  notes?: string | null;
+}
+
+export function getGuestSuspensions(guestId: number): Promise<Suspension[]> {
+  return rpc<Suspension[]>("list_guest_suspensions", { p_guest_id: guestId });
+}
+
+export function createSuspension(guestId: number, input: CreateSuspensionInput): Promise<Suspension> {
+  return rpc<Suspension>("create_suspension", { p_guest_id: guestId, p_reason: input.reason, p_duration_days: input.durationDays, p_starts_on: input.startsOn ?? null, p_notes: input.notes ?? null });
+}
+
+export function liftSuspension(suspensionId: number): Promise<Suspension> {
+  return rpc<Suspension>("lift_suspension", { p_suspension_id: suspensionId });
+}
+
+/** Active suspensions for the given guests; guests without one are omitted. */
+export function getActiveSuspensions(guestIds: number[]): Promise<ActiveSuspension[]> {
+  if (guestIds.length === 0) return Promise.resolve([]);
+  return rpc<ActiveSuspension[]>("list_active_suspensions", { p_guest_ids: guestIds });
+}
+
+export function getSuspensionRuleOptions(): Promise<SuspensionRuleOption[]> {
+  return rpc<SuspensionRuleOption[]>("list_suspension_rule_options");
+}
+
+/** "Dec 25, 2026" from a YYYY-MM-DD date, without time-zone shifts. */
+export function formatSuspensionDate(value: string): string {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+}

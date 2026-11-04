@@ -1,0 +1,105 @@
+import { facilityId, rpc } from "../services/rpc";
+
+export interface Guest {
+    id: number;
+    name: string;
+    firstName?: string | null;
+    preferredName?: string | null;
+    middleNames?: string | null;
+    lastName?: string | null;
+    dateOfBirth?: string | null;
+    gender?: string | null;
+    disabilityAffectsMovement: boolean;
+    mobilityDisabilityDetails?: string | null;
+    profilePhotoUrl?: string | null;
+}
+
+export interface EmergencyContact {
+    id: number;
+    name: string;
+    relationship?: string | null;
+    phoneNumber?: string | null;
+    email?: string | null;
+    primary: boolean;
+}
+
+export interface CreateGuestInput {
+    firstName: string;
+    preferredName?: string | null;
+    middleNames?: string | null;
+    lastName: string;
+}
+
+export type UpdateGuestInput = Omit<Guest, "id" | "name">;
+
+/** Spring Data's JSON representation for a paginated endpoint (VIA_DTO mode). */
+interface PageResponse<T> {
+    content: T[];
+    page: { size: number; number: number; totalElements: number; totalPages: number };
+}
+
+/** One page of guests plus the totals needed for pagination controls. */
+export interface GuestPage {
+    guests: Guest[];
+    /** Zero-based page index. */
+    page: number;
+    pageSize: number;
+    totalPages: number;
+    totalGuests: number;
+}
+
+function toGuestPage(response: PageResponse<Guest>): GuestPage {
+    return {
+        guests: response.content,
+        page: response.page.number,
+        pageSize: response.page.size,
+        totalPages: response.page.totalPages,
+        totalGuests: response.page.totalElements,
+    };
+}
+
+/** Lists guests, or searches them when a name is given; the API allows up to 100 per page. */
+export function getGuestPage(name: string | null, page: number, size: number): Promise<GuestPage> {
+    const call = name === null
+        ? rpc<PageResponse<Guest>>("list_guests", { p_facility_id: facilityId, p_page: page, p_size: size })
+        : rpc<PageResponse<Guest>>("search_guests", { p_facility_id: facilityId, p_name: name, p_page: page, p_size: size });
+    return call.then((response) => toGuestPage(response));
+}
+
+export function searchGuests(name: string): Promise<Guest[]> {
+    return rpc<PageResponse<Guest>>("search_guests", { p_facility_id: facilityId, p_name: name, p_page: 0, p_size: 100 })
+        .then((response) => response.content);
+}
+
+export function getGuests(): Promise<Guest[]> {
+    return rpc<PageResponse<Guest>>("list_guests", { p_facility_id: facilityId, p_page: 0, p_size: 100 })
+        .then((response) => response.content);
+}
+
+export function getGuest(id: number): Promise<Guest> {
+    return rpc<Guest>("get_guest", { p_guest_id: id });
+}
+
+export function createGuest(guest: CreateGuestInput): Promise<Guest> {
+    return rpc<Guest>("create_guest", { p_guest: guest });
+}
+
+export function updateGuest(id: number, guest: UpdateGuestInput): Promise<Guest> {
+    return rpc<Guest>("update_guest", { p_guest_id: id, p_guest: guest });
+}
+
+export function deleteGuest(id: number): Promise<void> {
+    return rpc<void>("delete_guest", { p_guest_id: id }).then(() => undefined);
+}
+
+export function getPotentialDuplicates(id: number): Promise<Guest[]> {
+    return rpc<Guest[]>("list_potential_duplicates", { p_guest_id: id });
+}
+
+export function getEmergencyContacts(id: number): Promise<EmergencyContact[]> {
+    return rpc<EmergencyContact[]>("list_emergency_contacts", { p_guest_id: id });
+}
+
+export function mergeGuest(sourceGuestId: number, targetGuestId: number): Promise<Guest> {
+    return rpc<Guest>("merge_guest", { p_source_guest_id: sourceGuestId, p_target_guest_id: targetGuestId });
+}

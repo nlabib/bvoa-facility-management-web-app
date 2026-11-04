@@ -1,3 +1,21 @@
+# BVoA frontend — legacy Vite reference
+
+Run this application with `npm ci` followed by `npm run dev`. The default API
+origin is `http://localhost:8080`; configure a different origin with
+`VITE_API_URL` (without `/api`) and set `VITE_FACILITY_ID` to the active
+facility. The current application includes guest routes and the `/reservations`
+nightly call-in list. Run `npm run lint` and `npm run build` before
+review.
+
+The browser uses server-side sessions, not a token in local or session storage.
+Axios sends credentialed requests and obtains the CSRF value from
+`/api/auth/csrf` before unsafe requests, so the frontend does not need to read
+the API host's cookie. Deployment requirements are in
+[AUTHENTICATION_AND_AUTHORIZATION.md](../docs/AUTHENTICATION_AND_AUTHORIZATION.md).
+
+The remainder of this file is legacy Vite reference material; it is not
+project setup documentation.
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

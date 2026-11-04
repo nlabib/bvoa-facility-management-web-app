@@ -1,74 +1,207 @@
-# Deployment: Vercel (frontend) + Supabase (database) + GitHub Actions
+# Deployment: how Vercel and Supabase run the app
 
-| Piece | Where it runs | Pipeline |
-|---|---|---|
-| React frontend (`frontend/`) | Vercel | Vercel's GitHub integration: preview per PR, production on `main` |
-| Postgres (schema in `supabase/migrations/`) | Supabase | `.github/workflows/supabase.yml` validates on PR; production is migrated through the Supabase connector or Supabase's GitHub integration |
-| Spring Boot API (`backend/`) | Not hosted yet (see below) | `ci.yml` tests it |
-| Tests, lint, build | GitHub Actions | `.github/workflows/ci.yml` |
+The deployed app has two parts and no server of our own:
 
-No GitHub secrets are needed for Vercel or Supabase.
+| Part | Service | What it does |
+| --- | --- | --- |
+| React frontend (`frontend/`) | **Vercel** | Builds the app into static files and serves them worldwide at <https://bvoa-facility-management-web-app.vercel.app>. |
+| Database, sign-in and API | **Supabase** (project `llfowvjwrpgebvgqoeiw`) | Postgres holds the data; Supabase Auth signs staff in; the browser calls our database functions through Supabase's built-in API. |
 
-## Architecture
+GitHub Actions connects them to the repository: it checks every pull request
+and tells Vercel to deploy. To run all of this on your own computer, see
+[LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md).
 
 ![BVoA architecture](architecture/bvoa-architecture.png)
 
-The editable source is [architecture/bvoa-architecture.drawio](architecture/bvoa-architecture.drawio); open it with [diagrams.net](https://app.diagrams.net). The Mermaid version below shows the deployment pipeline.
+The editable diagram is [architecture/bvoa-architecture.drawio](architecture/bvoa-architecture.drawio) (open it with [diagrams.net](https://app.diagrams.net)).
+
+## How a request works
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant V as Vercel
+    participant A as Supabase Auth
+    participant P as Supabase API + Postgres
+    B->>V: GET bvoa-facility-management-web-app.vercel.app
+    V-->>B: index.html + JS bundle (static files)
+    B->>A: sign in (email + password)
+    A-->>B: access token (JWT)
+    B->>P: supabase.rpc('list_guests', {p_facility_id: 1}) + token
+    P->>P: bvoa_require_permission(facility, 'GUEST_READ')
+    P-->>B: JSON rows
+```
+
+- Vercel only serves files. Once the page is loaded, the browser talks to
+  Supabase directly; Vercel never sees guest data.
+- Every call goes to a `SECURITY DEFINER` function in
+  `20261031000000_move_api_into_supabase_functions.sql`. Each one is a
+  translation of a former Spring Boot endpoint and checks the caller's facility
+  permission first (`bvoa_require_permission`) using the roles, permissions and
+  per-user overrides in the database.
+- Every table has row-level security with no policies, and only those
+  functions are executable by signed-in users, so the public key in the browser
+  cannot read tables directly.
+- Anyone can create a Supabase account, but a new staff account has no roles
+  and every function returns 403 until an administrator approves it on the
+  Admin page. See [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md).
+
+The Spring Boot code in `backend/` is not deployed anywhere. It is kept for
+reference and its tests still run in CI.
+
+## What happens when you push
 
 ```mermaid
 flowchart LR
-    dev([Developer]) -->|push / PR| gh[(GitHub repo)]
-
-    subgraph ci [GitHub Actions]
-        ciyml[ci.yml<br/>backend, frontend]
-        supa[supabase.yml<br/>validate migrations]
-    end
-    gh -->|PR| ciyml
-    gh -->|PR touching supabase/| supa
-
-    gh -->|Vercel GitHub app| vercel
-    subgraph vercel [Vercel]
-        preview[Preview per PR]
-        prod[Production on main]
-    end
-
-    gh -.->|planned| host[Backend host<br/>Render / Railway<br/>Spring Boot API]
-
-    user([Browser]) --> prod
-    prod -->|VITE_API_URL| host
-    host -->|JDBC, session pooler| db[(Supabase Postgres)]
-    gh -.->|migrations via Supabase connector<br/>or Supabase GitHub integration| db
+    dev([Developer]) -->|push branch, open PR| pr[Pull request]
+    pr -->|ci.yml| checks[Checks:<br/>frontend lint + build,<br/>backend tests]
+    pr -->|supabase.yml<br/>only if supabase/ changed| validate[Apply all migrations<br/>to a throwaway Postgres]
+    pr -->|vercel-deploy.yml| preview[Preview deploy<br/>URL posted on the PR]
+    pr -->|review + merge| main[main]
+    main -->|vercel-deploy.yml| prod[Production deploy<br/>bvoa-facility-management-web-app.vercel.app]
+    main -.->|manual step| db[(Hosted Supabase:<br/>apply new migrations)]
 ```
 
-Dashed lines are manual or not set up yet: the backend has no host, and production migrations are applied on demand.
+| Event | What runs | Result |
+| --- | --- | --- |
+| Pull request opened or updated | `ci.yml`, `vercel-deploy.yml`, and `supabase.yml` if `supabase/` changed | Checks on the PR; a preview deployment whose URL the workflow comments on the PR (one comment, updated on each push) |
+| Pull request from a fork | `ci.yml` only | No preview: forks cannot read the repository's secrets |
+| Push or merge to `main` | `ci.yml` and `vercel-deploy.yml` | New production deployment, live at the production URL in about a minute |
+| Actions tab > **Vercel deploy** > Run workflow | `vercel-deploy.yml` | Redeploys production from the chosen branch (use `main`) |
+| New file in `supabase/migrations/` merged | nothing automatic | Someone must apply it to the hosted database (see below) |
 
-**The backend does not run on Vercel.** Vercel has no Java runtime, so the Spring Boot API needs its own host (Render, Railway, Fly.io, or a VM), with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` pointing at Supabase and `CORS_ALLOWED_ORIGINS` including the Vercel URLs. Until that host exists, the Vercel site has no API to call.
+Both deploy kinds also appear under the repository's **Deployments** (GitHub
+environments `Preview` and `Production`) with their URLs.
 
-## One-time setup
+### Why deploys go through GitHub Actions
 
-### 1. Supabase
-1. Create a project at [supabase.com/dashboard/projects](https://supabase.com/dashboard/projects) and save its database password.
-2. Backend connection string: Project Settings > Database > Connection string > Session pooler. Use it as `DB_URL` in JDBC form, e.g. `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require`, with `DB_USERNAME=postgres.<project-ref>`.
-3. Optional: connect Supabase's GitHub integration (Project Settings > Integrations > GitHub) to apply migrations from `main` automatically.
+Vercel can deploy straight from GitHub, but on our plan it refuses to deploy a
+commit whose author is not a member of the Vercel team, and most of our commits
+are by teammates without Vercel seats. So:
 
-### 2. Vercel
-1. Import the GitHub repo at [vercel.com/new](https://vercel.com/new). Set **Root Directory** to `frontend`, framework Vite. Vercel's GitHub app then deploys every PR as a preview and `main` to production; no token is needed.
-2. Project Settings > Environment Variables: add `VITE_API_URL` (the public backend URL) for Production, and for Preview.
+- `frontend/vercel.json` sets `"git": { "deploymentEnabled": false }`, which
+  turns off Vercel's own Git deploys.
+- `.github/workflows/vercel-deploy.yml` deploys with the Vercel CLI and the
+  project owner's token instead. Its steps are:
+  1. `vercel pull --environment=preview|production`: downloads the Vercel
+     project settings and that environment's variables.
+  2. `vercel build [--prod]`: runs `npm run build` in `frontend/` on the
+     GitHub runner, with those variables.
+  3. `rm -rf .git` then `vercel deploy --prebuilt [--prod]`: uploads the built
+     files. Removing `.git` stops the CLI attaching the commit author, which
+     Vercel would otherwise check and reject (PR #59).
+  4. On a PR, comments the preview URL.
 
-On the Hobby plan, Vercel blocks deploys of commits whose author is not a member of the Vercel team. Move to Pro or add collaborators to the team if others push branches.
+Production runs `--prod`, which moves the production URL to the new build.
+Previews get their own unique URL and never touch production.
 
-Branch protection on `main`: require the `backend`, `frontend` and `validate` checks.
+## Configuration, variables and secrets
 
-## How it works
-- **Pull request:** CI runs, Vercel builds a preview and links it on the PR, and any change under `supabase/` is applied to a throwaway Postgres to catch SQL errors.
-- **Merge to main:** Vercel deploys production. Apply new migrations to production through the Supabase connector (or let Supabase's GitHub integration do it).
+There are three places configuration lives. Nothing secret is in the repository.
 
-Vercel reports each deploy to GitHub only as a `Vercel` commit status. `.github/workflows/github-deployments.yml` copies every successful one into the repo's Deployments list: **Production** (https://bvoa-facility-management-web-app.vercel.app) for commits on `main`, and **Preview** for other branches, linking the Vercel inspector page. It uses only `GITHUB_TOKEN`.
+### 1. GitHub repository secrets (Settings > Secrets and variables > Actions)
 
-## Database changes
-Add a new file `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`; never edit one that has been applied. Spring Boot's `DDL_AUTO` defaults to `update` for local development; set `DDL_AUTO=none` against Supabase so migrations are the only thing changing the schema. The legacy `backend/src/main/resources/db/migration/V1__create_facility_tables.sql` is unused (Flyway is not wired); the same SQL is the first Supabase migration.
+Used only by `vercel-deploy.yml`.
 
-## Local development
-1. Run Postgres locally (database `bvoa`, user `bvoa`), or point `DB_URL` at the Supabase session pooler. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` in your shell; see `.env.example`.
-2. Backend: `cd backend && ./mvnw spring-boot:run` (API on 8080).
-3. Frontend: `cd frontend && npm ci && npm run dev` (Vite on 5173).
+| Secret | What it is | Where to get it |
+| --- | --- | --- |
+| `VERCEL_TOKEN` | Lets the workflow deploy as the project owner | [vercel.com/account/tokens](https://vercel.com/account/tokens), scoped to the team that owns the project |
+| `VERCEL_ORG_ID` | The Vercel team's ID | Vercel team Settings > General |
+| `VERCEL_PROJECT_ID` | The Vercel project's ID | Vercel project Settings > General |
+
+`npx vercel link` inside `frontend/` also writes the two IDs to
+`frontend/.vercel/project.json` (git-ignored). If any secret is missing, the
+workflow fails with "Missing repository secrets" and names it.
+
+### 2. Vercel environment variables (Project > Settings > Environment Variables)
+
+`vercel pull` reads these, and Vite bakes every `VITE_*` value into the
+JavaScript bundle at build time. So:
+
+- they are **public** (anyone can read them in the browser), and
+- changing one has no effect until the next deploy (push to `main`, or re-run
+  the workflow).
+
+| Variable | Value | Notes |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | `https://llfowvjwrpgebvgqoeiw.supabase.co` | Optional: `frontend/src/services/supabase.ts` falls back to this |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | the project's publishable key (`sb_publishable_...`) | Optional, same fallback. Public by design: it only lets a browser call Supabase Auth and the granted functions |
+| `VITE_FACILITY_ID` | `1` | Which facility this deployment serves; defaults to `1` |
+
+Set each for both **Production** and **Preview**. Never put the Supabase
+**secret** / `service_role` key or the database password in a `VITE_*`
+variable: it would be published to every visitor.
+
+`VITE_API_URL` is no longer used by the frontend.
+
+### 3. Supabase dashboard
+
+| Setting | Where | Value |
+| --- | --- | --- |
+| Site URL | Authentication > URL Configuration | `https://bvoa-facility-management-web-app.vercel.app` |
+| Redirect URLs | same page | the production URL's `/login`, plus `https://bvoa-facility-management-web-app-*.vercel.app/login` if sign-up emails should work from previews |
+| Email confirmation | Authentication > Providers > Email | On: new staff confirm their email before signing in |
+| Database password, secret keys | Project Settings > Database / API Keys | Only for people applying migrations; never commit or share in chat |
+
+## Previews share the production database
+
+There is one Supabase project. A preview deployment is a different build of the
+frontend, but it signs in to and writes to the **same database** as production.
+Treat a preview as live: use test guest names, and don't merge a PR whose
+preview needs a migration that hasn't been applied (its functions will fail
+with "function does not exist").
+
+When the shelter starts using the app for real, add a second Supabase project
+(or Supabase branching) for previews and point the Preview environment's
+`VITE_SUPABASE_*` variables at it.
+
+## Applying migrations to the hosted database
+
+Merging a migration does not change the hosted database. `supabase.yml` only
+checks that the SQL applies cleanly to an empty Postgres. After a PR with a new
+file in `supabase/migrations/` is approved, someone with the database password
+applies it:
+
+```bash
+npx supabase@2 login                                  # once, opens the browser
+npx supabase@2 link --project-ref llfowvjwrpgebvgqoeiw  # once per clone; asks for the database password
+npx supabase@2 db push --dry-run                      # lists the migrations it would apply
+npx supabase@2 db push                                # applies them
+```
+
+`db push` applies only migrations the hosted database hasn't recorded yet, and
+never runs `supabase/seed.sql`. Pasting the file into the Supabase SQL Editor
+also works but does not record the migration, so `db push` would try it again
+later; prefer `db push`.
+
+Order matters when a frontend change calls a new function: apply the migration
+just before or right after merging, so production is never running code that
+calls a function the database doesn't have yet.
+
+## Rolling back
+
+- **Frontend:** Vercel dashboard > the project > Deployments, pick the last good
+  production deployment, then **Instant Rollback** (or **Promote to
+  Production**). This takes seconds and needs no new commit. Then revert the
+  bad commit on `main` so the next deploy doesn't bring it back.
+- **Database:** migrations don't roll back automatically. Write a new migration
+  that undoes the change. Paid Supabase plans keep daily backups (Database >
+  Backups); on the free plan, export important data before risky migrations.
+
+## One-time setup (already done for this project)
+
+Kept for reference, or if the project ever moves to new accounts.
+
+1. **Supabase:** create a project, then `supabase link` and `supabase db push`
+   to create the schema. Seed the first administrator: sign up in the app, then
+   in the SQL Editor give that email the `ADMIN` role at facility 1 (insert
+   into `facility_staff_roles`). From then on administrators approve everyone
+   else in the app. `supabase/seed.sql` shows the roles and permissions to
+   create.
+2. **Vercel:** import the GitHub repository at [vercel.com/new](https://vercel.com/new)
+   with **Root Directory** `frontend` and framework Vite. Add the environment
+   variables above.
+3. **GitHub:** add the three repository secrets above, then run the
+   **Vercel deploy** workflow on `main` once.
+4. **Branch protection** (Settings > Branches > `main`): require pull requests
+   and the CI checks before merging.

@@ -10,11 +10,8 @@ Web application built to manage guests and facility resources, assign workers ro
 - Vite
 - Axios
 - ESLint
-- React Router
-- Material UI
-- React Hook Form
-- Zod
 - TanStack Query
+- TanStack Router
 
 ### Backend
 - Java 21
@@ -22,25 +19,22 @@ Web application built to manage guests and facility resources, assign workers ro
 - Spring Data JPA
 - Spring Security
 - Spring Boot Actuator
-- springdoc-openapi
 - Maven
 
 ### Database
 - Supabase (PostgreSQL)
-- Flyway
-- Flyway PostgreSQL Module
+- Versioned Supabase SQL migrations (validated in CI)
 
 ### Hosting & Deployment
-- Vercel (Frontend)
-- Render or Railway (Backend)
+- Vercel (frontend, deployed by GitHub Actions)
+- Supabase (database, sign-in, and the API the browser calls)
 - GitHub Actions
 
 ### Testing
 - JUnit
 - Mockito
-- Vitest
-- React Testing Library
-- Playwright
+- Vitest (frontend unit tests)
+- ESLint and TypeScript/Vite production builds
 
 ### Database
 - Supabase (PostgreSQL)
@@ -51,102 +45,44 @@ Web application built to manage guests and facility resources, assign workers ro
 project/
 ├── frontend/          # React + TypeScript application
 ├── backend/           # Spring Boot REST API
+├── docs/              # Project, deployment, testing, and security documentation
+├── supabase/          # PostgreSQL schema migrations
 ├── setup.sh           # macOS environment setup
 ├── setup.ps1          # Windows environment setup
 ├── .gitignore
 └── README.md
 ```
 
-## Prerequisites
-
-The setup scripts install missing development tools where supported.
-
-**macOS:**
-- Homebrew
-- Git
-
-**Windows:**
-- WinGet
-- Git
-- PowerShell
-
-The project requires Java 21, Node.js, and npm.
-
 ## Getting Started
 
-### 1. Clone the Repository
+**[docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md)** walks through
+starting the whole app on your computer: the React frontend plus a local
+Supabase stack (database, sign-in and API) with a ready-made admin account.
+The short version, with Node.js 22 and Docker Desktop running:
 
 ```bash
-git clone https://github.com/Code-Cruncher-Omega/bvoa-facility-management-web-app.git
+git clone https://github.com/nlabib/bvoa-facility-management-web-app.git
 cd bvoa-facility-management-web-app
+npx supabase@2 start              # local database + auth + API, runs migrations and seed
+cp .env.example .env              # Windows: Copy-Item .env.example .env
+cd frontend && npm ci && npm run dev
 ```
 
-### 2. Set Up the Development Environment
+Open <http://localhost:5173>, choose **Create an account**, and sign up as
+`admin@example.com` (any 8+ character password); that account is already an
+administrator in the local database.
 
-**macOS:**
+The Java backend in `backend/` is no longer needed to run the app; see the
+guide's last section if you work on it.
 
-```bash
-chmod +x setup.sh
-./setup.sh
-```
-
-**Windows (PowerShell):**
-
-```powershell
-.\setup.ps1
-```
-
-The scripts will:
-
-1. Check for Java 21, Node.js, and npm.
-2. Install missing tools using the platform's package manager.
-3. Install frontend dependencies.
-4. Download backend dependencies and compile the application.
-
-### 3. Configure Environment Variables
-
-The backend requires a connection to the Supabase PostgreSQL database.
-
-Database credentials should be obtained from the project administrator and configured locally.
-
-Never commit passwords, database connection strings containing credentials, or other secrets to GitHub.
-
-### 4. Start the Backend
-
-**macOS:**
-
-```bash
-cd backend
-./mvnw spring-boot:run
-```
-
-**Windows:**
-
-```powershell
-cd backend
-.\mvnw.cmd spring-boot:run
-```
-
-The backend runs at:
-
-`http://localhost:8080`
-
-**Note:** The database connection must be configured before starting the backend with JPA and Flyway enabled.
-
-### 5. Start the Frontend
-
-Open a separate terminal:
-
-```bash
-cd frontend
-npm run dev
-```
-
-The frontend typically runs at:
-
-`http://localhost:5173`
-
-See the [architecture diagram](docs/architecture/bvoa-architecture.png) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the Vercel + Supabase pipeline.
+**How deployment works** (Vercel previews and production, environment
+variables, secrets, applying database migrations, rollback):
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Also see the
+[architecture diagram](docs/architecture/bvoa-architecture.png) and the
+[authentication and authorization guide](docs/AUTHENTICATION_AND_AUTHORIZATION.md).
+The reservation foundation and planned follow-on work for the nightly
+workflow, bin assignment, and two-station check-in are documented in
+[RESERVATIONS_AND_CHECKIN.md](docs/RESERVATIONS_AND_CHECKIN.md).
 
 ## Development Commands
 
@@ -155,8 +91,9 @@ See the [architecture diagram](docs/architecture/bvoa-architecture.png) and [doc
 | Command | Description |
 |---|---|
 | `npm run dev` | Start development server |
-| `npm run build` | Build frontend for production |
-| `npm run lint` | Run ESLint, once configured |
+| `npm run build` | Type-check and build frontend for production |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run Vitest unit tests once |
 | `npm ci` | Install dependencies from lockfile |
 
 ### Backend
@@ -170,11 +107,53 @@ See the [architecture diagram](docs/architecture/bvoa-architecture.png) and [doc
 
 On Windows, replace `./mvnw` with `.\mvnw.cmd`.
 
+## Continuous integration
+
+The [CI workflow](.github/workflows/ci.yml) runs on every pull request (any
+target branch), on every push to `main`, and on demand from the Actions tab
+(**CI → Run workflow**). A newer push to the same branch cancels the run in
+progress. It needs no secrets and has two jobs:
+
+| Job | What it checks | Reproduce locally |
+|---|---|---|
+| `frontend` | ESLint, Vitest unit tests, TypeScript type-check and Vite production build (Node 22) | `cd frontend && npm ci && npm run lint && npm test && npm run build` |
+| `backend` | Applies the Flyway migrations to a disposable PostgreSQL 16 and validates the JPA mappings, then compiles, runs the JUnit tests (H2) and packages the JAR (Java 21) | `cd backend && ./mvnw -B verify` |
+
+The PostgreSQL schema check needs a database. To run it locally, start
+`docker compose up -d` and set `SCHEMA_VALIDATION_DB_URL`,
+`SCHEMA_VALIDATION_DB_USERNAME` and `SCHEMA_VALIDATION_DB_PASSWORD` to point at
+it before `./mvnw -B -Dtest=PostgresSchemaValidationTests test`; without them
+the test is skipped.
+
+Two other workflows also run on pull requests: [Supabase migrations](.github/workflows/supabase.yml)
+applies `supabase/migrations/*.sql` to a throwaway PostgreSQL when those files
+change, and [Vercel deploy](.github/workflows/vercel-deploy.yml) publishes a
+preview.
+
+**Where to see results:** the **Checks** tab of a pull request (and the status
+list above the merge button), or the repository's **Actions** tab for every run.
+Click a failed job to read its log.
+
+**Make the checks required:** in **Settings → Branches**, add a branch
+protection rule (or ruleset) for `main`, enable **Require status checks to pass
+before merging**, and add `frontend` and `backend`. The check names are the
+job names in `ci.yml`; they appear in the search box once the workflow has run
+at least once.
+
 ## Database
 
-The application uses Supabase-hosted PostgreSQL.
+The application uses PostgreSQL. For local development,
+`docker-compose.yml` provides a Dockerized PostgreSQL instance. Production can
+continue to use Supabase-hosted PostgreSQL; the local Compose database does
+not replace or modify the deployed Supabase database.
 
 Spring Boot communicates with the database through Spring Data JPA and the PostgreSQL JDBC driver.
+
+## Authentication and authorization
+
+The API uses staff email/password sign-in with server-side HTTP sessions. All protected `/api/**` routes reject unauthenticated calls with `401`; browser mutations also require a CSRF token. The frontend sends session cookies with credentialed Axios requests and verifies the session before rendering protected routes.
+
+Staff identities are global, while roles and permissions are facility-scoped and data-driven. Flyway applies the staff-account/role migration at startup; provision an enabled staff account before attempting sign-in. See [docs/AUTHENTICATION_AND_AUTHORIZATION.md](docs/AUTHENTICATION_AND_AUTHORIZATION.md) for the request flow, configuration, security model, and production activation steps.
 
 
 ## Git Workflow
@@ -209,10 +188,15 @@ git push -u origin feature/login-page
 - Keep backend code inside `backend/`.
 - Run ESLint before opening a pull request.
 - Compile and test the backend before pushing changes.
-- Use Flyway migrations for database schema changes.
+- Add versioned SQL migrations under `supabase/migrations/` for database schema
+  changes; Flyway applies them at local backend startup. Never edit a migration
+  that has already been applied.
 - Keep `package-lock.json` committed to ensure consistent frontend dependency versions.
 
 ## Project Status
 
-Initial project setup is in progress. Database integration, API development, and frontend features will be implemented as development continues.
-
+The project includes guest management, browser-session security,
+facility-scoped authorization, activity recording, and the Guest List's
+call-in, status, check-in, and bin-assignment workflow. Production deployment,
+program-policy automation, capacity reporting, and several administrative
+features remain to be completed.

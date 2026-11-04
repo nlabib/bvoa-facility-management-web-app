@@ -1,1 +1,35 @@
 @import "tailwindcss";
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .guest-list-print-root,
+  .guest-list-print-root * {
+    visibility: visible;
+  }
+
+  .guest-list-print-root {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0 !important;
+  }
+
+  .guest-list-screen {
+    display: none !important;
+  }
+
+  .guest-list-print-root table,
+  .guest-list-print-root th,
+  .guest-list-print-root td {
+    border: 1px solid #555;
+  }
+
+  .guest-list-print-root th,
+  .guest-list-print-root td {
+    padding: 0.4rem;
+    vertical-align: top;
+  }
+}

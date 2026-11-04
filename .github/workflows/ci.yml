@@ -1,9 +1,20 @@
 name: CI
 
+# Lint, test, and build on every pull request and on pushes to main. The job
+# names (backend, frontend) are the status checks to require in branch
+# protection. See "Continuous integration" in README.md.
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
@@ -19,10 +30,6 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U bvoa -d bvoa"
           --health-interval 5s --health-timeout 3s --health-retries 10
-    env:
-      DB_URL: jdbc:postgresql://localhost:5432/bvoa
-      DB_USERNAME: bvoa
-      DB_PASSWORD: bvoa_dev_password
     defaults:
       run:
         working-directory: backend
@@ -33,7 +40,15 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - run: chmod +x mvnw && ./mvnw -B verify
+      - run: chmod +x mvnw
+      - name: Apply Flyway migrations and validate JPA mappings against PostgreSQL
+        env:
+          SCHEMA_VALIDATION_DB_URL: jdbc:postgresql://localhost:5432/bvoa
+          SCHEMA_VALIDATION_DB_USERNAME: bvoa
+          SCHEMA_VALIDATION_DB_PASSWORD: bvoa_dev_password
+        run: ./mvnw -B -Dtest=PostgresSchemaValidationTests test
+      - name: Compile, test, and package
+        run: ./mvnw -B verify
 
   frontend:
     runs-on: ubuntu-latest
@@ -48,5 +63,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run lint
-      - run: npm run build
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      # The Supabase URL and publishable key have public defaults in
+      # src/services/supabase.ts, so the build needs no secrets.
+      - name: Type-check and build
+        run: npm run build

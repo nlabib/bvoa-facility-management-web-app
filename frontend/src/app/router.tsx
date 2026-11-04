@@ -11,6 +11,14 @@ import { MainLayout } from "../layouts/MainLayout";
 
 import LoginPage from "../pages/LoginPage";
 import DashboardPage from "../pages/DashboardPage";
+import ActivityLogPage from "../pages/ActivityLogPage";
+import GuestSearchPage from "../pages/guest/GuestSearchPage";
+import GuestProfilePage from "../pages/guest/GuestProfilePage";
+import GuestListPage from "../features/guest-list/GuestListPage";
+import AdminPage from "../pages/AdminPage";
+import StorageBinsPage from "../pages/StorageBinsPage";
+import { getCurrentStaffMember } from "../services/auth";
+import { getAdminAccess } from "../api/adminAccessApi";
 
 // Root route
 const rootRoute = createRootRoute({
@@ -28,6 +36,13 @@ const mainLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "main",
   component: MainLayout,
+  beforeLoad: async () => {
+    try {
+      await getCurrentStaffMember();
+    } catch {
+      throw redirect({ to: "/login" });
+    }
+  },
 });
 
 // Index route
@@ -53,6 +68,53 @@ const dashboardRoute = createRoute({
   component: DashboardPage,
 });
 
+const activityRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/activities",
+  component: ActivityLogPage,
+});
+
+const guestsRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/guests",
+  component: GuestSearchPage,
+});
+
+const guestProfileRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/guests/$guestId",
+  component: GuestProfilePage,
+  validateSearch: (search: Record<string, unknown>): { from?: "guest-list"; tab?: "Suspension" } => ({
+    from: search.from === "guest-list" ? "guest-list" : undefined,
+    // Lets "Apply Suspension" buttons elsewhere open the profile on that tab.
+    tab: search.tab === "Suspension" ? "Suspension" : undefined,
+  }),
+});
+
+const reservationListRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/reservations",
+  component: GuestListPage,
+});
+
+const adminRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/admin",
+  component: AdminPage,
+  beforeLoad: async () => {
+    const access = await getAdminAccess().catch(() => null);
+    if (!access || (!access.canConfigureFacility && !access.canManageStaff)) {
+      throw redirect({ to: "/dashboard" });
+    }
+  },
+});
+
+const storageBinsRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/storage-bins",
+  component: StorageBinsPage,
+});
+
 // Combine routes
 const routeTree = rootRoute.addChildren([
   indexRoute,
@@ -61,6 +123,12 @@ const routeTree = rootRoute.addChildren([
   ]),
   mainLayoutRoute.addChildren([
     dashboardRoute,
+    activityRoute,
+    guestsRoute,
+    guestProfileRoute,
+    reservationListRoute,
+    adminRoute,
+    storageBinsRoute,
   ]),
 ]);
 

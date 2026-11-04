@@ -9,6 +9,13 @@ import java.util.List;
  */
 @Entity
   public class Facility{
+
+    public Facility() {
+    }
+
+    public Facility(String name) {
+        this.name = name;
+    }
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -16,6 +23,8 @@ import java.util.List;
 
     private String name; //Facility name
     private String address; //Physical address
+
+    private String dinnerCutoffTime; //HH:MM, edited on the Admin page
     
     private Boolean roomAssignmentEnabled; //For future development
     private Integer binCount; //Number of storage bins available
@@ -48,7 +57,13 @@ import java.util.List;
     @OneToOne(mappedBy = "facility", cascade = CascadeType.ALL)
     private FacilitySettings settings;
 
-    // getters and setters
+    public Long getId() {
+        return id;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
     
   }
 

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bed Assignment</title>
+
+  <!-- React and ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Lato", "Segoe UI", Arial, sans-serif;
+      color: #222;
+      background: #fff;
+    }
+    .app { display: flex; min-height: 100vh; }
+
+    /* ---------- Sidebar ---------- */
+    .sidebar {
+      width: 115px;
+      background: #f3f3f3;
+      border-right: 1px solid #ddd;
+      flex-shrink: 0;
+    }
+    .logo {
+      background: #555;
+      color: #fff;
+      font-size: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .sidebar-title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 12px;
+      margin: 16px 0 10px;
+    }
+    .nav-item {
+      display: block;
+      width: 100%;
+      background: none;
+      border: none;
+      font-size: 10px;
+      padding: 7px 4px;
+      text-align: center;
+      cursor: pointer;
+      color: #222;
+    }
+    .nav-item:hover { background: #e6e6e6; }
+    .nav-item.active { background: #ddd; font-weight: bold; }
+
+    /* ---------- Main ---------- */
+    .main { flex: 1; padding: 0 16px 24px; }
+    .topbar { display: flex; justify-content: flex-end; padding: 6px 0; }
+    .logout { font-size: 10px; background: none; border: none; cursor: pointer; }
+    .logout:hover { text-decoration: underline; }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    h1 { font-size: 20px; margin: 0; }
+    .available { font-size: 12px; font-weight: bold; }
+    h2 { font-size: 13px; margin: 12px 0 6px; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 8px; align-items: center; }
+    .tab {
+      font-size: 9px;
+      padding: 4px 8px;
+      border: 1px solid #ccc;
+      background: #fff;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .tab.active { background: #4a90e2; border-color: #4a90e2; color: #fff; }
+    .reset {
+      margin-left: auto;
+      font-size: 10px;
+      background: none;
+      border: none;
+      color: #4a90e2;
+      cursor: pointer;
+    }
+
+    /* ---------- Floor plan ---------- */
+    .floor {
+      display: flex;
+      gap: 10px;
+      border: 1px solid #ddd;
+      padding: 12px;
+      max-width: 600px;
+    }
+    .side-panel {
+      width: 40px;
+      background: #e3eefb;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .side-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #6b8fc0;
+    }
+    .grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+    .grid.private { grid-template-columns: repeat(5, 1fr); }
+    .bed {
+      height: 62px;
+      border-radius: 5px;
+      padding: 6px 8px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      overflow: hidden;
+    }
+    .bed-num { font-size: 16px; font-weight: bold; }
+    .bed-label {
+      font-size: 12px;
+      margin-top: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bed.open { background: #fff; border: 2px solid #4a90e2; }
+    .bed.open .bed-label { color: #999; }
+    .bed.assigned { background: #e5e5e5; border: 2px dashed #888; }
+    .bed.reserved {
+      background: #f5f9fe;
+      border: 2px dashed #b9d3f2;
+      color: #c4d6ec;
+    }
+    .bed:hover { filter: brightness(0.96); }
+
+    /* ---------- Legend ---------- */
+    .legend {
+      display: flex;
+      gap: 20px;
+      margin-top: 14px;
+      font-size: 13px;
+      color: #666;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 14px; border-radius: 2px; }
+    .swatch.open { border: 1px solid #ccc; background: #fff; }
+    .swatch.reserved { border: 1px dashed #4a90e2; background: #f5f9fe; }
+    .swatch.assigned { border: 1px solid #888; background: #e5e5e5; }
+
+    /* ---------- Other pages ---------- */
+    .placeholder {
+      margin-top: 16px;
+      padding: 24px;
+      border: 1px dashed #ccc;
+      border-radius: 6px;
+      color: #777;
+      font-size: 14px;
+      max-width: 600px;
+    }
+    .log { list-style: none; padding: 0; margin: 16px 0 0; max-width: 600px; }
+    .log li {
+      display: flex;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+    }
+    .log time { color: #888; white-space: nowrap; }
+    .logged-out {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* ---------- Modal ---------- */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    .modal {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      width: 320px;
+      max-width: calc(100% - 32px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+    .modal h3 { margin: 0 0 6px; font-size: 16px; }
+    .modal p { margin: 0 0 12px; font-size: 13px; color: #555; }
+    .modal input {
+      width: 100%;
+      padding: 8px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    .modal input:focus { outline: 2px solid #4a90e2; border-color: #4a90e2; }
+    .error { color: #c0392b; font-size: 12px; margin-top: 6px; }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .btn {
+      padding: 7px 14px;
+      font-size: 13px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid #ccc;
+      background: #fff;
+    }
+    .btn.primary { background: #4a90e2; border-color: #4a90e2; color: #fff; }
+    .btn.danger { background: #c0392b; border-color: #c0392b; color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- All the page's behavior lives in app.js (keep it in the same folder as this file) -->
+  <script src="newBedAssignment.js"></script>
+</body>
+</html>

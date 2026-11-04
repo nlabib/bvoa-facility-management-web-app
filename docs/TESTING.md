@@ -3,7 +3,8 @@
 **Project:** BVoA Facility Management Web App  
 **Purpose:** Establish repeatable checks and a simple acceptance checklist for student developers.  
 **Scope:** Frontend (React/TypeScript) and backend (Spring Boot/Java).  
-**Status:** Initial baseline; update as features and automated tests are added.
+**Status:** Living baseline; update results when automated tests or deployed
+workflows change.
 
 ## 1. Testing strategy
 
@@ -27,12 +28,13 @@ Run these from the repository root, unless otherwise stated. Install dependencie
 | --- | --- | --- |
 | Frontend setup | `cd frontend && npm ci` | Installs locked frontend dependencies (setup, not a test) |
 | Frontend lint | `cd frontend && npm run lint` | ESLint code-quality rules |
+| Frontend unit tests | `cd frontend && npm test` | Vitest unit tests for date, status and name-formatting helpers |
 | Frontend build | `cd frontend && npm run build` | TypeScript compilation and Vite production build |
 | Backend tests | `cd backend && ./mvnw test` | Compiles Java and runs Maven-configured tests |
 
-**Note:** Execute each command from the repository root, or navigate back to the root between commands. The frontend currently has no `npm test` script in `package.json`; do not claim frontend automated unit tests are configured. Linting and building are useful checks but do not prove feature behavior.
+**Note:** Execute each command from the repository root, or navigate back to the root between commands. Frontend unit tests cover pure helpers only; there are no component or end-to-end tests yet. Linting and building are useful checks but do not prove feature behavior. CI runs all of these on every pull request (see "Continuous integration" in the README).
 
-## 3. Baseline results — October 21, 2026
+## 3. Historical baseline — October 21, 2026
 
 Results below were run locally on macOS from the downloaded repository snapshot, with Java 25.0.2, Node.js 24.22.1, and npm 11.19.1. The backend `pom.xml` targets Java 21. These results are not a claim about the latest remote branch.
 
@@ -45,7 +47,18 @@ Results below were run locally on macOS from the downloaded repository snapshot,
 
 **Interpretation:** The test commands were attempted, but the backend test suite did **not** execute. Do not record the backend tests as passing or failing assertions until compilation succeeds. The lint errors are also outstanding. Assign or link Jira follow-up issues as agreed by the team.
 
-## 4. Reusable acceptance test checklist
+## 4. Current automated baseline — October 26, 2026
+
+The backend test configuration now uses an in-memory H2 database in `backend/src/test/resources/application.properties` with Flyway disabled. This permits repeatable Spring/JPA/security integration tests without a developer's local PostgreSQL credentials. CI separately applies Flyway migrations to disposable PostgreSQL and validates the JPA mappings against that schema; the Supabase migration workflow also checks the SQL scripts against PostgreSQL.
+
+| Check | Result | Evidence / coverage |
+| --- | --- | --- |
+| `cd backend && .\mvnw.cmd test` | PASS | 9 tests passed; 1 PostgreSQL schema-validation test was skipped locally. Coverage includes application context, local-admin initialization, unauthenticated API rejection, authenticated read, facility-bound authorization denial, CSRF rejection/acceptance, and password-login session access. |
+| `cd frontend && npm run lint && npm run build` | PASS | ESLint and the TypeScript/Vite production build completed successfully. |
+
+The security tests are in `backend/src/test/java/com/bvoa/management_api/GuestSecurityTests.java`. See [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md) for the browser/session contract.
+
+## 5. Reusable acceptance test checklist
 
 Copy this section into a Jira ticket, pull request, or test record for each feature.
 
@@ -79,7 +92,7 @@ Copy this section into a Jira ticket, pull request, or test record for each feat
 **Decision:** [Accepted / Changes needed / Blocked]  
 **Notes:** [follow-ups]
 
-## 5. Example acceptance scenarios — activity logging (not yet executed)
+## 6. Example acceptance scenarios — activity logging
 
 **Related requirements:** FR-12 (record activity participation), FR-13 (view activity history). FR-14 (admin-configured activity types) should be tested if included in the ticket scope. Confirm the minimum-workflow scope with the Jira owner before treating these as required for the first implementation.
 
@@ -91,8 +104,10 @@ Copy this section into a Jira ticket, pull request, or test record for each feat
 | 4 | A user without activity-recording permission attempts to create an entry. | The server denies the action; no record is created. | Not run |
 | 5 | Staff record an activity for one guest and inspect another guest's history. | No participation is incorrectly associated with the second guest. | Not run |
 
-These are **proposed** acceptance scenarios, not claims that the activity feature or authorization behavior already exists.
+These scenarios are an acceptance checklist for the implemented activity
+recording feature. They remain **Not run** until a tester records results for a
+specific branch and environment.
 
-## 6. Updating this document
+## 7. Updating this document
 
 Rerun checks on the branch/commit being submitted. Replace or append baseline results with date, environment, command, result, and relevant errors. Keep historical failures visible until resolved and verified. Expand automated test coverage as the application grows.

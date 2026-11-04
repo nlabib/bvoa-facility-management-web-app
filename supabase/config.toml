@@ -1,5 +1,7 @@
-# Supabase CLI project config. Migrations in supabase/migrations are the source of truth
-# for the hosted database (applied by .github/workflows/supabase.yml).
+# Supabase CLI project config. Migrations in supabase/migrations are the source of truth.
+# `supabase start` / `supabase db reset` apply them plus seed.sql to the LOCAL stack
+# (docs/LOCAL_DEVELOPMENT.md). The hosted project gets them via `supabase db push`
+# (docs/DEPLOYMENT.md); .github/workflows/supabase.yml only validates them on PRs.
 project_id = "bvoa-facility-management"
 
 [api]
