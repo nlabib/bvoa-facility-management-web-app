@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Linen Tracking</title>
+
+    <!-- Serif font used throughout the app -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Domine:wght@400;600;700&display=swap" rel="stylesheet" />
+
+    <!-- React and ReactDOM (used later by linen.js) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <style>
+        :root {
+            --navy: #41445b;
+            --navy-dark: #353849;
+            --panel: #f2f2f2;
+            --text: #222;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Domine", Georgia, "Times New Roman", serif;
+            color: var(--text);
+            background: #fff;
+        }
+        button { font-family: inherit; cursor: pointer; }
+
+        /* ---------- Header ---------- */
+        .header {
+            background: var(--navy);
+            color: #fff;
+            height: 75px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 0 26px;
+        }
+        .header .logo { width: 36px; height: 36px; flex-shrink: 0; }
+        .header .app-name { font-size: 20px; font-weight: 700; }
+        .header .facility { font-size: 20px; font-weight: 400; }
+        .header .logout {
+            margin-left: auto;
+            background: none;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            color: #fff;
+            font-size: 13px;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .header .logout:hover { background: rgba(255, 255, 255, 0.1); }
+
+        /* ---------- Layout ---------- */
+        .layout { display: flex; min-height: calc(100vh - 75px); }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar {
+            width: 192px;
+            background: var(--navy);
+            color: #fff;
+            flex-shrink: 0;
+            padding: 12px 0;
+        }
+        .sidebar h2 {
+            font-size: 21px;
+            font-weight: 700;
+            margin: 0 0 12px;
+            padding: 0 11px;
+        }
+        .nav-item {
+            display: block;
+            width: 100%;
+            background: none;
+            border: none;
+            color: #fff;
+            text-align: left;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 20px;
+        }
+        .nav-item:hover { background: rgba(255, 255, 255, 0.08); }
+        .nav-item.active { background: var(--navy-dark); }
+
+        /* ---------- Main ---------- */
+        .main { flex: 1; min-width: 0; padding: 40px 34px 60px; }
+        h1 { font-size: 28px; font-weight: 400; margin: 6px 0 40px; }
+        .location { color: #8a94a6; font-size: 15px; margin: 0 0 22px; }
+
+        /* ---------- Summary counts ---------- */
+        .summary { display: flex; gap: 24px; font-size: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+        .summary .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+        .dot.clean { background: #0a84ff; }
+        .dot.dirty { background: #ff1f1f; }
+
+        /* ---------- Table ---------- */
+        .table-wrap { max-width: 1140px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            font-size: 18px;
+            font-weight: 600;
+            text-align: left;
+            padding: 10px 0 14px;
+            border-bottom: 2px solid #a9aebb;
+            position: sticky;
+            top: 0;
+            background: #fff;
+        }
+        td { font-size: 17px; padding: 20px 0; border-bottom: 2px solid #a9aebb; }
+        th.center, td.center { text-align: center; }
+        th:first-child, td:first-child { width: 20%; }
+        th:last-child, td:last-child { width: 20%; }
+        .na { color: #666; }
+
+        /* ---------- Status buttons ---------- */
+        .status {
+            min-width: 92px;
+            border: none;
+            border-radius: 3px;
+            color: #fff;
+            font-size: 13px;
+            padding: 7px 10px;
+        }
+        .status.clean { background: #0a84ff; }
+        .status.dirty { background: #ff1f1f; }
+        .status:hover { filter: brightness(0.92); }
+
+        /* ---------- Narrow screens ---------- */
+        @media (max-width: 640px) {
+            .layout { flex-direction: column; }
+            .sidebar { width: 100%; }
+            .header .facility { display: none; }
+            .main { padding: 24px 16px; }
+            th { font-size: 15px; }
+            td { font-size: 15px; padding: 14px 0; }
+        }
+    </style>
+</head>
+<body>
+<!--
+  React will render into #root. Until linen.js is added, this static markup
+  shows sample data. Values React should fill in are marked with data-field;
+  each table row is marked with data-bed so React knows which bed it is.
+-->
+<div id="root">
+
+    <!-- ===================== HEADER ===================== -->
+    <header class="header">
+        <!-- Placeholder logo: swap in your logo file with <img class="logo" src="logo.png" alt="BVoA logo"> -->
+
+        <span class="app-name">BVoA Facility management</span>
+        <span class="facility">- <span data-field="facilityName">Local Development Facility</span></span>
+        <button type="button" id="logout-btn" class="logout" data-action="logout">Logout</button>
+    </header>
+
+    <div class="layout">
+
+        <!-- ===================== SIDEBAR ===================== -->
+        <!-- data-page tells React which page each button opens -->
+        <aside class="sidebar">
+            <h2>Navigation</h2>
+            <nav aria-label="Main">
+                <button type="button" class="nav-item" data-page="dashboard">Dashboard</button>
+                <button type="button" class="nav-item" data-page="guest-list">Guest List</button>
+                <button type="button" class="nav-item" data-page="storage-bins">Storage Bins</button>
+                <button type="button" class="nav-item active" data-page="linen-tracking" aria-current="page">Linen Tracking</button>
+                <button type="button" class="nav-item" data-page="activities-events">Activities and Events</button>
+                <button type="button" class="nav-item" data-page="guest-search">Search for Guests</button>
+            </nav>
+        </aside>
+
+        <!-- ===================== MAIN ===================== -->
+        <main class="main">
+            <h1>Linen Tracking</h1>
+
+            <p class="location">Shelter Location: <span data-field="shelterLocation">Main Shelter</span></p>
+
+            <!-- Totals: React counts these from the table rows -->
+            <div class="summary" aria-label="Linen totals">
+                <span><span class="dot clean"></span>Clean: <span data-field="linenClean">16</span>/<span data-field="linenTotal">30</span></span>
+                <span><span class="dot dirty"></span>Dirty: <span data-field="linenDirty">14</span>/<span data-field="linenTotal">30</span></span>
+            </div>
+
+            <div class="table-wrap">
+                <table id="linen-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Bed #</th>
+                        <th scope="col" class="center">In Use by</th>
+                        <th scope="col" class="center">Status</th>
+                    </tr>
+                    </thead>
+                    <!-- React builds these rows from the bed list (bed number, guest, linen status) -->
+                    <tbody data-list="linenBeds">
+                    <tr data-bed="1">
+                        <td data-field="bedNumber">1</td>
+                        <td class="center"><span data-field="guestName">Michael Scott</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 1 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="2">
+                        <td data-field="bedNumber">2</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 2 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="3">
+                        <td data-field="bedNumber">3</td>
+                        <td class="center"><span data-field="guestName">Jim Halpert</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 3 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="4">
+                        <td data-field="bedNumber">4</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 4 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="5">
+                        <td data-field="bedNumber">5</td>
+                        <td class="center"><span data-field="guestName">Kelly Kapoor</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 5 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="6">
+                        <td data-field="bedNumber">6</td>
+                        <td class="center"><span data-field="guestName">Dwight Schrute</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 6 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="7">
+                        <td data-field="bedNumber">7</td>
+                        <td class="center"><span data-field="guestName">Pam Beesly</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 7 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="8">
+                        <td data-field="bedNumber">8</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 8 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="9">
+                        <td data-field="bedNumber">9</td>
+                        <td class="center"><span data-field="guestName">Andy Bernard</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 9 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="10">
+                        <td data-field="bedNumber">10</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 10 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="11">
+                        <td data-field="bedNumber">11</td>
+                        <td class="center"><span data-field="guestName">Stanley Hudson</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 11 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="12">
+                        <td data-field="bedNumber">12</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 12 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="13">
+                        <td data-field="bedNumber">13</td>
+                        <td class="center"><span data-field="guestName">Ryan Howard</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 13 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="14">
+                        <td data-field="bedNumber">14</td>
+                        <td class="center"><span data-field="guestName">Angela Martin</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 14 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="15">
+                        <td data-field="bedNumber">15</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 15 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="16">
+                        <td data-field="bedNumber">16</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 16 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="17">
+                        <td data-field="bedNumber">17</td>
+                        <td class="center"><span data-field="guestName">Oscar Martinez</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 17 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="18">
+                        <td data-field="bedNumber">18</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 18 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="19">
+                        <td data-field="bedNumber">19</td>
+                        <td class="center"><span data-field="guestName">Kevin Malone</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 19 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="20">
+                        <td data-field="bedNumber">20</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 20 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="21">
+                        <td data-field="bedNumber">21</td>
+                        <td class="center"><span data-field="guestName">Phyllis Vance</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 21 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="22">
+                        <td data-field="bedNumber">22</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 22 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="23">
+                        <td data-field="bedNumber">23</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 23 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="24">
+                        <td data-field="bedNumber">24</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 24 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="25">
+                        <td data-field="bedNumber">25</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 25 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="26">
+                        <td data-field="bedNumber">26</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 26 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="27">
+                        <td data-field="bedNumber">27</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 27 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="28">
+                        <td data-field="bedNumber">28</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 28 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="29">
+                        <td data-field="bedNumber">29</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status clean" data-action="toggle-linen-status" data-status="clean"
+                                    aria-label="Bed 29 linen: Clean. Click to switch">Clean</button>
+                        </td>
+                    </tr>
+                    <tr data-bed="30">
+                        <td data-field="bedNumber">30</td>
+                        <td class="center"><span data-field="guestName" class="na">N/A</span></td>
+                        <td class="center">
+                            <button type="button" class="status dirty" data-action="toggle-linen-status" data-status="dirty"
+                                    aria-label="Bed 30 linen: Dirty. Click to switch">Dirty</button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- <script src="linenTracking.js"></script> -->
+</body>
+</html>
