@@ -71,7 +71,8 @@ class GuestSecurityTests {
         staffUser.setPasswordHash(passwordEncoder.encode("correct-horse-battery-staple"));
         staffUser.setEnabled(true);
         staffUsers.save(staffUser);
-        jdbc.update("INSERT INTO facility (id, name) VALUES (1, 'Test Facility')");
+        jdbc.update("INSERT INTO facility (id, name) VALUES (1, 'Facility A')");
+        jdbc.update("INSERT INTO facility (id, name) VALUES (2, 'Facility B')");
         jdbc.update("INSERT INTO permissions (code) VALUES ('GUEST_READ')");
         jdbc.update("INSERT INTO permissions (code) VALUES ('GUEST_CREATE')");
         jdbc.update("INSERT INTO permissions (code) VALUES ('GUEST_UPDATE')");
@@ -97,6 +98,21 @@ class GuestSecurityTests {
         mockMvc.perform(get("/api/facilities/1/guests")
                 .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF")))
             .andExpect(status().isOk());
+    }
+
+    @Test
+    void staffWithPermissionCanReadFacilityBGuests() throws Exception {
+        StaffUser staffUser = staffUsers.findByEmailIgnoreCase("staff@example.org")
+                .orElseThrow();
+
+        jdbc.update("INSERT INTO facility_staff_permission_overrides "
+                        + "(staff_user_id, facility_id, permission_id, granted) "
+                        + "SELECT ?, 2, id, TRUE FROM permissions WHERE code = 'GUEST_READ'",
+                staffUser.getId());
+
+        mockMvc.perform(get("/api/facilities/2/guests")
+                        .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF")))
+                .andExpect(status().isOk());
     }
 
     @Test
