@@ -28,11 +28,15 @@ export default function GuestListPage() {
   const list = useQuery({ queryKey, queryFn: () => getReservations(serviceDate) });
   const bins = useQuery({ queryKey: ["storage-bins"], queryFn: getStorageBins });
   const refresh = () => queryClient.invalidateQueries({ queryKey });
+  const refreshReservationsAndBins = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey }),
+    queryClient.invalidateQueries({ queryKey: ["storage-bins"] }),
+  ]);
   const create = useMutation({ mutationFn: (input: ReservationInput) => createReservation(serviceDate, input), onSuccess: refresh });
   const edit = useMutation({ mutationFn: ({ id, input }: { id: number; input: ReservationInput }) => updateReservation(id, input), onSuccess: refresh });
-  const status = useMutation({ mutationFn: ({ id, value }: { id: number; value: string }) => updateReservationStatus(id, value), onSuccess: refresh });
-  const bin = useMutation({ mutationFn: ({ id, storageBinId }: { id: number; storageBinId: number | null }) => updateReservationBin(id, storageBinId), onSuccess: refresh });
-  const remove = useMutation({ mutationFn: removeFromGuestList, onSuccess: refresh });
+  const status = useMutation({ mutationFn: ({ id, value }: { id: number; value: string }) => updateReservationStatus(id, value), onSuccess: refreshReservationsAndBins });
+  const bin = useMutation({ mutationFn: ({ id, storageBinId }: { id: number; storageBinId: number | null }) => updateReservationBin(id, storageBinId), onSuccess: refreshReservationsAndBins });
+  const remove = useMutation({ mutationFn: removeFromGuestList, onSuccess: refreshReservationsAndBins });
   const createGuestProfile = useCreateGuest();
   const saveNote = useMutation({ mutationFn: (reservation: Reservation) => updateReservation(reservation.reservationId, { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: reservation.lateArrivalReason ?? "", notes: noteDraft }), onSuccess: () => { setNotesFor(null); setNoteDraft(""); refresh(); } });
   const reservations = list.data ?? [];
