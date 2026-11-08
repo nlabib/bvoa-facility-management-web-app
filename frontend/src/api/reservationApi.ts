@@ -18,6 +18,8 @@ export interface Reservation {
   confirmationCount: number;
   preferredName: string | null;
   lastName: string | null;
+  assignedRoomId: number | null;
+  assignedRoomName: string | null;
 }
 
 export interface StorageBinOption {

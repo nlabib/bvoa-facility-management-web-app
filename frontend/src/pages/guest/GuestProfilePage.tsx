@@ -141,6 +141,7 @@ export default function GuestProfilePage() {
           <div><p className="mb-1 text-sm text-gray-500">Middle name(s)</p><p className="font-medium text-gray-900">{guest.middleNames ?? "Not recorded"}</p></div>
           <div><p className="mb-1 text-sm text-gray-500">Date of birth</p><p className="font-medium text-gray-900">{guest.dateOfBirth ?? "Not recorded"}</p></div>
           <div><p className="mb-1 text-sm text-gray-500">Gender</p><p className="font-medium text-gray-900">{guest.gender ?? "Not recorded"}</p></div>
+          <div><p className="mb-1 text-sm text-gray-500">Assigned room</p><p className="font-medium text-gray-900">{guest.assignedRoom ?? "Not assigned"}</p></div>
           <div><p className="mb-1 text-sm text-gray-500">Disability affects movement</p><p className="font-medium text-gray-900">{guest.disabilityAffectsMovement ? "Yes" : "No"}</p>{guest.disabilityAffectsMovement && guest.mobilityDisabilityDetails && <p className="mt-1 text-sm text-gray-700">{guest.mobilityDisabilityDetails}</p>}</div>
         </div>
       </div>}

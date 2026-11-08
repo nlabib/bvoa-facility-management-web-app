@@ -12,6 +12,7 @@ export interface Guest {
     disabilityAffectsMovement: boolean;
     mobilityDisabilityDetails?: string | null;
     profilePhotoUrl?: string | null;
+    assignedRoom?: string | null;
 }
 
 export interface EmergencyContact {

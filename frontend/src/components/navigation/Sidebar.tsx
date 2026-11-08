@@ -88,6 +88,17 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               Storage Bins
             </Link>
           </li>
+
+          <li className="mb-2">
+            <Link
+              to="/rooms"
+              onClick={onClose}
+              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+            >
+              Rooms
+            </Link>
+          </li>
+
           <li className="mb-2">
             <Link
               to="/activities"

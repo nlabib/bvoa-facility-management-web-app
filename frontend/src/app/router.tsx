@@ -17,6 +17,8 @@ import GuestProfilePage from "../pages/guest/GuestProfilePage";
 import GuestListPage from "../features/guest-list/GuestListPage";
 import AdminPage from "../pages/AdminPage";
 import StorageBinsPage from "../pages/StorageBinsPage";
+import RoomsPage from "../pages/RoomsPage";
+import RoomDetailsPage from "../pages/RoomDetailsPage";
 import { getCurrentStaffMember } from "../services/auth";
 import { getAdminAccess } from "../api/adminAccessApi";
 
@@ -115,6 +117,18 @@ const storageBinsRoute = createRoute({
   component: StorageBinsPage,
 });
 
+const roomsRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/rooms",
+  component: RoomsPage,
+});
+
+const roomDetailsRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/rooms/$roomId",
+  component: RoomDetailsPage,
+});
+
 // Combine routes
 const routeTree = rootRoute.addChildren([
   indexRoute,
@@ -129,6 +143,8 @@ const routeTree = rootRoute.addChildren([
     reservationListRoute,
     adminRoute,
     storageBinsRoute,
+    roomsRoute,
+    roomDetailsRoute,
   ]),
 ]);
 

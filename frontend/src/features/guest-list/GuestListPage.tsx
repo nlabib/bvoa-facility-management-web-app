@@ -2,6 +2,9 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createReservation, getReservations, getStorageBins, removeFromGuestList, updateReservation, updateReservationBin, updateReservationStatus } from "../../api/reservationApi";
 import type { Reservation, ReservationInput } from "../../api/reservationApi";
+import { getRooms, assignGuestToRoom } from "../../api/roomApi";
+import { getAdminAccess } from "../../api/adminAccessApi";
+import { updateRoomAssignmentCache } from "../../hooks/roomAssignmentCache";
 import { GuestListSearch } from "./GuestListSearch";
 import { GuestListNotesPanel } from "./GuestListNotesPanel";
 import { GuestListAttendancePanel } from "./GuestListAttendancePanel";
@@ -27,16 +30,39 @@ export default function GuestListPage() {
   const queryKey = ["reservations", serviceDate];
   const list = useQuery({ queryKey, queryFn: () => getReservations(serviceDate) });
   const bins = useQuery({ queryKey: ["storage-bins"], queryFn: getStorageBins });
+  const rooms = useQuery({ queryKey: ["rooms"], queryFn: getRooms });
+  const access = useQuery({ queryKey: ["facility-admin-access"], queryFn: getAdminAccess, retry: false });
   const refresh = () => queryClient.invalidateQueries({ queryKey });
-  const refreshReservationsAndBins = () => Promise.all([
-    queryClient.invalidateQueries({ queryKey }),
-    queryClient.invalidateQueries({ queryKey: ["storage-bins"] }),
-  ]);
   const create = useMutation({ mutationFn: (input: ReservationInput) => createReservation(serviceDate, input), onSuccess: refresh });
   const edit = useMutation({ mutationFn: ({ id, input }: { id: number; input: ReservationInput }) => updateReservation(id, input), onSuccess: refresh });
-  const status = useMutation({ mutationFn: ({ id, value }: { id: number; value: string }) => updateReservationStatus(id, value), onSuccess: refreshReservationsAndBins });
-  const bin = useMutation({ mutationFn: ({ id, storageBinId }: { id: number; storageBinId: number | null }) => updateReservationBin(id, storageBinId), onSuccess: refreshReservationsAndBins });
-  const remove = useMutation({ mutationFn: removeFromGuestList, onSuccess: refreshReservationsAndBins });
+  const status = useMutation({ mutationFn: ({ id, value }: { id: number; value: string }) => updateReservationStatus(id, value), onSuccess: refresh });
+  const bin = useMutation({ mutationFn: ({ id, storageBinId }: { id: number; storageBinId: number | null }) => updateReservationBin(id, storageBinId), onSuccess: refresh });
+  const room = useMutation({
+    mutationFn: ({ reservationId, roomId }: { reservationId: number; roomId: number | null }) => assignGuestToRoom(reservationId, roomId),
+    onSuccess: async (_data, variables) => {
+      const reservation = list.data?.find((item) => item.reservationId === variables.reservationId);
+      if (reservation?.checkedInGuestId !== null && reservation?.checkedInGuestId !== undefined) {
+        updateRoomAssignmentCache(queryClient, {
+          reservationId: reservation.reservationId,
+          guestId: reservation.checkedInGuestId,
+          guestName: reservation.requestedName,
+          gender: null,
+          status: reservation.status,
+          serviceDate: reservation.serviceDate,
+          previousRoomId: reservation.assignedRoomId,
+          roomId: variables.roomId,
+        });
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["reservations"] }),
+        queryClient.invalidateQueries({ queryKey: ["rooms"] }),
+        queryClient.invalidateQueries({ queryKey: ["room"] }),
+        queryClient.invalidateQueries({ queryKey: ["room-assignment-candidates"] }),
+        queryClient.invalidateQueries({ queryKey: ["guests"] }),
+      ]);
+    },
+  });
+  const remove = useMutation({ mutationFn: removeFromGuestList, onSuccess: refresh });
   const createGuestProfile = useCreateGuest();
   const saveNote = useMutation({ mutationFn: (reservation: Reservation) => updateReservation(reservation.reservationId, { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: reservation.lateArrivalReason ?? "", notes: noteDraft }), onSuccess: () => { setNotesFor(null); setNoteDraft(""); refresh(); } });
   const reservations = list.data ?? [];
@@ -74,7 +100,11 @@ export default function GuestListPage() {
       </div>
       <section className="guest-list-table-section min-w-0">
       {list.isLoading && <p>Loading guest list…</p>}{list.isError && <p className="text-red-600">Could not load the guest list.</p>}
-      {!list.isLoading && !list.isError && <GuestListTable reservations={reservations} bins={bins.data ?? []} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={(id, storageBinId) => bin.mutate({ id, storageBinId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />}
+      {!list.isLoading && !list.isError && <>
+        {rooms.isError && access.data?.canConfigureFacility && <p role="alert" className="mb-2 text-sm text-red-600">Could not load rooms for assignment.</p>}
+        <GuestListTable reservations={reservations} bins={bins.data ?? []} rooms={rooms.data ?? []} canAssignRooms={access.data?.canConfigureFacility === true && serviceDate === latestDate} roomPending={room.isPending || rooms.isPending} roomsError={rooms.isError} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={(id, storageBinId) => bin.mutate({ id, storageBinId })} onRoomChange={(reservation, roomId) => room.mutate({ reservationId: reservation.reservationId, roomId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />
+        {room.isError && <p role="alert" className="mt-2 text-sm text-red-600">Could not assign the guest to the selected room.</p>}
+      </>}
       </section><aside className="guest-list-sidebar print:hidden"><GuestListSearch listedGuestIds={listedGuestIds} onAddExisting={async (id, name) => { await create.mutateAsync({ requestedName: name, guestProfileId: id }); }} onCreate={createAndAdd} />
       {notesFor && <GuestListNotesPanel reservation={notesFor} draft={noteDraft} pending={saveNote.isPending} isError={saveNote.isError} onDraftChange={setNoteDraft} onClose={() => setNotesFor(null)} onSave={() => saveNote.mutate(notesFor)} />}
       {create.isError && <p className="mt-2 text-sm text-red-600">Could not add this guest to the list.</p>}</aside></div>

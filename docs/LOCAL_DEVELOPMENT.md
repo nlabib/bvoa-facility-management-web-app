@@ -150,11 +150,13 @@ afterwards.
 Merging a migration does **not** change the hosted database. See
 [Applying migrations to the hosted database](DEPLOYMENT.md#applying-migrations-to-the-hosted-database).
 
-## Alternative: use the hosted database
+## Alternative: explicitly use the hosted database
 
-If you cannot run Docker, skip steps 3 and 4 and start only the frontend. With
-no `VITE_SUPABASE_*` variables set, the app uses the shared hosted Supabase
-project (`frontend/src/services/supabase.ts`).
+If you intentionally want to use the hosted database, set
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the repository-root
+`.env` to the hosted project's values, then restart Vite. Local Vite
+development defaults to `http://127.0.0.1:54321`; it no longer silently sends
+sign-in attempts to the hosted project when `.env` is missing.
 
 Be careful: that is the **real** database the deployed site uses. You need an
 account an administrator has approved, every change you make is visible to
@@ -167,7 +169,8 @@ everyone, and you cannot test new migrations this way. Prefer the local stack.
 | `failed to connect to the docker API` / `Cannot connect to the Docker daemon` | Start Docker Desktop and wait until it says it is running. |
 | `port 54321 (or 54322) is already allocated` | Another Supabase project is running: `npx supabase@2 stop --all`, then start again. |
 | `supabase start` is slow or runs out of memory | Skip services the app does not use: `npx supabase@2 start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor`. |
-| The app still shows hosted data | `.env` must be in the repository root, not in `frontend/`. Restart `npm run dev` after editing it. |
+| Local sign-in cannot connect to Supabase | Start Docker Desktop and run `npx supabase@2 start`; local development defaults to `http://127.0.0.1:54321`. |
+| The app still uses the wrong Supabase project | Check `.env` in the repository root (not `frontend/`) and restart `npm run dev` after editing it. |
 | "Waiting for approval" as `admin@example.com` | The seed did not run. Run `npx supabase@2 db reset`, then sign up again. |
 | `You do not have permission to do that at this facility` | `VITE_FACILITY_ID` must be `1` (the facility the seed creates). |
 | Sign-up says the email is already registered | Sign in instead, or `db reset` to start over. |
