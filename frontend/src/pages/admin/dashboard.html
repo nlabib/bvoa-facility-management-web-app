@@ -147,6 +147,33 @@
         }
         .panel.left .list li { padding: 9px 20px 9px 12px; }
 
+        /* ---------- Guest check-in columns ---------- */
+        .guest-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+        .guest-columns .panel { min-height: 362px; }
+        .guest-columns .list li { align-items: center; padding: 8px 4px; }
+        .count {
+            display: block;
+            font-size: 12px;
+            color: #666;
+            margin-top: 2px;
+        }
+        .muted { color: #666; font-size: 13px; }
+        .btn-small {
+            background: var(--navy);
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            font-size: 12px;
+            padding: 4px 9px;
+            flex-shrink: 0;
+        }
+        .btn-small:hover { background: #4b4f69; }
+
         /* ---------- Narrow screens ---------- */
         @media (max-width: 1000px) {
             .main { padding: 24px 16px; }
@@ -219,31 +246,64 @@
 
                 <div class="panels">
 
-                    <!-- Current Suspensions -->
-                    <section class="panel left" id="suspensions-panel" aria-labelledby="suspensions-title">
-                        <h3 id="suspensions-title">Current Suspensions</h3>
-                        <!-- React builds this list from the suspension records (name + days remaining) -->
-                        <ul class="list" data-list="suspensions">
-                            <li data-guest-id=""><span data-field="name">holder</span><span data-field="daysRemaining">XX days</span></li>
-                            <li data-guest-id=""><span data-field="name">holder</span><span data-field="daysRemaining">XX days</span></li>
-                            <li data-guest-id=""><span data-field="name">holder</span><span data-field="daysRemaining">XX days</span></li>
-                            <li data-guest-id=""><span data-field="name">holder</span><span data-field="daysRemaining">XX days</span></li>
-                            <li data-guest-id=""><span data-field="name">holder</span><span data-field="daysRemaining">XX days</span></li>
-                            <li data-guest-id=""><span data-field="name">holder</span><span data-field="daysRemaining">XX days</span></li>
-                            <li data-guest-id=""><span data-field="name">holder</span><span data-field="daysRemaining">XX days</span></li>
-                            <li data-guest-id=""><span data-field="name">holder</span><span data-field="daysRemaining">XX days</span></li>
-                        </ul>
-                    </section>
+                    <!-- Guest check-in status: two side-by-side columns -->
+                    <div class="guest-columns">
 
-                    <div class="panel-stack">
+                        <!-- Checked In -->
+                        <section class="panel" id="checked-in-panel" aria-labelledby="checked-in-title">
+                            <h3 id="checked-in-title">
+                                Checked In
+                                <span class="count"><span data-field="checkedInCount">5</span> guests</span>
+                            </h3>
+                            <!-- React builds this list from guests checked in tonight (name + bed) -->
+                            <ul class="list" data-list="checkedInGuests">
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 1</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 2</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 5</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 6</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 8</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 9</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 10</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 11</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 12</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 13</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 14</span></li>
+                                <li data-guest-id=""><span data-field="name">holder</span><span class="muted" data-field="bed">Bed 15</span></li>
+
+                            </ul>
+                        </section>
+
+                        <!-- Not Yet Checked In -->
+                        <section class="panel" id="not-checked-in-panel" aria-labelledby="not-checked-in-title">
+                            <h3 id="not-checked-in-title">
+                                Not Yet Checked In
+                                <span class="count"><span data-field="notCheckedInCount">3</span> guests</span>
+                            </h3>
+                            <!-- React builds this list from expected guests who haven't arrived yet -->
+                            <ul class="list" data-list="notCheckedInGuests">
+                                <li data-guest-id="">
+                                    <span data-field="name">Jim Halpert</span>
+                                    <button type="button" class="btn-small" data-action="check-in-guest">Check In</button>
+                                </li>
+                                <li data-guest-id="">
+                                    <span data-field="name">Ryan Howard</span>
+                                    <button type="button" class="btn-small" data-action="check-in-guest">Check In</button>
+                                </li>
+                                <li data-guest-id="">
+                                    <span data-field="name">Kelly Kapoor</span>
+                                    <button type="button" class="btn-small" data-action="check-in-guest">Check In</button>
+                                </li>
+                            </ul>
+                        </section>
+
+                    </div>
 
                         <!-- Linen Tracking -->
                         <section class="panel" id="linen-panel" aria-labelledby="linen-title">
                             <h3 id="linen-title">Linen Tracking</h3>
                             <ul class="list" data-list="linen">
                                 <li><span>Clean</span><span><span data-field="linenClean">16</span>/<span data-field="linenTotal">30</span></span></li>
-                                <li><span>Washing</span><span><span data-field="linenWashing">10</span>/<span data-field="linenTotal">30</span></span></li>
-                                <li><span>Dirty</span><span><span data-field="linenDirty">4</span>/<span data-field="linenTotal">30</span></span></li>
+                                <li><span>Dirty</span><span><span data-field="linenDirty">14</span>/<span data-field="linenTotal">30</span></span></li>
                             </ul>
                         </section>
 
