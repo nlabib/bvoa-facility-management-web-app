@@ -33,6 +33,10 @@ export default function GuestListPage() {
   const rooms = useQuery({ queryKey: ["rooms"], queryFn: getRooms });
   const access = useQuery({ queryKey: ["facility-admin-access"], queryFn: getAdminAccess, retry: false });
   const refresh = () => queryClient.invalidateQueries({ queryKey });
+  const refreshReservationsAndBins = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey }),
+    queryClient.invalidateQueries({ queryKey: ["storage-bins"] }),
+  ]);
   const create = useMutation({ mutationFn: (input: ReservationInput) => createReservation(serviceDate, input), onSuccess: refresh });
   const edit = useMutation({ mutationFn: ({ id, input }: { id: number; input: ReservationInput }) => updateReservation(id, input), onSuccess: refresh });
   const status = useMutation({ mutationFn: ({ id, value }: { id: number; value: string }) => updateReservationStatus(id, value), onSuccess: refresh });

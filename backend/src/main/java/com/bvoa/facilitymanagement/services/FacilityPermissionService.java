@@ -36,4 +36,11 @@ public class FacilityPermissionService {
             && authentication.isAuthenticated()
             && hasPermission(authentication.getName(), facilityId, permissionCode);
     }
+
+    /** A new facility has no scope yet, so creation is limited to an existing facility administrator. */
+    public boolean isFacilityAdministrator(Authentication authentication) {
+        return authentication != null
+            && authentication.isAuthenticated()
+            && rolePermissions.hasAdministratorRole(authentication.getName());
+    }
 }

@@ -11,6 +11,15 @@ public interface RolePermissionRepository extends JpaRepository<RolePermission, 
         select count(assignment) > 0
         from FacilityStaffRole assignment
         where lower(assignment.staffUser.email) = lower(:email)
+          and assignment.role.code = 'ADMIN'
+          and assignment.role.enabled = true
+        """)
+    boolean hasAdministratorRole(@Param("email") String email);
+
+    @Query("""
+        select count(assignment) > 0
+        from FacilityStaffRole assignment
+        where lower(assignment.staffUser.email) = lower(:email)
           and assignment.facility.id = :facilityId
           and assignment.role.enabled = true
           and (
