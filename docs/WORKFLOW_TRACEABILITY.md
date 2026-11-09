@@ -28,7 +28,7 @@ This document provides a bidirectional trace between operational workflows and t
 | WF-09 | Activity and Event Attendance | Record guest participation; view guest activity and attendance history; configure activity types and schedule days | Activity page; Guest List attendance panel; Guest Profile activity history | FR-11, FR-12, FR-13, FR-NTH-02 | In progress |
 | WF-10 | Intake Survey Administration | Administer intake survey with actual questionnaire; record demographics and operational data; review/modify survey data per permissions; enforce role separation between administration and review | Guest Survey action (issue #21) | FR-28, FR-29, FR-30, FR-31, FR-NTH-07 | Planned — not verified |
 | WF-11 | Program Management and Rules | Configure programs (Emergency Shelter, Community Impact, County initiative); add/remove participants; apply program-specific reservation rules; configure space allocation and release times | Admin configuration (issue #27) | FR-24, FR-25, FR-26, FR-27, FR-NTH-05 | Planned — not verified |
-| WF-12 | Administrative Configuration | Configure basic facility settings (name, address, bin count, dinner cutoff), suspension rules, and staff roles/permissions. Capacity, rooms, activity types, program allocation, and location-specific policies remain outstanding. | Admin page; facility configuration API; staff-role management API | FR-13, FR-14, FR-15, FR-20, FR-27, FR-36, FR-NTH-03, NFR-04, NFR-05, NFR-06, NFR-23 | In progress |
+| WF-12 | Administrative Configuration | Configure basic facility settings (name, address, bin count, dinner cutoff), suspension rules, rooms (name, optional gender, and capacity), and staff roles/permissions. Rooms can be edited or deleted when unreferenced; current checked-in occupancy is visible in room list and details, and room assignment is optional from the Guest List and room details. Broader capacity management, activity types, program allocation, and location-specific policies remain outstanding. | Admin page; Rooms list/details, Guest List assignment, and room management API; facility configuration API; staff-role management API | FR-13, FR-14, FR-15, FR-20, FR-27, FR-36, FR-NTH-03, NFR-04, NFR-05, NFR-06, NFR-23 | In progress |
 | WF-13 | Reporting | Select date ranges; generate reports (stays, repeat visits, occupancy, reservation outcomes, call-ins, activity participation); compare periods; geographic origin maps; distribution by nights stayed | Reports (not yet implemented as a dedicated screen) | FR-32, FR-33, FR-34, FR-35, FR-NTH-08, FR-NTH-09 | Planned — not verified |
 | WF-14 | Authentication and Authorization | Staff password sign-in; server-side session management; CSRF protection; facility-scoped permission checks; role-based access control; staff/role/permission administration; least-privilege enforcement | Login; protected API routes; Admin role-management screen; `GuestSecurityTests` | FR-37, FR-38, NFR-13, NFR-14, NFR-15, NFR-16, NFR-17, FR-NTH-10 | In progress |
 
@@ -52,7 +52,7 @@ This document provides a bidirectional trace between operational workflows and t
 | FR-12 | View guest activity and attendance histories | In progress | WF-09 |
 | FR-13 | Configure additional activity and service types | Planned — not verified | WF-09, WF-12 |
 | FR-14 | Support multiple shelter locations | Planned — not verified | WF-12 |
-| FR-15 | Configure capacity, rooms, storage spaces | Planned — not verified | WF-12 |
+| FR-15 | Configure capacity, rooms, storage spaces | In progress — facility-scoped room listing with current checked-in occupancy, creation, editing, and deletion when there are no linked beds or stays; optional assignment of currently checked-in guests from the Guest List or room details; storage-space configuration remains outstanding | WF-12 |
 | FR-16 | Assign, update, reassign storage bins | Implemented — pending acceptance | WF-06 |
 | FR-17 | Record linen usage; identify linens requiring washing | Planned — not verified | WF-07 |
 | FR-18 | Print wash list; bulk-mark linens clean | Planned — not verified | WF-07 |
@@ -132,7 +132,7 @@ This document provides a bidirectional trace between operational workflows and t
 | FR-12: View guest activity and attendance histories | RTM FR-12 | WF-09 | Profile attendance history is available; gather acceptance evidence, including guest isolation. |
 | FR-13: Configure additional activity and service types | RTM FR-13; Milestone-1 Activity Tracking | WF-09, WF-12 | Not started |
 | FR-14: Support multiple shelter locations | RTM FR-14 | WF-12 | Not started |
-| FR-15: Configure capacity, rooms, storage spaces | RTM FR-15; Milestone-1 Storage and Linen | WF-12 | Not started |
+| FR-15: Configure capacity, rooms, storage spaces | RTM FR-15; Rooms list/details and room management API | WF-12 | Room list/create/details with gender and capacity; current-stay assignment is optional; storage-space configuration remains |
 | FR-17: Record linen usage; identify linens requiring washing | RTM FR-17; Milestone-1 Storage and Linen | WF-07 | Not started |
 | FR-18: Print wash list; bulk-mark linens clean | RTM FR-18; Milestone-1 Storage and Linen | WF-07 | Not started |
 | FR-19: Record suspensions with reason and period | RTM FR-19; Milestone-1 Guest Profile and Intake | WF-08 | Guest-profile suspension creation and history are available; gather acceptance evidence. |
