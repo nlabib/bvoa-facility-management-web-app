@@ -5,7 +5,7 @@ import type { Reservation, ReservationInput } from "../../api/reservationApi";
 import { GuestListSearch } from "./GuestListSearch";
 import { GuestListNotesPanel } from "./GuestListNotesPanel";
 import { GuestListAttendancePanel } from "./GuestListAttendancePanel";
-import { RemoveGuestDialog, StatusChangeDialog } from "./GuestListDialogs";
+import { BinReassignmentDialog, RemoveGuestDialog, StatusChangeDialog } from "./GuestListDialogs";
 import { GuestListPrintTable, GuestListTable } from "./GuestListTable";
 import { currentServiceDate, displayDate, statusClearsBin, today } from "./workflow";
 import { useCreateGuest } from "../../hooks/useGuests";
@@ -23,6 +23,7 @@ export default function GuestListPage() {
   const [noteDraft, setNoteDraft] = useState("");
   const [removalCandidate, setRemovalCandidate] = useState<Reservation | null>(null);
   const [statusChangeCandidate, setStatusChangeCandidate] = useState<{ reservation: Reservation; status: string } | null>(null);
+  const [binChangeCandidate, setBinChangeCandidate] = useState<{ reservation: Reservation; storageBinId: number | null } | null>(null);
   const queryClient = useQueryClient();
   const queryKey = ["reservations", serviceDate];
   const list = useQuery({ queryKey, queryFn: () => getReservations(serviceDate) });
@@ -55,6 +56,19 @@ export default function GuestListPage() {
     else status.mutate({ id: reservation.reservationId, value: nextStatus });
   }
 
+  function changeBin(reservation: Reservation, storageBinId: number | null) {
+    const replacesActiveBin = reservation.assignedBinId !== null
+      && reservation.assignedBinId !== storageBinId;
+    const reassignsAfterRelease = reservation.assignedBinId === null
+      && (reservation.lastAssignedBinLabel !== null || reservation.lastBinWasUnassigned)
+      && !(reservation.lastBinWasUnassigned && storageBinId === null);
+    if (replacesActiveBin || reassignsAfterRelease) {
+      setBinChangeCandidate({ reservation, storageBinId });
+    } else {
+      bin.mutate({ id: reservation.reservationId, storageBinId });
+    }
+  }
+
   function confirmRemoval() {
     if (removalCandidate) remove.mutate(removalCandidate.reservationId, { onSuccess: () => {
       setRemovalCandidate(null); setExpanded(null);
@@ -74,12 +88,13 @@ export default function GuestListPage() {
       </div>
       <section className="guest-list-table-section min-w-0">
       {list.isLoading && <p>Loading guest list…</p>}{list.isError && <p className="text-red-600">Could not load the guest list.</p>}
-      {!list.isLoading && !list.isError && <GuestListTable reservations={reservations} bins={bins.data ?? []} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={(id, storageBinId) => bin.mutate({ id, storageBinId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />}
+      {!list.isLoading && !list.isError && <GuestListTable reservations={reservations} bins={bins.data ?? []} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={changeBin} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />}
       </section><aside className="guest-list-sidebar print:hidden"><GuestListSearch listedGuestIds={listedGuestIds} onAddExisting={async (id, name) => { await create.mutateAsync({ requestedName: name, guestProfileId: id }); }} onCreate={createAndAdd} />
       {notesFor && <GuestListNotesPanel reservation={notesFor} draft={noteDraft} pending={saveNote.isPending} isError={saveNote.isError} onDraftChange={setNoteDraft} onClose={() => setNotesFor(null)} onSave={() => saveNote.mutate(notesFor)} />}
       {create.isError && <p className="mt-2 text-sm text-red-600">Could not add this guest to the list.</p>}</aside></div>
     {attendanceFor && <div className="guest-list-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="event-attendance-title"><div className="guest-list-attendance-dialog"><GuestListAttendancePanel key={attendanceFor.reservationId} reservation={attendanceFor} serviceDate={serviceDate} onClose={() => setAttendanceFor(null)} /></div></div>}
     {removalCandidate && <RemoveGuestDialog reservation={removalCandidate} serviceDate={serviceDate} pending={remove.isPending} isError={remove.isError} onCancel={() => setRemovalCandidate(null)} onConfirm={confirmRemoval} />}
     {statusChangeCandidate && <StatusChangeDialog reservation={statusChangeCandidate.reservation} status={statusChangeCandidate.status} pending={status.isPending} isError={status.isError} onCancel={() => setStatusChangeCandidate(null)} onConfirm={() => status.mutate({ id: statusChangeCandidate.reservation.reservationId, value: statusChangeCandidate.status }, { onSuccess: () => setStatusChangeCandidate(null) })} />}
+    {binChangeCandidate && <BinReassignmentDialog reservation={binChangeCandidate.reservation} nextBinLabel={bins.data?.find((bin) => bin.id === binChangeCandidate.storageBinId)?.label ?? null} pending={bin.isPending} isError={bin.isError} onCancel={() => setBinChangeCandidate(null)} onConfirm={() => bin.mutate({ id: binChangeCandidate.reservation.reservationId, storageBinId: binChangeCandidate.storageBinId }, { onSuccess: () => setBinChangeCandidate(null) })} />}
   </main>;
 }
