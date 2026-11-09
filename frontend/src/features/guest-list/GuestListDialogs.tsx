@@ -49,14 +49,44 @@ interface StatusProps {
 }
 
 export function StatusChangeDialog({ reservation, status, pending, isError, onCancel, onConfirm }: StatusProps) {
-  const isCheckout = ["CHECKED_OUT", "LEFT_EARLY", "LEFT_LATE"].includes(status);
+  const isUnexpectedDeparture = ["LEFT_EARLY", "LEFT_LATE"].includes(status);
   return <div className="guest-list-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="status-change-title">
     <section className="guest-list-dialog"><h2 id="status-change-title" className="guest-list-dialog-title">Change {reservation.requestedName} to {formatStatus(status)}?</h2>
-      <p className="guest-list-dialog-copy">{isCheckout
+      <p className="guest-list-dialog-copy">{isUnexpectedDeparture
         ? "This releases the assigned bin and marks its linens as needing cleaning. The last assigned bin will remain visible on the guest list for reference."
         : "This will unassign any selected bin and return the Bin field to “Select an option.”"}</p>
       {isError && <p className="mt-3 text-sm text-red-600">Could not change this status. Please try again.</p>}
       <div className="guest-list-dialog-actions"><button type="button" disabled={pending} onClick={onCancel} className="guest-list-cancel-button">Cancel</button><button type="button" disabled={pending} onClick={onConfirm} className="guest-list-danger-button disabled:opacity-50">{pending ? "Changing…" : "Change status"}</button></div>
+    </section>
+  </div>;
+}
+
+interface BinReassignmentProps {
+  reservation: Reservation;
+  nextBinLabel: number | null;
+  pending: boolean;
+  isError: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+export function BinReassignmentDialog({ reservation, nextBinLabel, pending, isError, onCancel, onConfirm }: BinReassignmentProps) {
+  const action = nextBinLabel === null ? "Unassign" : "Reassign";
+  const destination = nextBinLabel === null ? "Unassigned" : `Bin ${nextBinLabel}`;
+  const isAssigningAfterRelease = reservation.assignedBinId === null
+    && (reservation.lastAssignedBinLabel !== null || reservation.lastBinWasUnassigned)
+    && nextBinLabel !== null;
+  const isUnassigningAfterRelease = reservation.assignedBinId === null
+    && reservation.lastAssignedBinLabel !== null && nextBinLabel === null;
+  return <div className="guest-list-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="bin-reassignment-title">
+    <section className="guest-list-dialog"><h2 id="bin-reassignment-title" className="guest-list-dialog-title">{action} {reservation.requestedName}'s bin?</h2>
+      <p className="guest-list-dialog-copy">{isAssigningAfterRelease
+        ? <>Assign {destination}? Last assigned: {reservation.lastBinWasUnassigned ? "Unassigned" : `Bin ${reservation.lastAssignedBinLabel}`} will keep its current storage-bin status. {destination} will be marked as needing cleaning, and its last-used date will use this Guest List’s date ({displayDate(reservation.serviceDate)}) only if that is newer than its current date.</>
+        : isUnassigningAfterRelease
+          ? <>Mark this guest as Unassigned? Last assigned: Bin {reservation.lastAssignedBinLabel} will keep its current storage-bin status and last-used date.</>
+        : <>Change Bin {reservation.assignedBinLabel} to {destination}? The current bin will remain marked as needing cleaning. Its last-used date will not change.</>}</p>
+      {isError && <p className="mt-3 text-sm text-red-600">Could not update the bin assignment. Please try again.</p>}
+      <div className="guest-list-dialog-actions"><button type="button" disabled={pending} onClick={onCancel} className="guest-list-cancel-button">Cancel</button><button type="button" disabled={pending} onClick={onConfirm} className="guest-list-danger-button disabled:opacity-50">{pending ? "Updating…" : `${action} bin`}</button></div>
     </section>
   </div>;
 }

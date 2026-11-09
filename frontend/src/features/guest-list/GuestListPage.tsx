@@ -2,13 +2,13 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createReservation, getReservations, getStorageBins, removeFromGuestList, updateReservation, updateReservationBin, updateReservationStatus } from "../../api/reservationApi";
 import type { Reservation, ReservationInput } from "../../api/reservationApi";
-import { getRooms, assignGuestToRoom } from "../../api/roomApi";
+import { assignGuestToRoom, getRooms } from "../../api/roomApi";
 import { getAdminAccess } from "../../api/adminAccessApi";
 import { updateRoomAssignmentCache } from "../../hooks/roomAssignmentCache";
 import { GuestListSearch } from "./GuestListSearch";
 import { GuestListNotesPanel } from "./GuestListNotesPanel";
 import { GuestListAttendancePanel } from "./GuestListAttendancePanel";
-import { RemoveGuestDialog, StatusChangeDialog } from "./GuestListDialogs";
+import { BinReassignmentDialog, RemoveGuestDialog, StatusChangeDialog } from "./GuestListDialogs";
 import { GuestListPrintTable, GuestListTable } from "./GuestListTable";
 import { currentServiceDate, displayDate, statusClearsBin, today } from "./workflow";
 import { useCreateGuest } from "../../hooks/useGuests";
@@ -26,6 +26,7 @@ export default function GuestListPage() {
   const [noteDraft, setNoteDraft] = useState("");
   const [removalCandidate, setRemovalCandidate] = useState<Reservation | null>(null);
   const [statusChangeCandidate, setStatusChangeCandidate] = useState<{ reservation: Reservation; status: string } | null>(null);
+  const [binChangeCandidate, setBinChangeCandidate] = useState<{ reservation: Reservation; storageBinId: number | null } | null>(null);
   const queryClient = useQueryClient();
   const queryKey = ["reservations", serviceDate];
   const list = useQuery({ queryKey, queryFn: () => getReservations(serviceDate) });
@@ -33,10 +34,14 @@ export default function GuestListPage() {
   const rooms = useQuery({ queryKey: ["rooms"], queryFn: getRooms });
   const access = useQuery({ queryKey: ["facility-admin-access"], queryFn: getAdminAccess, retry: false });
   const refresh = () => queryClient.invalidateQueries({ queryKey });
+  const refreshReservationsAndBins = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey }),
+    queryClient.invalidateQueries({ queryKey: ["storage-bins"] }),
+  ]);
   const create = useMutation({ mutationFn: (input: ReservationInput) => createReservation(serviceDate, input), onSuccess: refresh });
   const edit = useMutation({ mutationFn: ({ id, input }: { id: number; input: ReservationInput }) => updateReservation(id, input), onSuccess: refresh });
-  const status = useMutation({ mutationFn: ({ id, value }: { id: number; value: string }) => updateReservationStatus(id, value), onSuccess: refresh });
-  const bin = useMutation({ mutationFn: ({ id, storageBinId }: { id: number; storageBinId: number | null }) => updateReservationBin(id, storageBinId), onSuccess: refresh });
+  const status = useMutation({ mutationFn: ({ id, value }: { id: number; value: string }) => updateReservationStatus(id, value), onSuccess: refreshReservationsAndBins });
+  const bin = useMutation({ mutationFn: ({ id, storageBinId }: { id: number; storageBinId: number | null }) => updateReservationBin(id, storageBinId), onSuccess: refreshReservationsAndBins });
   const room = useMutation({
     mutationFn: ({ reservationId, roomId }: { reservationId: number; roomId: number | null }) => assignGuestToRoom(reservationId, roomId),
     onSuccess: async (_data, variables) => {
@@ -62,7 +67,7 @@ export default function GuestListPage() {
       ]);
     },
   });
-  const remove = useMutation({ mutationFn: removeFromGuestList, onSuccess: refresh });
+  const remove = useMutation({ mutationFn: removeFromGuestList, onSuccess: refreshReservationsAndBins });
   const createGuestProfile = useCreateGuest();
   const saveNote = useMutation({ mutationFn: (reservation: Reservation) => updateReservation(reservation.reservationId, { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: reservation.lateArrivalReason ?? "", notes: noteDraft }), onSuccess: () => { setNotesFor(null); setNoteDraft(""); refresh(); } });
   const reservations = list.data ?? [];
@@ -79,6 +84,19 @@ export default function GuestListPage() {
   function changeStatus(reservation: Reservation, nextStatus: string) {
     if (statusClearsBin(nextStatus)) setStatusChangeCandidate({ reservation, status: nextStatus });
     else status.mutate({ id: reservation.reservationId, value: nextStatus });
+  }
+
+  function changeBin(reservation: Reservation, storageBinId: number | null) {
+    const replacesActiveBin = reservation.assignedBinId !== null
+      && reservation.assignedBinId !== storageBinId;
+    const reassignsAfterRelease = reservation.assignedBinId === null
+      && (reservation.lastAssignedBinLabel !== null || reservation.lastBinWasUnassigned)
+      && !(reservation.lastBinWasUnassigned && storageBinId === null);
+    if (replacesActiveBin || reassignsAfterRelease) {
+      setBinChangeCandidate({ reservation, storageBinId });
+    } else {
+      bin.mutate({ id: reservation.reservationId, storageBinId });
+    }
   }
 
   function confirmRemoval() {
@@ -102,7 +120,7 @@ export default function GuestListPage() {
       {list.isLoading && <p>Loading guest list…</p>}{list.isError && <p className="text-red-600">Could not load the guest list.</p>}
       {!list.isLoading && !list.isError && <>
         {rooms.isError && access.data?.canConfigureFacility && <p role="alert" className="mb-2 text-sm text-red-600">Could not load rooms for assignment.</p>}
-        <GuestListTable reservations={reservations} bins={bins.data ?? []} rooms={rooms.data ?? []} canAssignRooms={access.data?.canConfigureFacility === true && serviceDate === latestDate} roomPending={room.isPending || rooms.isPending} roomsError={rooms.isError} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={(id, storageBinId) => bin.mutate({ id, storageBinId })} onRoomChange={(reservation, roomId) => room.mutate({ reservationId: reservation.reservationId, roomId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />
+        <GuestListTable reservations={reservations} bins={bins.data ?? []} rooms={rooms.data ?? []} canAssignRooms={access.data?.canConfigureFacility === true && serviceDate === latestDate} roomPending={room.isPending || rooms.isPending} roomsError={rooms.isError} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={changeBin} onRoomChange={(reservation, roomId) => room.mutate({ reservationId: reservation.reservationId, roomId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />
         {room.isError && <p role="alert" className="mt-2 text-sm text-red-600">Could not assign the guest to the selected room.</p>}
       </>}
       </section><aside className="guest-list-sidebar print:hidden"><GuestListSearch listedGuestIds={listedGuestIds} onAddExisting={async (id, name) => { await create.mutateAsync({ requestedName: name, guestProfileId: id }); }} onCreate={createAndAdd} />
@@ -111,5 +129,6 @@ export default function GuestListPage() {
     {attendanceFor && <div className="guest-list-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="event-attendance-title"><div className="guest-list-attendance-dialog"><GuestListAttendancePanel key={attendanceFor.reservationId} reservation={attendanceFor} serviceDate={serviceDate} onClose={() => setAttendanceFor(null)} /></div></div>}
     {removalCandidate && <RemoveGuestDialog reservation={removalCandidate} serviceDate={serviceDate} pending={remove.isPending} isError={remove.isError} onCancel={() => setRemovalCandidate(null)} onConfirm={confirmRemoval} />}
     {statusChangeCandidate && <StatusChangeDialog reservation={statusChangeCandidate.reservation} status={statusChangeCandidate.status} pending={status.isPending} isError={status.isError} onCancel={() => setStatusChangeCandidate(null)} onConfirm={() => status.mutate({ id: statusChangeCandidate.reservation.reservationId, value: statusChangeCandidate.status }, { onSuccess: () => setStatusChangeCandidate(null) })} />}
+    {binChangeCandidate && <BinReassignmentDialog reservation={binChangeCandidate.reservation} nextBinLabel={bins.data?.find((bin) => bin.id === binChangeCandidate.storageBinId)?.label ?? null} pending={bin.isPending} isError={bin.isError} onCancel={() => setBinChangeCandidate(null)} onConfirm={() => bin.mutate({ id: binChangeCandidate.reservation.reservationId, storageBinId: binChangeCandidate.storageBinId }, { onSuccess: () => setBinChangeCandidate(null) })} />}
   </main>;
 }

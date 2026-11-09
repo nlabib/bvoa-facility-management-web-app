@@ -50,11 +50,11 @@ status changes to `CHECKED_IN` at the front entrance. The `CALLED_IN`,
 release an active bin and reset the bin selector; other status changes retain
 the selection and audit history.
 
-Use the `CHECKED_OUT` status when a checked-in guest leaves. Checking out
-releases their active bin assignment, marks the bin's linens as needing
-cleaning, and preserves the assignment history. The Guest List shows the
-last-assigned bin for the reservation after checkout so staff can follow up
-about belongings left behind. `LEFT_EARLY` and `LEFT_LATE` departures also
+A checked-in or overflow guest is assumed to have departed on time when the
+next Guest List opens at noon Eastern. Their status remains `CHECKED_IN` or
+`OVERFLOW`, but the active bin assignment is released, linens are marked as
+needing cleaning, and the Guest List shows the last-assigned bin for reference.
+`LEFT_EARLY` and `LEFT_LATE` are reserved for unexpected departures; they also
 release the bin and mark its linens as needing cleaning.
 
 `requested_name_normalized` is useful for search (for example, trimmed,
@@ -151,10 +151,10 @@ same transaction. Never delete the request, reservation, or assignment: the
 nightly list and reports need that history.
 
 The status endpoint accepts `CALLED_IN`, `CHECKED_IN`, `OVERFLOW`, `NO_SHOW`,
-`CANCELLED_EARLY`, `CANCELLED_LATE`, `LEFT_EARLY`, `LEFT_LATE`, and
-`CHECKED_OUT`. It releases the active bin for called-in, no-show, cancellation,
-and departure transitions. Checkout and left-early/late mark the bin's linens
-as needing cleaning while preserving the previous assignment for reference.
+`CANCELLED_EARLY`, `CANCELLED_LATE`, `LEFT_EARLY`, and `LEFT_LATE`. It releases
+the active bin for called-in, no-show, cancellation, and unexpected-departure
+transitions. Normal departures are inferred at the next noon-Eastern Guest List
+rollover, without changing their checked-in or overflow status.
 The distinct 7:45 reserved-placement and 8:00 ordinary no-show
 policies belong in a separate scheduled/manual-processing service that selects
 only eligible program and late-arrival rows before calling this operation.

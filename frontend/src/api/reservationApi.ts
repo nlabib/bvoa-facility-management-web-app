@@ -14,6 +14,7 @@ export interface Reservation {
   assignedBinId: number | null;
   assignedBinLabel: number | null;
   lastAssignedBinLabel: number | null;
+  lastBinWasUnassigned: boolean;
   binSelectionMade: boolean;
   confirmationCount: number;
   preferredName: string | null;

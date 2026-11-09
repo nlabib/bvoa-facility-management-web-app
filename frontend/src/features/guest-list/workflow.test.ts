@@ -41,7 +41,7 @@ describe("Guest List status helpers", () => {
   });
 
   it("releases bins only for statuses that end the stay", () => {
-    expect(statusClearsBin("CHECKED_OUT")).toBe(true);
+    expect(statusClearsBin("LEFT_LATE")).toBe(true);
     expect(statusClearsBin("CHECKED_IN")).toBe(false);
     expect(canSelectBin("OVERFLOW")).toBe(true);
     expect(canSelectBin("NO_SHOW")).toBe(false);

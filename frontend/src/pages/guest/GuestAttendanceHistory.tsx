@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getGuestActivities } from "../../api/activityApi";
+import { displayActivityType, getGuestActivities } from "../../api/activityApi";
 
 export default function GuestAttendanceHistory({ guestId }: { guestId: number }) {
   const { data: activities, isLoading, isError } = useQuery({
@@ -10,7 +10,8 @@ export default function GuestAttendanceHistory({ guestId }: { guestId: number })
   const counts = new Map<string, number>();
   if (activities) {
     for (const a of activities) {
-      counts.set(a.activityType, (counts.get(a.activityType) ?? 0) + 1);
+      const type = displayActivityType(a.activityType);
+      counts.set(type, (counts.get(type) ?? 0) + 1);
     }
   }
   const summary = [...counts.entries()]
@@ -41,7 +42,7 @@ export default function GuestAttendanceHistory({ guestId }: { guestId: number })
                     <tr key={a.id} className="border-b border-gray-100">
                       <td className="py-2 pr-4">{a.recordedAt.slice(0, 10)}</td>
                       <td className="py-2 pr-4">{a.recordedAt.slice(11, 16)}</td>
-                      <td className="py-2">{a.activityType}</td>
+                      <td className="py-2">{displayActivityType(a.activityType)}</td>
                     </tr>
                   ))}
                 </tbody>

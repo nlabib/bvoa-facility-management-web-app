@@ -34,6 +34,7 @@ CREATE TABLE reservations (
     cancelled_or_released_at TIMESTAMPTZ,
     removed_from_list_at TIMESTAMPTZ,
     bin_selection_made_at TIMESTAMPTZ,
+    last_bin_selection_was_unassigned BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT chk_reservation_status CHECK
         (status IN (
             'CALLED_IN', 'BIN_ASSIGNED', 'CHECKED_IN',

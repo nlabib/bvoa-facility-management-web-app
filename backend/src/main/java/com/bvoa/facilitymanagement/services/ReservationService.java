@@ -75,8 +75,9 @@ public class ReservationService {
         return new ReservationSummary(reservationId, requestId, request.serviceDate(), requestedName, "CALLED_IN");
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<ReservationListItem> getNightlyReservations(Long facilityId, LocalDate serviceDate) {
+        releaseCompletedStays(facilityId, currentServiceDate(Instant.now()));
         return jdbc.query("""
                 SELECT r.id, r.service_date,
                        CASE
@@ -99,8 +100,9 @@ public class ReservationService {
                        r.guest_profile_deleted,
                        active_bin.storage_bin_id, active_bin.bin_number,
                        last_bin.bin_number AS last_assigned_bin_number,
+                       r.last_bin_selection_was_unassigned AS last_bin_was_unassigned,
                        r.bin_selection_made_at IS NOT NULL AS bin_selection_made,
-                       (SELECT COUNT(*) FROM check_in_confirmations c WHERE c.reservation_id = r.id),
+                       (SELECT COUNT(*) FROM check_in_confirmations c WHERE c.reservation_id = r.id) AS confirmation_count,
                        NULLIF(BTRIM(listed_guest.preferred_name), '') AS listed_preferred_name,
                        NULLIF(BTRIM(listed_guest.last_name), '') AS listed_last_name
                 FROM reservations r JOIN reservation_requests q ON q.id = r.request_id
@@ -126,14 +128,16 @@ public class ReservationService {
                     nullableLong(resultSet, "checked_in_guest_id"),
                     resultSet.getBoolean("guest_profile_deleted"), nullableLong(resultSet, "storage_bin_id"),
                     nullableLong(resultSet, "bin_number"), nullableLong(resultSet, "last_assigned_bin_number"),
+                    resultSet.getBoolean("last_bin_was_unassigned"),
                     resultSet.getBoolean("bin_selection_made"),
-                    resultSet.getInt(15),
+                    resultSet.getInt("confirmation_count"),
                     resultSet.getString("listed_preferred_name"), resultSet.getString("listed_last_name")),
                 facilityId, Date.valueOf(serviceDate));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<StorageBinOption> getStorageBins(Long facilityId) {
+        releaseCompletedStays(facilityId, currentServiceDate(Instant.now()));
         return jdbc.query("""
                 SELECT b.id, b.bin_number, a.id IS NULL AS available
                 FROM storage_bin b
@@ -145,7 +149,7 @@ public class ReservationService {
                 facilityId);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<StorageBinInventoryItem> getStorageBinInventory(Long facilityId) {
         return jdbc.query("""
                 SELECT b.id, b.bin_number, b.last_used_date, b.last_washed_date, b.linens_fresh,
@@ -264,18 +268,39 @@ public class ReservationService {
     @Transactional
     public void updateBinAssignment(Long facilityId, Long reservationId, Long storageBinId, String staffEmail) {
         ReservationRow reservation = lockReservation(facilityId, reservationId);
+        LocalDate serviceDate = jdbc.queryForObject(
+            "SELECT service_date FROM reservations WHERE id = ?", LocalDate.class, reservation.id());
+        Long currentBinId = jdbc.query("""
+                SELECT storage_bin_id FROM bin_assignments
+                WHERE reservation_id = ? AND released_at IS NULL
+                """, resultSet -> resultSet.next() ? resultSet.getLong(1) : null, reservation.id());
         if (storageBinId == null) {
+            Integer priorBinAssignments = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM bin_assignments WHERE reservation_id = ?", Integer.class, reservation.id());
+            boolean hasPriorPhysicalBin = priorBinAssignments != null && priorBinAssignments > 0;
+            jdbc.update("""
+                    UPDATE storage_bin SET linens_fresh = FALSE
+                    WHERE id IN (
+                        SELECT storage_bin_id FROM bin_assignments
+                        WHERE reservation_id = ? AND released_at IS NULL
+                    )
+                    """, reservation.id());
             jdbc.update("""
                     UPDATE bin_assignments SET released_at = NOW(), release_reason = 'UNASSIGNED'
                     WHERE reservation_id = ? AND released_at IS NULL
                     """, reservation.id());
             if ("BIN_ASSIGNED".equals(reservation.status())) {
                 jdbc.update("""
-                        UPDATE reservations SET status = 'CHECKED_IN', bin_selection_made_at = NOW()
+                        UPDATE reservations SET status = 'CHECKED_IN', bin_selection_made_at = NOW(),
+                            last_bin_selection_was_unassigned = ?
                         WHERE id = ?
-                        """, reservation.id());
+                        """, !hasPriorPhysicalBin, reservation.id());
             } else {
-                jdbc.update("UPDATE reservations SET bin_selection_made_at = NOW() WHERE id = ?", reservation.id());
+                jdbc.update("""
+                        UPDATE reservations SET bin_selection_made_at = NOW(),
+                            last_bin_selection_was_unassigned = ?
+                        WHERE id = ?
+                        """, !hasPriorPhysicalBin, reservation.id());
             }
             insertConfirmation(reservation.id(), "STORAGE_AREA", staffId(staffEmail));
             return;
@@ -289,12 +314,11 @@ public class ReservationService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Storage bin not found at this facility");
         }
 
-        Long currentBinId = jdbc.query("""
-                SELECT storage_bin_id FROM bin_assignments
-                WHERE reservation_id = ? AND released_at IS NULL
-                """, resultSet -> resultSet.next() ? resultSet.getLong(1) : null, reservation.id());
         if (selectedBinId.equals(currentBinId)) return;
 
+        if (currentBinId != null) {
+            jdbc.update("UPDATE storage_bin SET linens_fresh = FALSE WHERE id = ?", currentBinId);
+        }
         jdbc.update("""
                 UPDATE bin_assignments SET released_at = NOW(), release_reason = 'REASSIGNED'
                 WHERE reservation_id = ? AND released_at IS NULL
@@ -307,10 +331,17 @@ public class ReservationService {
                     """, reservation.id(), selectedBinId, staffId(staffEmail));
             jdbc.update("""
                     UPDATE storage_bin
-                    SET last_used_date = CURRENT_DATE, linens_fresh = FALSE, linen_cleaning_count = 0
+                    SET last_used_date = CASE
+                            WHEN last_used_date IS NULL OR last_used_date < ? THEN ?
+                            ELSE last_used_date
+                        END,
+                        linens_fresh = FALSE, linen_cleaning_count = 0
                     WHERE id = ?
-                    """, selectedBinId);
-            jdbc.update("UPDATE reservations SET bin_selection_made_at = NOW() WHERE id = ?", reservation.id());
+                    """, Date.valueOf(serviceDate), Date.valueOf(serviceDate), selectedBinId);
+            jdbc.update("""
+                    UPDATE reservations SET bin_selection_made_at = NOW(), last_bin_selection_was_unassigned = FALSE
+                    WHERE id = ?
+                    """, reservation.id());
             insertConfirmation(reservation.id(), "STORAGE_AREA", staffId(staffEmail));
         } catch (DataIntegrityViolationException exception) {
             throw conflict("This bin was just assigned to another guest; choose another bin");
@@ -365,12 +396,8 @@ public class ReservationService {
         if (!("CALLED_IN".equals(status) || "CHECKED_IN".equals(status) || "OVERFLOW".equals(status)
                 || "NO_SHOW".equals(status) || "CANCELLED_EARLY".equals(status)
                 || "CANCELLED_LATE".equals(status) || "LEFT_EARLY".equals(status)
-                || "LEFT_LATE".equals(status) || "CHECKED_OUT".equals(status))) {
-            throw badRequest("Status must be CALLED_IN, CHECKED_IN, OVERFLOW, NO_SHOW, CANCELLED_EARLY, CANCELLED_LATE, LEFT_EARLY, LEFT_LATE, or CHECKED_OUT");
-        }
-        if ("CHECKED_OUT".equals(status)
-                && !("CHECKED_IN".equals(reservation.status()) || "OVERFLOW".equals(reservation.status()))) {
-            throw conflict("Only a checked-in guest can be checked out");
+                || "LEFT_LATE".equals(status))) {
+            throw badRequest("Status must be CALLED_IN, CHECKED_IN, OVERFLOW, NO_SHOW, CANCELLED_EARLY, CANCELLED_LATE, LEFT_EARLY, or LEFT_LATE");
         }
         if (("CHECKED_IN".equals(status) || "OVERFLOW".equals(status)) && reservation.checkedInGuestId() == null) {
             if (reservation.listedGuestId() == null) {
@@ -398,7 +425,7 @@ public class ReservationService {
         }
         if ("CALLED_IN".equals(status)) {
             jdbc.update("DELETE FROM check_in_confirmations WHERE reservation_id = ?", reservation.id());
-        } else if (clearsBinSelectionStatus(status) && !"CHECKED_OUT".equals(status)) {
+        } else if (clearsBinSelectionStatus(status)) {
             jdbc.update("""
                     DELETE FROM check_in_confirmations
                     WHERE reservation_id = ? AND station = 'STORAGE_AREA'
@@ -504,6 +531,40 @@ public class ReservationService {
         return count != null && count > 0;
     }
 
+    /**
+     * A checked-in or overflow guest is assumed to have departed normally once
+     * a later Guest List is open. Preserve the status and assignment history so
+     * the prior list can show "Last assigned", but make the bin available.
+     */
+    private void releaseCompletedStays(Long facilityId, LocalDate currentServiceDate) {
+        // Clear only rows whose active bin is about to be released. A later
+        // explicit Unassigned choice on an older list must remain visible.
+        jdbc.update("""
+                UPDATE reservations r SET bin_selection_made_at = NULL
+                WHERE r.facility_id = ? AND r.service_date < ? AND r.status IN ('CHECKED_IN', 'OVERFLOW')
+                  AND EXISTS (
+                    SELECT 1 FROM bin_assignments a
+                    WHERE a.reservation_id = r.id AND a.released_at IS NULL
+                  )
+                """, facilityId, Date.valueOf(currentServiceDate));
+        jdbc.update("""
+                UPDATE storage_bin SET linens_fresh = FALSE
+                WHERE id IN (
+                    SELECT a.storage_bin_id
+                    FROM bin_assignments a
+                    JOIN reservations r ON r.id = a.reservation_id
+                    WHERE r.facility_id = ? AND r.service_date < ?
+                      AND r.status IN ('CHECKED_IN', 'OVERFLOW') AND a.released_at IS NULL
+                )
+                """, facilityId, Date.valueOf(currentServiceDate));
+        jdbc.update("""
+                UPDATE bin_assignments a SET released_at = NOW(), release_reason = 'OVERNIGHT_COMPLETED'
+                FROM reservations r
+                WHERE r.id = a.reservation_id AND r.facility_id = ? AND r.service_date < ?
+                  AND r.status IN ('CHECKED_IN', 'OVERFLOW') AND a.released_at IS NULL
+                """, facilityId, Date.valueOf(currentServiceDate));
+    }
+
     private boolean hasActiveBinOrExplicitSelection(long reservationId) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM reservations r
@@ -533,7 +594,7 @@ public class ReservationService {
     }
 
     private static boolean isCheckoutStatus(String status) {
-        return "CHECKED_OUT".equals(status) || "LEFT_EARLY".equals(status) || "LEFT_LATE".equals(status);
+        return "LEFT_EARLY".equals(status) || "LEFT_LATE".equals(status);
     }
 
     private static void ensureCheckInAllowed(ReservationRow reservation) {
@@ -586,6 +647,7 @@ public class ReservationService {
                                       String status, Long listedGuestId, Long checkedInGuestId,
                                       boolean guestProfileDeleted,
                                       Long assignedBinId, Long assignedBinLabel, Long lastAssignedBinLabel,
+                                      boolean lastBinWasUnassigned,
                                       boolean binSelectionMade,
                                       int confirmationCount, String preferredName, String lastName) {}
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Reservation } from "../../api/reservationApi";
-import { activityTypes, getGuestActivities, recordActivity, removeActivity } from "../../api/activityApi";
+import { activityTypes, displayActivityType, getGuestActivities, recordActivity, removeActivity } from "../../api/activityApi";
 import { displayDate, today } from "./workflow";
 
 export function GuestListAttendancePanel({ reservation, serviceDate, onClose }: { reservation: Reservation; serviceDate: string; onClose: () => void }) {
@@ -15,7 +15,7 @@ export function GuestListAttendancePanel({ reservation, serviceDate, onClose }: 
     mutationFn: async () => {
       await Promise.all(Object.entries(pendingChanges).map(([type, attended]) => {
         const existing = recordedActivitiesByType.get(type);
-        return attended ? recordActivity(guestId!, type, serviceDate) : removeActivity(existing!.id);
+        return attended ? recordActivity(guestId!, displayActivityType(type), serviceDate) : removeActivity(existing!.id);
       }));
     },
     onSuccess: () => {

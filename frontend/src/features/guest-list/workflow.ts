@@ -22,9 +22,9 @@ export function currentServiceDate(now: Date = new Date()): string {
 /** The current service date when the page loaded. */
 export const today = currentServiceDate();
 
-const terminalStatuses = ["NO_SHOW", "CANCELLED_EARLY", "CANCELLED_LATE", "LEFT_EARLY", "LEFT_LATE", "CHECKED_OUT"];
+const terminalStatuses = ["NO_SHOW", "CANCELLED_EARLY", "CANCELLED_LATE", "LEFT_EARLY", "LEFT_LATE"];
 export const selectableStatuses = ["CALLED_IN", "CHECKED_IN", "OVERFLOW", ...terminalStatuses];
-const binClearingStatuses = new Set(["CALLED_IN", "NO_SHOW", "CANCELLED_EARLY", "CANCELLED_LATE", "LEFT_EARLY", "LEFT_LATE", "CHECKED_OUT"]);
+const binClearingStatuses = new Set(["CALLED_IN", "NO_SHOW", "CANCELLED_EARLY", "CANCELLED_LATE", "LEFT_EARLY", "LEFT_LATE"]);
 
 export function displayDate(value: string) {
   const [year, month, day] = value.split("-");

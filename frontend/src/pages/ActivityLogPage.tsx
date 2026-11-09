@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { activityTypes, getActivitiesOn, recordActivity, removeActivity, type ActivityRecord } from "../api/activityApi";
+import { activityTypes, displayActivityType, getActivitiesOn, recordActivity, removeActivity, type ActivityRecord } from "../api/activityApi";
 import { formatGuestSearchName } from "../api/guestDisplay";
 import { getActiveSuspensions } from "../api/suspensionApi";
 import { useGuestSearch } from "../hooks/useGuests";
@@ -72,13 +72,14 @@ export default function ActivityLogPage() {
   );
   const selectedActivityAlreadyRecorded = alreadyRecorded.has(activityType.toLocaleLowerCase());
   const counts = records.reduce<Map<string, number>>((map, r) => {
-    map.set(r.activityType, (map.get(r.activityType) ?? 0) + 1);
+    const type = displayActivityType(r.activityType);
+    map.set(type, (map.get(type) ?? 0) + 1);
     return map;
   }, new Map());
   const sortedCounts = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   const visibleRecords = activityFilters.length === 0
     ? records
-    : records.filter((record) => activityFilters.includes(record.activityType));
+    : records.filter((record) => activityFilters.includes(displayActivityType(record.activityType)));
 
   function toggleActivityFilter(activity: string) {
     setActivityFilters((filters) => filters.includes(activity)
@@ -240,7 +241,7 @@ export default function ActivityLogPage() {
           )}
         </section>
       </div>
-      {attendanceRemovalCandidate && <UnmarkAttendanceDialog guestName={formatActivityGuestName(attendanceRemovalCandidate)} activityType={attendanceRemovalCandidate.activityType} pending={unrecord.isPending} isError={unrecord.isError} onCancel={() => setAttendanceRemovalCandidate(null)} onConfirm={() => unrecord.mutate(attendanceRemovalCandidate.id)} />}
+      {attendanceRemovalCandidate && <UnmarkAttendanceDialog guestName={formatActivityGuestName(attendanceRemovalCandidate)} activityType={displayActivityType(attendanceRemovalCandidate.activityType)} pending={unrecord.isPending} isError={unrecord.isError} onCancel={() => setAttendanceRemovalCandidate(null)} onConfirm={() => unrecord.mutate(attendanceRemovalCandidate.id)} />}
     </main>
   );
 }
