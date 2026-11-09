@@ -14,9 +14,13 @@ import com.bvoa.facilitymanagement.models.StaffUser;
 import com.bvoa.facilitymanagement.repositories.GuestRepository;
 import com.bvoa.facilitymanagement.repositories.StaffUserRepository;
 import java.time.Instant;
+import java.util.stream.Stream;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -27,6 +31,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /*
  * The mocked JwtDecoder gives this class its own application context, so it
@@ -58,6 +63,7 @@ class GuestSecurityTests {
     @BeforeEach
     void createStaffAccount() {
         guests.deleteAll();
+        jdbc.update("DELETE FROM storage_bin");
         jdbc.update("DELETE FROM facility_staff_permission_overrides");
         jdbc.update("DELETE FROM facility_staff_roles");
         jdbc.update("DELETE FROM role_permissions");
@@ -73,18 +79,20 @@ class GuestSecurityTests {
         staffUsers.save(staffUser);
         jdbc.update("INSERT INTO facility (id, name) VALUES (1, 'Facility A')");
         jdbc.update("INSERT INTO facility (id, name) VALUES (2, 'Facility B')");
-        jdbc.update("INSERT INTO permissions (code) VALUES ('GUEST_READ')");
-        jdbc.update("INSERT INTO permissions (code) VALUES ('GUEST_CREATE')");
-        jdbc.update("INSERT INTO permissions (code) VALUES ('GUEST_UPDATE')");
-        jdbc.update("INSERT INTO facility_staff_permission_overrides "
-            + "(staff_user_id, facility_id, permission_id, granted) "
-            + "SELECT ?, 1, id, TRUE FROM permissions WHERE code = 'GUEST_READ'", staffUser.getId());
-        jdbc.update("INSERT INTO facility_staff_permission_overrides "
-            + "(staff_user_id, facility_id, permission_id, granted) "
-            + "SELECT ?, 1, id, TRUE FROM permissions WHERE code = 'GUEST_CREATE'", staffUser.getId());
-        jdbc.update("INSERT INTO facility_staff_permission_overrides "
-            + "(staff_user_id, facility_id, permission_id, granted) "
-            + "SELECT ?, 1, id, TRUE FROM permissions WHERE code = 'GUEST_UPDATE'", staffUser.getId());
+        for (String permission : new String[] {
+            "GUEST_READ", "GUEST_CREATE", "GUEST_UPDATE", "RESERVATION_READ",
+            "RESERVATION_UPDATE", "STORAGE_BIN_MANAGE", "ACTIVITY_CREATE",
+            "FACILITY_CONFIGURE", "STAFF_ROLE_MANAGE"
+        }) {
+            jdbc.update("INSERT INTO permissions (code) VALUES (?)", permission);
+        }
+        grantPermission(staffUser.getId(), 1, "GUEST_READ");
+        grantPermission(staffUser.getId(), 1, "GUEST_CREATE");
+        grantPermission(staffUser.getId(), 1, "GUEST_UPDATE");
+        grantPermission(staffUser.getId(), 1, "RESERVATION_READ");
+        grantPermission(staffUser.getId(), 1, "STORAGE_BIN_MANAGE");
+        grantPermission(staffUser.getId(), 1, "FACILITY_CONFIGURE");
+        grantPermission(staffUser.getId(), 1, "STAFF_ROLE_MANAGE");
     }
 
     @Test
@@ -120,6 +128,39 @@ class GuestSecurityTests {
         mockMvc.perform(get("/api/facilities/2/guests")
                 .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF")))
             .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest(name = "{0} rejects a caller with permission only at another facility")
+    @MethodSource("facilityScopedRequests")
+    void everyPermissionFamilyRejectsCrossFacilityAccess(
+            String route, MockHttpServletRequestBuilder request) throws Exception {
+        mockMvc.perform(request.with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF")))
+            .andExpect(status().isForbidden());
+    }
+
+    static Stream<Arguments> facilityScopedRequests() {
+        return Stream.of(
+            Arguments.of("guests", get("/api/facilities/2/guests")),
+            Arguments.of("reservations", get("/api/facilities/2/reservations").param("serviceDate", "2026-11-08")),
+            Arguments.of("storage bins", get("/api/facilities/2/storage-bins")),
+            Arguments.of("activities", get("/api/facilities/2/activities").param("date", "2026-11-08")),
+            Arguments.of("configuration", get("/api/facilities/2/configuration")),
+            Arguments.of("staff management", get("/api/facilities/2/staff-management")),
+            Arguments.of("suspensions", get("/api/facilities/2/suspension-rules"))
+        );
+    }
+
+    @Test
+    void authorizedFacilityCannotMutateAnotherFacilityStorageBin() throws Exception {
+        StaffUser staffUser = staffUsers.findByEmailIgnoreCase("staff@example.org").orElseThrow();
+        grantPermission(staffUser.getId(), 2, "STORAGE_BIN_MANAGE");
+        jdbc.update("INSERT INTO storage_bin (bin_number, facility_id, linens_fresh) VALUES (7, 1, FALSE)");
+        Long storageBinId = jdbc.queryForObject(
+            "SELECT id FROM storage_bin WHERE facility_id = 1 AND bin_number = 7", Long.class);
+
+        mockMvc.perform(put("/api/facilities/2/storage-bins/{storageBinId}/clean", storageBinId)
+                .with(user("staff@example.org").authorities(() -> "AUTHENTICATED_STAFF")))
+            .andExpect(status().isNotFound());
     }
 
 
@@ -266,6 +307,13 @@ class GuestSecurityTests {
 
         mockMvc.perform(get("/api/facilities/1/guests").header("Authorization", "Bearer forged"))
             .andExpect(status().isUnauthorized());
+    }
+
+    private void grantPermission(long staffUserId, long facilityId, String permissionCode) {
+        jdbc.update("INSERT INTO facility_staff_permission_overrides "
+                + "(staff_user_id, facility_id, permission_id, granted) "
+                + "SELECT ?, ?, id, TRUE FROM permissions WHERE code = ?",
+            staffUserId, facilityId, permissionCode);
     }
 
     private void givenSupabaseToken(String token, String email) {
