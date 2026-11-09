@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.bvoa.facilitymanagement.repositories.StaffUserRepository;
+import com.bvoa.facilitymanagement.repositories.GuestSuspensionRepository;
 import com.bvoa.facilitymanagement.services.ReservationService;
 import java.sql.ResultSet;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +29,8 @@ class ReservationStatusTests {
     @BeforeEach
     void setUp() throws Exception {
         jdbc = mock(JdbcTemplate.class);
-        reservationService = new ReservationService(jdbc, mock(StaffUserRepository.class));
+        reservationService = new ReservationService(jdbc, mock(StaffUserRepository.class),
+            mock(GuestSuspensionRepository.class));
 
         doAnswer(invocation -> {
             ResultSetExtractor<?> extractor = invocation.<ResultSetExtractor<?>>getArgument(1);

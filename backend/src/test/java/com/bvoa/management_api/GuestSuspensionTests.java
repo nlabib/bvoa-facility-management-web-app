@@ -6,13 +6,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.bvoa.facilitymanagement.models.Guest;
 import com.bvoa.facilitymanagement.models.GuestSuspension;
+import com.bvoa.facilitymanagement.models.StaffUser;
 import com.bvoa.facilitymanagement.repositories.GuestRepository;
+import com.bvoa.facilitymanagement.repositories.StaffUserRepository;
+import com.bvoa.facilitymanagement.controllers.ReservationController.CreateReservationRequest;
 import com.bvoa.facilitymanagement.services.GuestService;
 import com.bvoa.facilitymanagement.services.GuestSuspensionService;
+import com.bvoa.facilitymanagement.services.ReservationService;
 import com.bvoa.facilitymanagement.services.GuestSuspensionService.ActiveSuspension;
 import com.bvoa.facilitymanagement.services.GuestSuspensionService.CreateSuspension;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +43,12 @@ class GuestSuspensionTests {
 
     @Autowired
     private GuestRepository guests;
+
+    @Autowired
+    private ReservationService reservations;
+
+    @Autowired
+    private StaffUserRepository staffUsers;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -115,6 +127,26 @@ class GuestSuspensionTests {
         guestService.mergeGuest(guest.getId(), otherGuest.getId());
 
         assertEquals(1, suspensions.active(FACILITY_ID, List.of(otherGuest.getId())).size());
+    }
+
+    @Test
+    void cannotReserveAGuestForADateCoveredByAnActiveSuspension() {
+        LocalDate serviceDate = ReservationService.currentServiceDate(Instant.now());
+        suspensions.create(FACILITY_ID, guest.getId(),
+            new CreateSuspension("Fighting", 30, serviceDate, null), STAFF);
+        StaffUser staff = new StaffUser();
+        staff.setEmail("reservation-" + UUID.randomUUID() + "@example.org");
+        staff.setPasswordHash("test-only-not-a-login");
+        staffUsers.saveAndFlush(staff);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> reservations.createRequest(
+            FACILITY_ID,
+            new CreateReservationRequest(serviceDate, "Sam Suspended",
+                guest.getId(), null, null, null),
+            staff.getEmail()));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals("This guest is suspended for the selected service date", error.getReason());
     }
 
     private void assertStatus(HttpStatus status, Runnable action) {

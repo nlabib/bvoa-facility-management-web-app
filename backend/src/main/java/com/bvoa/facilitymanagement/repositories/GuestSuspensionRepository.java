@@ -19,6 +19,10 @@ public interface GuestSuspensionRepository extends JpaRepository<GuestSuspension
     @Query("select s from GuestSuspension s where s.facilityId = :facilityId and s.guestId in :guestIds and s.liftedAt is null and s.startsOn <= :today and s.returnsOn > :today order by s.returnsOn desc")
     List<GuestSuspension> findActive(@Param("facilityId") Long facilityId, @Param("guestIds") Collection<Long> guestIds, @Param("today") LocalDate today);
 
+    /** A guest cannot be reserved for a date covered by an unlifted suspension. */
+    boolean existsByFacilityIdAndGuestIdAndLiftedAtIsNullAndStartsOnLessThanEqualAndReturnsOnGreaterThan(
+        Long facilityId, Long guestId, LocalDate serviceDate, LocalDate returnDate);
+
     @Modifying
     @Query("delete from GuestSuspension s where s.guestId = :guestId")
     void deleteByGuestId(@Param("guestId") Long guestId);
