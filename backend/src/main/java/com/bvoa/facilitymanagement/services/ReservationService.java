@@ -2,6 +2,7 @@ package com.bvoa.facilitymanagement.services;
 
 import com.bvoa.facilitymanagement.controllers.ReservationController.CreateReservationRequest;
 import com.bvoa.facilitymanagement.models.StaffUser;
+import com.bvoa.facilitymanagement.repositories.GuestSuspensionRepository;
 import com.bvoa.facilitymanagement.repositories.StaffUserRepository;
 import java.sql.Date;
 import java.sql.ResultSet;
@@ -30,10 +31,13 @@ public class ReservationService {
 
     private final JdbcTemplate jdbc;
     private final StaffUserRepository staffUsers;
+    private final GuestSuspensionRepository suspensions;
 
-    public ReservationService(JdbcTemplate jdbc, StaffUserRepository staffUsers) {
+    public ReservationService(JdbcTemplate jdbc, StaffUserRepository staffUsers,
+            GuestSuspensionRepository suspensions) {
         this.jdbc = jdbc;
         this.staffUsers = staffUsers;
+        this.suspensions = suspensions;
     }
 
     @Transactional
@@ -54,6 +58,10 @@ public class ReservationService {
         Long guestProfileId = request.guestProfileId();
         if (guestProfileId != null) {
             lockGuestProfile(guestProfileId);
+            if (suspensions.existsByFacilityIdAndGuestIdAndLiftedAtIsNullAndStartsOnLessThanEqualAndReturnsOnGreaterThan(
+                    facilityId, guestProfileId, request.serviceDate(), request.serviceDate())) {
+                throw conflict("This guest is suspended for the selected service date");
+            }
             if (guestAlreadyOnList(facilityId, request.serviceDate(), guestProfileId)) {
                 throw conflict("This guest is already on the Guest List for that date");
             }
