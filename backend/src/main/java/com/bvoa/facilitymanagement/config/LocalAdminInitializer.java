@@ -29,6 +29,7 @@ public class LocalAdminInitializer implements ApplicationRunner {
         "GUEST_READ", "GUEST_CREATE", "GUEST_UPDATE", "ACTIVITY_CREATE",
         "RESERVATION_CREATE", "RESERVATION_READ", "RESERVATION_UPDATE",
         "BIN_ASSIGN", "CHECK_IN_CONFIRM", "FACILITY_CONFIGURE", "STORAGE_BIN_MANAGE",
+        "PROGRAM_MANAGE", "PROGRAM_PARTICIPATION_MANAGE",
         "STAFF_ROLE_MANAGE");
 
     private final StaffUserRepository staffUsers;
