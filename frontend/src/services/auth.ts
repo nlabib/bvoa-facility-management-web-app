@@ -1,3 +1,4 @@
+import { getSiteUrl } from "../lib/siteUrl";
 import { callFunction } from "./rpc";
 import { supabase } from "./supabase";
 
@@ -22,7 +23,7 @@ export async function signUp(email: string, password: string): Promise<boolean> 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${window.location.origin}/login` },
+    options: { emailRedirectTo: `${getSiteUrl()}/login` },
   });
   if (error) throw error;
   return data.session !== null;

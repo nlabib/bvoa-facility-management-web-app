@@ -162,6 +162,16 @@ Be careful: that is the **real** database the deployed site uses. You need an
 account an administrator has approved, every change you make is visible to
 everyone, and you cannot test new migrations this way. Prefer the local stack.
 
+## Auth email links
+
+Leave `VITE_SITE_URL` unset locally: email links then point at the origin you
+opened the app on. The local Supabase stack reads `[auth]` in
+`supabase/config.toml` (Site URL `http://localhost:5173`, redirects allowed for
+`localhost:5173` and `localhost:3000`); restart it with
+`npx supabase@2 stop && npx supabase@2 start` after changing that file. The
+hosted project's Site URL and Redirect URLs are set in the Supabase dashboard,
+see [Auth email links in DEPLOYMENT.md](DEPLOYMENT.md#auth-email-links).
+
 ## Troubleshooting
 
 | Symptom | Fix |
