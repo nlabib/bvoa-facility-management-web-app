@@ -13,3 +13,9 @@ major_version = 17
 
 [db.migrations]
 enabled = true
+
+# Local Auth only (the hosted project is configured in the dashboard; see
+# docs/DEPLOYMENT.md). Email links point at the Vite dev server.
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/**", "http://127.0.0.1:5173/**", "http://localhost:3000/**"]

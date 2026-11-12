@@ -127,6 +127,7 @@ JavaScript bundle at build time. So:
 | `VITE_SUPABASE_URL` | `https://llfowvjwrpgebvgqoeiw.supabase.co` | Optional: `frontend/src/services/supabase.ts` falls back to this |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | the project's publishable key (`sb_publishable_...`) | Optional, same fallback. Public by design: it only lets a browser call Supabase Auth and the granted functions |
 | `VITE_FACILITY_ID` | `1` | Which facility this deployment serves; defaults to `1` |
+| `VITE_SITE_URL` | `https://bvoa-facility-management-web-app.vercel.app` | Optional, Production only: base URL for links in auth emails. Unset, the app uses the origin it is running on (right for previews) |
 
 Set each for both **Production** and **Preview**. Never put the Supabase
 **secret** / `service_role` key or the database password in a `VITE_*`
@@ -139,9 +140,28 @@ variable: it would be published to every visitor.
 | Setting | Where | Value |
 | --- | --- | --- |
 | Site URL | Authentication > URL Configuration | `https://bvoa-facility-management-web-app.vercel.app` |
-| Redirect URLs | same page | the production URL's `/login`, plus `https://bvoa-facility-management-web-app-*.vercel.app/login` if sign-up emails should work from previews |
+| Redirect URLs | same page | see [Auth email links](#auth-email-links) |
 | Email confirmation | Authentication > Providers > Email | On: new staff confirm their email before signing in |
 | Database password, secret keys | Project Settings > Database / API Keys | Only for people applying migrations; never commit or share in chat |
+
+### Auth email links
+
+The sign-up confirmation email links back to the app. The app asks Supabase to
+redirect to `<site URL>/login` (`frontend/src/lib/siteUrl.ts`: `VITE_SITE_URL`,
+else the page's own origin). Supabase only follows that redirect if it matches
+an allowed Redirect URL; otherwise it falls back to the **Site URL**. If the
+Site URL is still Supabase's default `http://localhost:3000`, confirmation links
+point at localhost. In Authentication > URL Configuration set:
+
+- **Site URL:** `https://bvoa-facility-management-web-app.vercel.app`
+- **Redirect URLs:**
+  - `https://bvoa-facility-management-web-app.vercel.app/**`
+  - `https://*-nlabibs-projects.vercel.app/**` (preview deployments)
+  - `http://localhost:5173/**` (Vite dev server)
+  - `http://localhost:3000/**`
+
+Links in emails already sent keep their old target; sign up again (or resend
+the confirmation) after changing these.
 
 ## Previews share the production database
 
