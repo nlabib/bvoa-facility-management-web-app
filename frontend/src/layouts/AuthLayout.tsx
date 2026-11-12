@@ -1,12 +1,11 @@
-
 import { Outlet } from "@tanstack/react-router";
 
 export function AuthLayout() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
+    <main className="flex min-h-dvh items-center justify-center bg-gray-100 px-4 py-8 sm:px-6">
+      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-md sm:p-10 md:max-w-lg">
         <Outlet />
       </div>
-    </div>
+    </main>
   );
 }
