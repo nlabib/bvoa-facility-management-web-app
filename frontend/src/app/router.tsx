@@ -10,6 +10,7 @@ import { AuthLayout } from "../layouts/AuthLayout";
 import { MainLayout } from "../layouts/MainLayout";
 
 import LoginPage from "../pages/LoginPage";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
 import DashboardPage from "../pages/DashboardPage";
 import ActivityLogPage from "../pages/ActivityLogPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
@@ -61,6 +62,13 @@ const loginRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
   path: "/login",
   component: LoginPage,
+});
+
+// Opened from the password-reset email.
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => authLayoutRoute,
+  path: "/reset-password",
+  component: ResetPasswordPage,
 });
 
 // Application routes
@@ -134,6 +142,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   authLayoutRoute.addChildren([
     loginRoute,
+    resetPasswordRoute,
   ]),
   mainLayoutRoute.addChildren([
     dashboardRoute,

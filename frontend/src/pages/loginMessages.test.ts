@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authErrorMessage } from "./loginMessages";
+import { authErrorMessage, passwordResetErrorMessage } from "./loginMessages";
 
 describe("authErrorMessage", () => {
   it("explains wrong credentials on sign-in", () => {
@@ -31,5 +31,29 @@ describe("authErrorMessage", () => {
       "Password should be at least 8 characters",
     );
     expect(authErrorMessage("signUp", null)).toBe("Unable to create the account. Please try again.");
+  });
+});
+
+describe("passwordResetErrorMessage", () => {
+  it("explains rate limits", () => {
+    expect(
+      passwordResetErrorMessage(new Error("For security purposes, you can only request this after 42 seconds.")),
+    ).toMatch(/Too many attempts/);
+    expect(passwordResetErrorMessage(new Error("email rate limit exceeded"))).toMatch(/Too many attempts/);
+  });
+
+  it("explains a reused password", () => {
+    expect(
+      passwordResetErrorMessage(new Error("New password should be different from the old password.")),
+    ).toMatch(/haven't used/);
+  });
+
+  it("explains an expired link", () => {
+    expect(passwordResetErrorMessage(new Error("Auth session missing!"))).toMatch(/expired/);
+  });
+
+  it("reports network failures and falls back to a generic message", () => {
+    expect(passwordResetErrorMessage(new TypeError("Failed to fetch"))).toMatch(/Can't reach the server/);
+    expect(passwordResetErrorMessage(undefined)).toBe("Something went wrong. Please try again.");
   });
 });

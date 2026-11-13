@@ -29,6 +29,18 @@ export async function signUp(email: string, password: string): Promise<boolean> 
   return data.session !== null;
 }
 
+/**
+ * Emails a password-reset link. The link signs the person in and opens
+ * /reset-password, where they choose a new password. Supabase does not say
+ * whether the email has an account, so neither does the app.
+ */
+export async function sendPasswordReset(email: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${getSiteUrl()}/reset-password`,
+  });
+  if (error) throw error;
+}
+
 export async function changePassword(newPassword: string): Promise<void> {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) throw error;

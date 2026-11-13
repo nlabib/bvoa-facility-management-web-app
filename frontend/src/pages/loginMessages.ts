@@ -3,10 +3,31 @@ export type AuthMode = "signIn" | "signUp";
 export const MIN_PASSWORD_LENGTH = 8;
 
 /** Turns a Supabase Auth error into a short message a staff member can act on. */
+const NETWORK_ERROR = /failed to fetch|network/i;
+const RATE_LIMIT = /rate limit|only request this after|too many/i;
+
+/** Message for errors while requesting a reset email or saving a new password. */
+export function passwordResetErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if (NETWORK_ERROR.test(message)) {
+    return "Can't reach the server. Check your internet connection and try again.";
+  }
+  if (RATE_LIMIT.test(message)) {
+    return "Too many attempts. Please wait a minute, then try again.";
+  }
+  if (/different from the old password/i.test(message)) {
+    return "Choose a password you haven't used for this account before.";
+  }
+  if (/session|jwt|expired/i.test(message)) {
+    return "Your reset link has expired. Request a new one from the sign-in page.";
+  }
+  return message || "Something went wrong. Please try again.";
+}
+
 export function authErrorMessage(mode: AuthMode, error: unknown): string {
   const message = error instanceof Error ? error.message : "";
 
-  if (/failed to fetch|network/i.test(message)) {
+  if (NETWORK_ERROR.test(message)) {
     return "Can't reach the server. Check your internet connection and try again.";
   }
 
