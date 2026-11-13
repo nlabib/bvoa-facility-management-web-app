@@ -146,8 +146,10 @@ variable: it would be published to every visitor.
 
 ### Auth email links
 
-The sign-up confirmation email links back to the app. The app asks Supabase to
-redirect to `<site URL>/login` (`frontend/src/lib/siteUrl.ts`: `VITE_SITE_URL`,
+The sign-up confirmation and password-reset emails link back to the app. The
+app asks Supabase to redirect to `<site URL>/login` (confirmation) or
+`<site URL>/reset-password` (reset). The site URL comes from
+`frontend/src/lib/siteUrl.ts` (`VITE_SITE_URL`,
 else the page's own origin). Supabase only follows that redirect if it matches
 an allowed Redirect URL; otherwise it falls back to the **Site URL**. If the
 Site URL is still Supabase's default `http://localhost:3000`, confirmation links
