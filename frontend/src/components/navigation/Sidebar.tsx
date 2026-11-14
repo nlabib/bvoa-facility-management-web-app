@@ -101,6 +101,16 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
 
           <li className="mb-2">
             <Link
+              to="/partner-programs"
+              onClick={onClose}
+              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+            >
+              Programs
+            </Link>
+          </li>
+
+          <li className="mb-2">
+            <Link
               to="/activities"
               onClick={onClose}
               className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"

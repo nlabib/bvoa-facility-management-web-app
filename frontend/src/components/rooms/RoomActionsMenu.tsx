@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
-import type { Room } from "../../api/roomApi";
 
 export function RoomActionsMenu({
-  room,
+  item,
   onEdit,
   onDelete,
 }: {
-  room: Room;
+  item: { name: string };
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -45,6 +44,22 @@ export function RoomActionsMenu({
     };
   }, [isOpen]);
 
+  useLayoutEffect(() => {
+    if (!isOpen || !menuRef.current) return;
+    const bounds = menuRef.current.getBoundingClientRect();
+    const triggerBounds = triggerRef.current?.getBoundingClientRect();
+    const margin = 8;
+    setPosition((current) => {
+      if (!current || !triggerBounds) return current;
+      const left = Math.max(margin, Math.min(current.left, window.innerWidth - bounds.width - margin));
+      const top = current.top + bounds.height > window.innerHeight - margin
+        ? Math.max(margin, triggerBounds.top - bounds.height)
+        : current.top;
+      if (left === current.left && top === current.top) return current;
+      return { top, left };
+    });
+  }, [isOpen]);
+
   function openMenu() {
     const bounds = triggerRef.current?.getBoundingClientRect();
     if (!bounds) return;
@@ -56,7 +71,7 @@ export function RoomActionsMenu({
       <button
         ref={triggerRef}
         type="button"
-        aria-label={`Actions for ${room.name}`}
+        aria-label={`Actions for ${item.name}`}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => (isOpen ? setPosition(null) : openMenu())}
