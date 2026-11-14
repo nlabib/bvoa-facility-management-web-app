@@ -6,6 +6,7 @@ import type { RoomListItem } from "../../api/roomApi";
 import { getActiveSuspensions } from "../../api/suspensionApi";
 import { GuestListEntryEditor } from "./GuestListEntryEditor";
 import { canSelectBin, currentServiceDate, formatLateArrivalReason, formatStatus, selectableStatuses, showsCheckInConfirmation } from "./workflow";
+import GuestProgramsPanel from "../programs/GuestProgramsPanel";
 
 interface Props {
   reservations: Reservation[];
@@ -60,7 +61,7 @@ export function GuestListTable({ reservations, bins, rooms, canAssignRooms, room
       <td className="text-gray-600">{formatLateArrivalReason(reservation.lateArrivalReason)}</td>
       <td className="p-3"><select value={reservation.assignedBinId ?? (reservation.serviceDate < activeGuestListDate ? "" : reservation.binSelectionMade ? "unassigned" : "")} disabled={binPending || !canSelectBin(reservation.status)} onChange={(event) => onBinChange(reservation, event.target.value === "unassigned" ? null : Number(event.target.value))} className="guest-list-bin-select rounded border p-1 disabled:cursor-not-allowed disabled:bg-gray-100" aria-label={`Bin for ${reservation.requestedName}`}>
         <option value="" disabled>Select an option</option><option value="unassigned">Unassigned</option>
-        {bins.map((storageBin) => <option key={storageBin.id} value={storageBin.id} disabled={!storageBin.available && storageBin.id !== reservation.assignedBinId}>Bin {storageBin.label}{storageBin.available || storageBin.id === reservation.assignedBinId ? "" : " (unavailable)"}</option>)}
+        {bins.map((storageBin) => <option key={storageBin.id} value={storageBin.id} disabled={!storageBin.available && storageBin.id !== reservation.assignedBinId}>Bin {storageBin.label}{storageBin.programName ? ` · ${storageBin.programName}` : ""}{storageBin.available || storageBin.id === reservation.assignedBinId ? "" : " (unavailable)"}</option>)}
       </select>
       {!reservation.assignedBinId && (reservation.lastBinWasUnassigned
         ? <span className="mt-1 block text-xs text-gray-500">Last assigned: Unassigned</span>
@@ -80,6 +81,8 @@ export function GuestListTable({ reservations, bins, rooms, canAssignRooms, room
     {expandedId === reservation.reservationId && <tr className="guest-list-expanded-row"><td colSpan={8} className="guest-list-expanded-cell"><div className="guest-list-expanded-panel"><div className="flex flex-wrap gap-2">
       {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list" }} className="rounded border bg-white px-2 py-1">Guest Profile</Link> : <button disabled className="rounded border bg-white px-2 py-1 text-gray-400">Guest Profile</button>}
       {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list", tab: "Suspension" }} className="rounded border bg-white px-2 py-1">Apply Suspension</Link> : <button disabled title="Suspensions need a linked guest profile" className="rounded border bg-white px-2 py-1 text-gray-400">Apply Suspension</button>}<button disabled title="Verification letters are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Third Party Verification</button><button disabled title="Emergency contacts are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Emergency Contacts</button><button disabled title="Intake surveys are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Intake Survey ✕</button><button disabled title="Profile merging is out of scope" className="rounded border bg-white px-2 py-1 text-gray-400">Merge</button><button disabled title="Profiles should be archived through an audited workflow" className="rounded border bg-white px-2 py-1 text-gray-400">Archive</button>
-    </div><div className="guest-list-entry-editor"><GuestListEntryEditor reservation={reservation} onSubmit={(input) => onEdit(reservation, input)} /></div></div></td></tr>}
+    </div><div className="guest-list-entry-editor"><GuestListEntryEditor reservation={reservation} onSubmit={(input) => onEdit(reservation, input)} /></div>
+      {reservation.listedGuestId !== null && <div className="mt-3"><GuestProgramsPanel guestId={reservation.listedGuestId} /></div>}
+    </div></td></tr>}
   </Fragment>)}</tbody></table></div>;
 }

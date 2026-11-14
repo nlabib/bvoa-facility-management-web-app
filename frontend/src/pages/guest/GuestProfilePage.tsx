@@ -8,6 +8,7 @@ import EditGuestModal from "./EditGuestModal";
 import GuestAttendanceHistory from "./GuestAttendanceHistory";
 import GuestSuspensionsPanel from "./GuestSuspensionsPanel";
 import GuestProfileHeader from "./GuestProfileHeader";
+import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
 
 export default function GuestProfilePage() {
   const navigate = useNavigate();
@@ -146,7 +147,16 @@ export default function GuestProfilePage() {
         </div>
       </div>}
 
-      {activeTab === "Profile" && <GuestAttendanceHistory guestId={guest.id} />}
+      {activeTab === "Profile" && (
+        <div className="mt-6">
+          <GuestAttendanceHistory guestId={guest.id} />
+        </div>
+      )}
+      {activeTab === "Profile" && (
+        <div className="mt-6">
+          <GuestProgramsPanel guestId={guest.id} />
+        </div>
+      )}
 
       {activeTab === "Emergency Contacts" && <div className="rounded-lg border border-gray-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-semibold text-gray-900">Emergency Contacts</h2>

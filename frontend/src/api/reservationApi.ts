@@ -27,6 +27,8 @@ export interface StorageBinOption {
   id: number;
   label: number;
   available: boolean;
+  programId: number | null;
+  programName: string | null;
 }
 
 export interface ReservationInput {

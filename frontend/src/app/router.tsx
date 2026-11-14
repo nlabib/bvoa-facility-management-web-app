@@ -20,6 +20,7 @@ import AdminPage from "../pages/AdminPage";
 import StorageBinsPage from "../pages/StorageBinsPage";
 import RoomsPage from "../pages/RoomsPage";
 import RoomDetailsPage from "../pages/RoomDetailsPage";
+import PartnerProgramsPage from "../pages/PartnerProgramsPage";
 import { getCurrentStaffMember } from "../services/auth";
 import { getAdminAccess } from "../api/adminAccessApi";
 
@@ -137,6 +138,12 @@ const roomDetailsRoute = createRoute({
   component: RoomDetailsPage,
 });
 
+const partnerProgramsRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/partner-programs",
+  component: PartnerProgramsPage,
+});
+
 // Combine routes
 const routeTree = rootRoute.addChildren([
   indexRoute,
@@ -154,6 +161,7 @@ const routeTree = rootRoute.addChildren([
     storageBinsRoute,
     roomsRoute,
     roomDetailsRoute,
+    partnerProgramsRoute,
   ]),
 ]);
 
