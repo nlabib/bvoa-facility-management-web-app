@@ -330,7 +330,6 @@ REVOKE EXECUTE ON FUNCTION update_partner_program(bigint, bigint, text, text, te
 REVOKE EXECUTE ON FUNCTION create_partner_program(bigint, text, text, text, text, integer) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION record_program_participation(bigint, bigint, bigint, date) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION list_guest_program_options(bigint) FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION assign_storage_bin_program(bigint, bigint, bigint) FROM authenticated;
 
 DO $$
 BEGIN
@@ -341,6 +340,7 @@ BEGIN
         REVOKE EXECUTE ON FUNCTION list_guest_program_options(bigint) FROM anon;
     END IF;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        REVOKE EXECUTE ON FUNCTION assign_storage_bin_program(bigint, bigint, bigint) FROM authenticated;
         GRANT EXECUTE ON FUNCTION update_partner_program(bigint, bigint, text, text, text, integer, boolean) TO authenticated;
         GRANT EXECUTE ON FUNCTION create_partner_program(bigint, text, text, text, text, integer) TO authenticated;
         GRANT EXECUTE ON FUNCTION record_program_participation(bigint, bigint, bigint, date) TO authenticated;
