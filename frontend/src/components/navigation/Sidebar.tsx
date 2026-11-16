@@ -35,94 +35,102 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
     <>
       {isOpen && (
         <div
-          className="app-sidebar-backdrop fixed inset-0 z-30 bg-black/40"
+          className="app-sidebar-backdrop"
           aria-hidden="true"
           onClick={onClose}
         />
       )}
       <aside
         id="app-sidebar"
-        className={`app-sidebar fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-gray-800 p-4 text-white transition-transform ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`app-sidebar ${isOpen ? "app-sidebar--open" : ""}`}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Navigation</h2>
+        <div className="app-sidebar__header">
+          <h2 className="app-sidebar__title">Navigation</h2>
           {/* The open drawer covers the navbar toggle, so it carries its own close button. */}
           <button
             type="button"
             onClick={onClose}
             aria-label="Close navigation"
-            className="app-sidebar-close inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded hover:bg-gray-700"
+            className="app-sidebar-close"
           >
             <X size={24} />
           </button>
         </div>
-        <ul className="text-sm">
-          <li className="mb-2">
+        <ul className="app-sidebar__menu">
+          <li className="app-sidebar__item">
             <Link
               to="/dashboard"
               onClick={onClose}
-              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+              className="app-sidebar__link"
             >
               Dashboard
             </Link>
           </li>
 
-          <li className="mb-2">
+          <li className="app-sidebar__item">
             <Link
               to="/reservations"
               onClick={onClose}
-              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+              className="app-sidebar__link"
             >
               Guest List
             </Link>
           </li>
 
-          <li className="mb-2">
+          <li className="app-sidebar__item">
             <Link
               to="/storage-bins"
               onClick={onClose}
-              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+              className="app-sidebar__link"
             >
               Storage Bins
             </Link>
           </li>
 
-          <li className="mb-2">
+          <li className="app-sidebar__item">
             <Link
               to="/rooms"
               onClick={onClose}
-              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+              className="app-sidebar__link"
             >
               Rooms
             </Link>
           </li>
 
-          <li className="mb-2">
+          <li className="app-sidebar__item">
             <Link
               to="/partner-programs"
               onClick={onClose}
-              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+              className="app-sidebar__link"
             >
               Programs
             </Link>
           </li>
 
-          <li className="mb-2">
+          <li className="app-sidebar__item">
             <Link
               to="/activities"
               onClick={onClose}
-              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+              className="app-sidebar__link"
             >
               Activities &amp; Events
             </Link>
           </li>
-          <li className="mb-2">
+          <li className="app-sidebar__item">
+            <Link
+              to="/reporting"
+              onClick={onClose}
+              className="app-sidebar__link"
+            >
+              Facility Reporting
+            </Link>
+          </li>
+
+          <li className="app-sidebar__item">
             <Link
               to="/guests"
               onClick={onClose}
-              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+              className="app-sidebar__link"
             >
               Search for Guests
             </Link>
@@ -130,11 +138,11 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
         </ul>
         {adminAccess.data
           && (adminAccess.data.canConfigureFacility || adminAccess.data.canManageStaff)
-          && <div className="mt-auto border-t border-gray-700 pt-4 text-sm">
+          && <div className="app-sidebar__admin">
             <Link
               to="/admin"
               onClick={onClose}
-              className="flex min-h-11 w-full items-center rounded p-2 hover:bg-gray-600"
+              className="app-sidebar__link"
             >
               Admin
             </Link>

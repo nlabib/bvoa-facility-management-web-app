@@ -14,8 +14,8 @@ import {
   updateReservationStatus,
 } from "../api/reservationApi";
 import type { Reservation, ReservationInput } from "../api/reservationApi";
-import { createGuest } from "../api/guestApi";
-import { useGuestSearch } from "../hooks/useGuests";
+import { createGuest } from "../features/guests/guestApi";
+import { useGuestSearch } from "../features/guests/useGuests";
 
 const today = new Date().toISOString().slice(0, 10);
 const programs = ["EMERGENCY_SHELTER", "COMMUNITY_IMPACT", "COUNTY_INITIATIVE"];
@@ -189,7 +189,7 @@ export default function ReservationListPage() {
             <button disabled title="Emergency contacts are not implemented" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Emergency contacts</button>
             <button disabled title="Intake surveys are not implemented" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Intake survey ✕</button>
             <button disabled title="Profile merging is out of scope" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Merge</button>
-            <button disabled title="Profiles should be archived through an audited workflow" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Archive</button>
+            <button disabled title="Open the guest profile to delete this guest" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Delete Guest</button>
             <button type="button" onClick={() => setEditing(editing === reservation.reservationId ? null : reservation.reservationId)} className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none">Edit list entry</button>
           </div>{editing === reservation.reservationId && <EditGuestListEntry reservation={reservation} onSubmit={(input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: input.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} />}
           </td></tr>}

@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Reservation } from "../api/reservationApi";
 import type { RoomAssignmentCandidate, RoomDetails, RoomGuest, RoomListItem } from "../api/roomApi";
-import type { Guest } from "../api/guestApi";
+import type { Guest } from "../features/guests/guestApi";
 
 export interface RoomAssignmentCacheUpdate {
   reservationId: number;
@@ -12,6 +12,8 @@ export interface RoomAssignmentCacheUpdate {
   serviceDate: string;
   previousRoomId: number | null;
   roomId: number | null;
+  /** Available when an assignment originates from a room-details page. */
+  roomName?: string | null;
 }
 
 export function updateRoomAssignmentCache(
@@ -19,7 +21,9 @@ export function updateRoomAssignmentCache(
   update: RoomAssignmentCacheUpdate,
 ) {
   const rooms = queryClient.getQueryData<RoomListItem[]>(["rooms"]) ?? [];
-  const nextRoomName = rooms.find((room) => room.id === update.roomId)?.name ?? null;
+  const nextRoomName = update.roomId === null
+    ? null
+    : update.roomName ?? rooms.find((room) => room.id === update.roomId)?.name ?? null;
 
   queryClient.setQueriesData<Reservation[]>({ queryKey: ["reservations"] }, (reservations) =>
     reservations?.map((reservation) => reservation.reservationId === update.reservationId

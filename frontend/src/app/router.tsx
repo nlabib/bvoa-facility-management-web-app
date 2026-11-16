@@ -11,7 +11,9 @@ import { MainLayout } from "../layouts/MainLayout";
 
 import LoginPage, { type LoginSearch } from "../pages/LoginPage";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
+import FacilitySelectionPage from "../pages/FacilitySelectionPage";
 import DashboardPage from "../pages/DashboardPage";
+import FacilityReportingPage from "../pages/FacilityReportingPage";
 import ActivityLogPage from "../pages/ActivityLogPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
 import GuestProfilePage from "../pages/guest/GuestProfilePage";
@@ -20,9 +22,10 @@ import AdminPage from "../pages/AdminPage";
 import StorageBinsPage from "../pages/StorageBinsPage";
 import RoomsPage from "../pages/RoomsPage";
 import RoomDetailsPage from "../pages/RoomDetailsPage";
-import PartnerProgramsPage from "../pages/PartnerProgramsPage";
+import PartnerProgramsPage from "../features/programs/PartnerProgramsPage";
 import { getCurrentStaffMember } from "../services/auth";
 import { getAdminAccess } from "../api/adminAccessApi";
+import { facilityId } from "../services/rpc";
 
 // Root route
 const rootRoute = createRootRoute({
@@ -46,6 +49,7 @@ const mainLayoutRoute = createRoute({
     } catch {
       throw redirect({ to: "/login" });
     }
+    if (facilityId === null) throw redirect({ to: "/select-facility" });
   },
 });
 
@@ -76,11 +80,30 @@ const resetPasswordRoute = createRoute({
   component: ResetPasswordPage,
 });
 
+const facilitySelectionRoute = createRoute({
+  getParentRoute: () => authLayoutRoute,
+  path: "/select-facility",
+  component: FacilitySelectionPage,
+  beforeLoad: async () => {
+    try {
+      await getCurrentStaffMember();
+    } catch {
+      throw redirect({ to: "/login" });
+    }
+  },
+});
+
 // Application routes
 const dashboardRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/dashboard",
   component: DashboardPage,
+});
+
+const reportingRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/reporting",
+  component: FacilityReportingPage,
 });
 
 const activityRoute = createRoute({
@@ -99,10 +122,10 @@ const guestProfileRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/guests/$guestId",
   component: GuestProfilePage,
-  validateSearch: (search: Record<string, unknown>): { from?: "guest-list"; tab?: "Suspension" } => ({
+  validateSearch: (search: Record<string, unknown>): { from?: "guest-list"; tab?: "Suspension" | "Delete" } => ({
     from: search.from === "guest-list" ? "guest-list" : undefined,
     // Lets "Apply Suspension" buttons elsewhere open the profile on that tab.
-    tab: search.tab === "Suspension" ? "Suspension" : undefined,
+    tab: search.tab === "Suspension" || search.tab === "Delete" ? search.tab : undefined,
   }),
 });
 
@@ -154,9 +177,11 @@ const routeTree = rootRoute.addChildren([
   authLayoutRoute.addChildren([
     loginRoute,
     resetPasswordRoute,
+    facilitySelectionRoute,
   ]),
   mainLayoutRoute.addChildren([
     dashboardRoute,
+    reportingRoute,
     activityRoute,
     guestsRoute,
     guestProfileRoute,

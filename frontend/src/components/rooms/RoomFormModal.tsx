@@ -4,11 +4,14 @@ import axios from "axios";
 import { X } from "lucide-react";
 import { createRoom, updateRoom } from "../../api/roomApi";
 import type { CreateRoomInput, Room } from "../../api/roomApi";
+import { genderOptions, otherGenderOption, splitGender, submittedGender } from "../../lib/gender";
 
 export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(room?.name ?? "");
-  const [gender, setGender] = useState(room?.gender ?? "");
+  const initialGender = splitGender(room?.gender);
+  const [gender, setGender] = useState(initialGender.selection);
+  const [customGender, setCustomGender] = useState(initialGender.customGender);
   const [capacity, setCapacity] = useState(room?.capacity?.toString() ?? "");
   const save = useMutation({
     mutationFn: (input: CreateRoomInput) => room ? updateRoom(room.id, input) : createRoom(input),
@@ -24,10 +27,11 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedName = name.trim();
-    if (!trimmedName) return;
+    const resolvedGender = submittedGender(gender, customGender);
+    if (!trimmedName || (gender === otherGenderOption && !resolvedGender)) return;
     save.mutate({
       name: trimmedName,
-      gender: gender || null,
+      gender: resolvedGender,
       capacity: capacity === "" ? null : Number(capacity),
     });
   }
@@ -82,11 +86,15 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
               className="mt-1 h-10 w-full rounded-md border bg-white px-3"
             >
               <option value="">Unspecified</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Non-Binary">Non-Binary</option>
+              {genderOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+              <option value={otherGenderOption}>Another identity not listed</option>
             </select>
           </div>
+
+          {gender === otherGenderOption && <div>
+            <label htmlFor="room-custom-gender" className="block text-sm font-medium">Another identity not listed</label>
+            <input id="room-custom-gender" value={customGender} onChange={(event) => setCustomGender(event.target.value)} required maxLength={50} className="mt-1 h-10 w-full rounded-md border px-3" />
+          </div>}
 
           <div>
             <label htmlFor="room-capacity" className="block text-sm font-medium">

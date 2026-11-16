@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
-import type { Guest } from "../../api/guestApi";
+import type { Guest } from "../../features/guests/guestApi";
 import { formatGuestSearchName } from "../../api/guestDisplay";
 import { formatSuspensionDate, getActiveSuspensions } from "../../api/suspensionApi";
 
@@ -25,20 +25,16 @@ export default function GuestSearchResults({
   const suspensionByGuest = new Map((activeSuspensions.data ?? []).map((suspension) => [suspension.guestId, suspension]));
 
   return (
-    <div className="rounded-lg border border-gray-200">
-      <table className="w-full table-fixed text-left text-sm">
-        <thead className="bg-gray-100 text-gray-700">
+    <div className="guest-search-results">
+      <table className="guest-search-results__table">
+        <thead>
           <tr>
-            <th className="w-24 px-4 py-3 font-medium">ID</th>
-            <th className="px-4 py-3 font-medium">Guest Name</th>
-            <th className="w-56 px-4 py-3 font-medium">Active Suspension</th>
+            <th className="guest-search-results__id">ID</th><th>Guest Name</th><th className="guest-search-results__suspension">Active Suspension</th>
           </tr>
         </thead>
         <tbody>
           {guests.map((guest) => <Fragment key={guest.id}>
-            <tr className="border-t border-gray-200 hover:bg-gray-50">
-              <td className="w-24 px-4 py-3 text-gray-600">{guest.id}</td>
-              <td className="px-4 py-3">
+            <tr><td className="guest-search-results__id">{guest.id}</td><td>
                 <button
                   type="button"
                   onClick={() => onToggleGuest(guest.id)}
@@ -48,29 +44,29 @@ export default function GuestSearchResults({
                   {formatGuestSearchName(guest)}
                 </button>
               </td>
-              <td className="w-56 px-4 py-3">
+              <td className="guest-search-results__suspension">
                 {suspensionByGuest.has(guest.id) ? (
-                  <span className="text-red-700" title={suspensionByGuest.get(guest.id)!.reason}>
+                  <span className="guest-search-results__suspension--active" title={suspensionByGuest.get(guest.id)!.reason}>
                     Until {formatSuspensionDate(suspensionByGuest.get(guest.id)!.returnsOn)}
-                    <span className="block text-xs text-gray-600">{suspensionByGuest.get(guest.id)!.reason}</span>
+                    <span className="guest-search-results__suspension-reason">{suspensionByGuest.get(guest.id)!.reason}</span>
                   </span>
-                ) : activeSuspensions.isError ? <span className="text-gray-400">Unavailable</span> : <span className="text-gray-400">None</span>}
+                ) : activeSuspensions.isError ? <span className="guest-search-results__suspension--empty">Unavailable</span> : <span className="guest-search-results__suspension--empty">None</span>}
               </td>
             </tr>
             {expandedGuestId === guest.id && <tr className="guest-list-expanded-row">
               <td aria-hidden="true" className="w-24" />
               <td colSpan={2} className="guest-list-expanded-cell">
                 <div className="guest-list-expanded-panel">
-                  <div className="flex flex-wrap gap-2">
-                    <Link to="/guests/$guestId" params={{ guestId: String(guest.id) }} search={{ from: undefined }} className="rounded border bg-white px-2 py-1">
+                  <div className="guest-search-results__actions">
+                    <Link to="/guests/$guestId" params={{ guestId: String(guest.id) }} search={{ from: undefined }} className="guest-search-results__action">
                       Guest Profile
                     </Link>
-                    <Link to="/guests/$guestId" params={{ guestId: String(guest.id) }} search={{ tab: "Suspension" }} className="rounded border bg-white px-2 py-1">Apply Suspension</Link>
-                    <button disabled title="Verification letters are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Third Party Verification</button>
-                    <button disabled title="Emergency contacts are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Emergency Contacts</button>
-                    <button disabled title="Intake surveys are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Intake Survey ✕</button>
-                    <button disabled title="Profile merging is available from the profile page" className="rounded border bg-white px-2 py-1 text-gray-400">Merge</button>
-                    <button disabled title="Profiles should be archived through an audited workflow" className="rounded border bg-white px-2 py-1 text-gray-400">Archive</button>
+                    <Link to="/guests/$guestId" params={{ guestId: String(guest.id) }} search={{ tab: "Suspension" }} className="guest-search-results__action">Apply Suspension</Link>
+                    <button disabled title="Verification letters are not implemented" className="guest-search-results__action guest-search-results__action--disabled">Third Party Verification</button>
+                    <button disabled title="Emergency contacts are not implemented" className="guest-search-results__action guest-search-results__action--disabled">Emergency Contacts</button>
+                    <button disabled title="Intake surveys are not implemented" className="guest-search-results__action guest-search-results__action--disabled">Intake Survey ✕</button>
+                    <button disabled title="Profile merging is available from the profile page" className="guest-search-results__action guest-search-results__action--disabled">Merge</button>
+                    <Link to="/guests/$guestId" params={{ guestId: String(guest.id) }} search={{ tab: "Delete" }} className="guest-search-results__action guest-search-results__action--delete">Delete Guest</Link>
                   </div>
                 </div>
               </td>

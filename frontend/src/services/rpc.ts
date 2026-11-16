@@ -1,10 +1,27 @@
 import { AxiosError, AxiosHeaders } from "axios";
 import { supabase } from "./supabase";
 
-const configuredFacilityId = import.meta.env.VITE_FACILITY_ID ?? "1";
+const selectedFacilityStorageKey = "bvoa-selected-facility-id";
 
-/** The facility this deployment serves. */
-export const facilityId = Number(configuredFacilityId);
+function readSelectedFacilityId(): number | null {
+  const value = sessionStorage.getItem(selectedFacilityStorageKey);
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+/** The facility selected for this browser session. */
+export let facilityId = readSelectedFacilityId();
+
+export function selectFacility(id: number): void {
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error("A valid facility is required");
+  facilityId = id;
+  sessionStorage.setItem(selectedFacilityStorageKey, String(id));
+}
+
+export function clearSelectedFacility(): void {
+  facilityId = null;
+  sessionStorage.removeItem(selectedFacilityStorageKey);
+}
 
 /**
  * Calls a facility-scoped Supabase database function (see the 20261031000000
@@ -14,6 +31,7 @@ export const facilityId = Number(configuredFacilityId);
  * handling and `response.data.message` display keep working unchanged.
  */
 export async function rpc<T>(name: string, params: Record<string, unknown> = {}): Promise<T> {
+  if (facilityId === null) throw new Error("Select a facility before accessing facility data");
   return callFunction<T>(name, { p_facility_id: facilityId, ...params });
 }
 

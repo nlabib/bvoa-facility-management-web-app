@@ -7,6 +7,7 @@ import { deleteRoom, getRooms, type Room } from "../api/roomApi";
 import { RoomActionsMenu } from "../components/rooms/RoomActionsMenu";
 import { RoomFormModal } from "../components/rooms/RoomFormModal";
 import { getAdminAccess } from "../api/adminAccessApi";
+import "./rooms.css";
 
 export default function RoomsPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -38,17 +39,17 @@ export default function RoomsPage() {
       : "Could not load rooms.";
 
   return (
-    <main className="w-full space-y-6 p-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <main className="rooms-page">
+      <header className="rooms-page__header">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Rooms</h1>
-          <p className="mt-1 text-sm text-gray-600">View rooms configured for this facility.</p>
+          <h1 className="rooms-page__title">Rooms</h1>
+          <p className="rooms-page__intro">View rooms configured for this facility.</p>
         </div>
         {access.data?.canConfigureFacility && (
           <button
             type="button"
             onClick={() => setIsCreateOpen(true)}
-            className="flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-600 px-4 text-sm text-white hover:bg-blue-700"
+            className="rooms-page__primary-action"
           >
             <Plus size={18} />
             Create Room
@@ -56,44 +57,42 @@ export default function RoomsPage() {
         )}
       </header>
 
-      {rooms.isPending && <p className="text-gray-500">Loading rooms…</p>}
-      {rooms.isError && <p role="alert" className="text-red-600">{errorMessage}</p>}
+      {rooms.isPending && <p className="rooms-page__status">Loading rooms…</p>}
+      {rooms.isError && <p role="alert" className="rooms-page__error">{errorMessage}</p>}
       {rooms.isSuccess && rooms.data.length === 0 && (
-        <p className="rounded-lg border border-gray-200 bg-white p-4 text-gray-600">
+        <p className="rooms-page__empty">
           No rooms are configured for this facility.
         </p>
       )}
       {rooms.isSuccess && rooms.data.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full min-w-[560px] text-left text-sm">
-            <thead className="bg-gray-100 text-gray-700">
+        <div className="rooms-table-wrap">
+          <table className="rooms-table">
+            <thead>
               <tr>
-                <th scope="col" className="w-24 px-4 py-3 font-medium">ID</th>
-                <th scope="col" className="px-4 py-3 font-medium">Room</th>
-                <th scope="col" className="px-4 py-3 font-medium">Gender</th>
-                <th scope="col" className="px-4 py-3 font-medium">Capacity</th>
-                {access.data?.canConfigureFacility && <th scope="col" className="px-4 py-3 font-medium">Actions</th>}
+                <th scope="col" className="rooms-table__id">ID</th>
+                <th scope="col">Room</th><th scope="col">Gender</th><th scope="col">Capacity</th>
+                {access.data?.canConfigureFacility && <th scope="col">Actions</th>}
               </tr>
             </thead>
             <tbody>
               {rooms.data.map((room) => (
-                <tr key={room.id} className="border-t border-gray-200 hover:bg-gray-50">
-                  <td className="px-4 py-3 text-gray-600">{room.id}</td>
-                  <td className="px-4 py-3 font-medium text-gray-900">
+                <tr key={room.id}>
+                  <td className="rooms-table__id">{room.id}</td>
+                  <td className="rooms-table__name">
                     <Link
                       to="/rooms/$roomId"
                       params={{ roomId: String(room.id) }}
-                      className="text-blue-700 hover:underline"
+                      className="rooms-table__link"
                     >
                       {room.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 text-gray-700">{room.gender ?? "Unspecified"}</td>
-                  <td className="px-4 py-3 text-gray-700">
+                  <td className="rooms-table__text">{room.gender ?? "Unspecified"}</td>
+                  <td className="rooms-table__text">
                     {room.occupancyCount ?? 0}/{room.capacity ?? "—"}
                   </td>
                   {access.data?.canConfigureFacility && (
-                    <td className="px-4 py-3">
+                    <td>
                       <RoomActionsMenu
                         item={room}
                         onEdit={() => setRoomToEdit(room)}
@@ -114,30 +113,30 @@ export default function RoomsPage() {
       {isCreateOpen && <RoomFormModal onClose={() => setIsCreateOpen(false)} />}
       {roomToEdit && <RoomFormModal key={roomToEdit.id} room={roomToEdit} onClose={() => setRoomToEdit(null)} />}
       {roomToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="room-dialog-overlay">
           <section
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-room-title"
-            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+            className="room-dialog"
           >
-            <h2 id="delete-room-title" className="text-xl font-semibold">Delete {roomToDelete.name}?</h2>
-            <p className="mt-3 text-sm text-gray-600">
+            <h2 id="delete-room-title" className="room-dialog__title">Delete {roomToDelete.name}?</h2>
+            <p className="room-dialog__copy">
               This permanently deletes the room. Rooms with linked beds or guest stays cannot be deleted.
             </p>
             {removeRoom.isError && (
-              <p role="alert" className="mt-3 text-sm text-red-600">
+              <p role="alert" className="room-dialog__copy room-modal__error">
                 {axios.isAxiosError<{ message?: string }>(removeRoom.error)
                   ? removeRoom.error.response?.data?.message ?? "Could not delete the room."
                   : "Could not delete the room."}
               </p>
             )}
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="room-dialog__actions">
               <button
                 type="button"
                 disabled={removeRoom.isPending}
                 onClick={() => setRoomToDelete(null)}
-                className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+                className="room-dialog__button"
               >
                 Cancel
               </button>
@@ -145,7 +144,7 @@ export default function RoomsPage() {
                 type="button"
                 disabled={removeRoom.isPending}
                 onClick={() => removeRoom.mutate(roomToDelete.id)}
-                className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
+                className="room-dialog__button room-dialog__button--danger"
               >
                 {removeRoom.isPending ? "Deleting…" : "Delete room"}
               </button>

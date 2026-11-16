@@ -1,4 +1,4 @@
-import { rpc } from "../services/rpc";
+import { rpc } from "../../services/rpc";
 
 export type ShelterProgram = {
   id: number;
@@ -12,6 +12,8 @@ export type ShelterProgram = {
   noShowExempt: boolean;
   reservedCapacity: number;
   enabled: boolean;
+  /** Local facility time; null means the program has no check-in deadline. */
+  checkInDeadline: string | null;
 };
 
 export type ProgramParticipation = {
@@ -45,24 +47,26 @@ export const saveShelterProgram = (input: Pick<ShelterProgram, "code" | "display
 
 export const updatePartnerProgram = (
   programId: number,
-  input: Pick<ShelterProgram, "displayName" | "description" | "programType" | "allocatedBins" | "enabled">,
-) => rpc<Pick<ShelterProgram, "id" | "code" | "displayName" | "description" | "programType" | "allocatedBins" | "enabled">>("update_partner_program", {
+  input: Pick<ShelterProgram, "displayName" | "description" | "programType" | "allocatedBins" | "enabled" | "checkInDeadline">,
+) => rpc<Pick<ShelterProgram, "id" | "code" | "displayName" | "description" | "programType" | "allocatedBins" | "enabled" | "checkInDeadline">>("update_partner_program", {
   p_program_id: programId,
   p_display_name: input.displayName,
   p_description: input.description,
   p_program_type: input.programType,
   p_allocated_bins: input.allocatedBins,
   p_enabled: input.enabled,
+  p_check_in_deadline: input.checkInDeadline,
 });
 
 export const createPartnerProgram = (
-  input: Pick<ShelterProgram, "code" | "displayName" | "description" | "programType" | "allocatedBins">,
-) => rpc<Pick<ShelterProgram, "id" | "code" | "displayName" | "description" | "programType" | "allocatedBins" | "enabled">>("create_partner_program", {
+  input: Pick<ShelterProgram, "code" | "displayName" | "description" | "programType" | "allocatedBins" | "checkInDeadline">,
+) => rpc<Pick<ShelterProgram, "id" | "code" | "displayName" | "description" | "programType" | "allocatedBins" | "enabled" | "checkInDeadline">>("create_partner_program", {
   p_code: input.code,
   p_display_name: input.displayName,
   p_description: input.description,
   p_program_type: input.programType,
   p_allocated_bins: input.allocatedBins,
+  p_check_in_deadline: input.checkInDeadline,
 });
 
 export const deletePartnerProgram = (programId: number) =>

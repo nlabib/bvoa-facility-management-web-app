@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useGuestSearch } from "../../hooks/useGuests";
+import { useGuestSearch } from "../guests/useGuests";
 import { formatGuestSearchName } from "../../api/guestDisplay";
 
 interface Props {
@@ -16,14 +16,14 @@ export function GuestListSearch({ listedGuestIds, onAddExisting, onCreate }: Pro
     Number(listedGuestIds.has(a.id)) - Number(listedGuestIds.has(b.id)));
 
   return <section className="guest-list-search">
-    <h2 className="font-semibold">Find or add a guest</h2>
-    <p className="mt-1 text-sm text-gray-600">Search profiles by name, then add the selected profile to this date’s guest list.</p>
-    <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="First, last, or preferred name" className="guest-list-search-input mt-3" />
+    <h2 className="guest-list-panel-title">Find or add a guest</h2>
+    <p className="guest-list-search-description">Search profiles by name, then add the selected profile to this date’s guest list.</p>
+    <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="First, last, or preferred name" className="guest-list-search-input guest-list-search-input--spaced" />
     {cleanName && <div className="guest-list-search-results">
       <button type="button" onClick={() => { void onCreate(cleanName).then(() => setTerm("")); }} className="guest-list-search-create">
         + Create profile and add “{cleanName}”
       </button>
-      {result.isLoading && <p className="px-3 py-2 text-sm text-gray-500">Searching profiles…</p>}
+      {result.isLoading && <p className="guest-list-search-message">Searching profiles…</p>}
       {orderedGuests.map((guest) => {
         const alreadyListed = listedGuestIds.has(guest.id);
         const displayName = formatGuestSearchName(guest);
@@ -34,7 +34,7 @@ export function GuestListSearch({ listedGuestIds, onAddExisting, onCreate }: Pro
           </button>
         </div>;
       })}
-      {!result.isLoading && result.data?.length === 0 && <p className="px-3 py-2 text-sm text-gray-500">No matching profiles.</p>}
+      {!result.isLoading && result.data?.length === 0 && <p className="guest-list-search-message">No matching profiles.</p>}
     </div>}
   </section>;
 }
