@@ -3,10 +3,11 @@
  */
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Menu, X } from "lucide-react";
 import { signOut } from "../../services/auth";
 import { getFacilityConfiguration } from "../../api/facilityConfigurationApi";
+import { clearSelectedFacility } from "../../services/rpc";
 
 interface NavbarProps {
   isNavOpen: boolean;
@@ -15,6 +16,7 @@ interface NavbarProps {
 
 function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const { data: facility } = useQuery({
     queryKey: ["facility-configuration"],
@@ -26,9 +28,17 @@ function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
     try {
       await signOut();
     } finally {
+      clearSelectedFacility();
+      queryClient.clear();
       await navigate({ to: "/login" });
       setIsSigningOut(false);
     }
+  };
+
+  const handleChangeFacility = async () => {
+    clearSelectedFacility();
+    queryClient.clear();
+    await navigate({ to: "/select-facility" });
   };
 
   return (
@@ -68,6 +78,15 @@ function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
             >
               Home
             </Link>
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={() => void handleChangeFacility()}
+              className="inline-flex min-h-11 items-center px-2 cursor-pointer hover:text-gray-400"
+            >
+              Change facility
+            </button>
           </li>
           <li>
             <button

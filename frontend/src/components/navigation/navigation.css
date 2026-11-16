@@ -1,3 +1,36 @@
+.app-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgb(0 0 0 / .4);
+}
+
+.app-sidebar {
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  width: 16rem;
+  flex-direction: column;
+  padding: 1rem;
+  background: #1f2937;
+  color: #fff;
+  transform: translateX(-100%);
+  transition: transform 150ms ease;
+}
+
+.app-sidebar--open { transform: translateX(0); }
+.app-sidebar__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.app-sidebar__title { font-size: 1.125rem; font-weight: 700; }
+.app-sidebar-close { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border: 0; border-radius: .25rem; background: transparent; color: inherit; cursor: pointer; }
+.app-sidebar-close:hover { background: #374151; }
+.app-sidebar__menu { font-size: .875rem; }
+.app-sidebar__item { margin-bottom: .5rem; }
+.app-sidebar__link { display: flex; width: 100%; min-height: 2.75rem; align-items: center; border-radius: .25rem; padding: .5rem; color: inherit; cursor: pointer; }
+.app-sidebar__link:hover { background: #4b5563; }
+.app-sidebar__admin { margin-top: auto; border-top: 1px solid #374151; padding-top: 1rem; font-size: .875rem; }
+
 @media (min-width: 1201px) and (min-height: 801px) {
   .app-nav-toggle,
   .app-sidebar-close,
@@ -11,7 +44,7 @@
     z-index: auto !important;
     width: 12rem !important;
     height: calc(100dvh - 4.75rem) !important;
-    translate: 0 !important;
+    transform: none !important;
   }
 }
 

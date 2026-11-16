@@ -13,6 +13,8 @@ import type { RoomAssignmentCandidate, RoomGuest } from "../api/roomApi";
 import { getAdminAccess } from "../api/adminAccessApi";
 import { updateRoomAssignmentCache } from "../hooks/roomAssignmentCache";
 import { RoomFormModal } from "../components/rooms/RoomFormModal";
+import { formatStatus } from "../features/guest-list/workflow";
+import "./rooms.css";
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<{ message?: string }>(error)) {
@@ -23,9 +25,11 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 function AssignGuestModal({
   roomId,
+  roomName,
   onClose,
 }: {
   roomId: number;
+  roomName: string;
   onClose: () => void;
 }) {
   const [search, setSearch] = useState("");
@@ -46,6 +50,7 @@ function AssignGuestModal({
         serviceDate: guest.serviceDate,
         previousRoomId: guest.currentRoomId,
         roomId,
+        roomName,
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["reservations"] }),
@@ -123,7 +128,7 @@ function AssignGuestModal({
                   <p className="text-xs text-gray-500">
                     {guest.currentRoomName
                       ? `Currently in ${guest.currentRoomName}`
-                      : guest.status.replaceAll("_", " ")}
+                      : formatStatus(guest.status)}
                   </p>
                 </div>
                 <button
@@ -165,6 +170,7 @@ export default function RoomDetailsPage() {
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [guestToUnassign, setGuestToUnassign] = useState<RoomGuest | null>(null);
   const queryClient = useQueryClient();
   const room = useQuery({
     queryKey: ["room", roomId],
@@ -206,36 +212,37 @@ export default function RoomDetailsPage() {
         queryClient.invalidateQueries({ queryKey: ["room-assignment-candidates"] }),
         queryClient.invalidateQueries({ queryKey: ["guests"] }),
       ]);
+      setGuestToUnassign(null);
     },
   });
 
   return (
-    <main className="w-full space-y-6 p-6">
-      <Link to="/rooms" className="text-sm font-medium text-blue-700 hover:underline">
+    <main className="rooms-page">
+      <Link to="/rooms" className="room-details__back-link">
         ← Back to rooms
       </Link>
 
-      {room.isPending && <p className="text-gray-500">Loading room…</p>}
-      {!validRoomId && <p role="alert" className="text-red-600">Invalid room ID.</p>}
+      {room.isPending && <p className="rooms-page__status">Loading room…</p>}
+      {!validRoomId && <p role="alert" className="rooms-page__error">Invalid room ID.</p>}
       {room.isError && (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="rooms-page__error">
           {getErrorMessage(room.error, "Could not load this room.")}
         </p>
       )}
       {room.isSuccess && (
         <>
-          <header className="flex flex-wrap items-start justify-between gap-4">
+          <header className="room-details__header">
             <div>
-              <h1 className="text-2xl font-semibold text-gray-900">{room.data.name}</h1>
-              <p className="mt-1 text-sm text-gray-600">Room details and guests currently staying here.</p>
+              <h1 className="room-details__title">{room.data.name}</h1>
+              <p className="room-details__intro">Room details and guests currently staying here.</p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="room-details__actions">
               {access.data?.canConfigureFacility && (
                 <>
                   <button
                     type="button"
                     onClick={() => setIsEditOpen(true)}
-                    className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    className="room-details__edit-button"
                   >
                     <Pencil size={16} />
                     Edit
@@ -246,7 +253,7 @@ export default function RoomDetailsPage() {
                       removeRoom.reset();
                       setIsDeleteOpen(true);
                     }}
-                    className="flex items-center gap-2 rounded-md border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50"
+                    className="room-details__delete-button"
                   >
                     <Trash2 size={16} />
                     Delete
@@ -254,7 +261,7 @@ export default function RoomDetailsPage() {
                   <button
                     type="button"
                     onClick={() => setIsAssignOpen(true)}
-                    className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
+                    className="room-details__assign-button"
                   >
                     Assign guest
                   </button>
@@ -263,64 +270,62 @@ export default function RoomDetailsPage() {
             </div>
           </header>
 
-          <section aria-label="Room information" className="grid gap-4 rounded-lg border bg-white p-4 sm:grid-cols-3">
+          <section aria-label="Room information" className="room-details__info">
             <div>
-              <h2 className="text-xs font-medium uppercase tracking-wide text-gray-500">Room ID</h2>
-              <p className="mt-1 text-gray-900">{room.data.id}</p>
+              <h2 className="room-details__metric-label">Room ID</h2><p className="room-details__metric-value">{room.data.id}</p>
             </div>
             <div>
-              <h2 className="text-xs font-medium uppercase tracking-wide text-gray-500">Gender</h2>
-              <p className="mt-1 text-gray-900">{room.data.gender ?? "Unspecified"}</p>
+              <h2 className="room-details__metric-label">Gender</h2><p className="room-details__metric-value">{room.data.gender ?? "Unspecified"}</p>
             </div>
             <div>
-              <h2 className="text-xs font-medium uppercase tracking-wide text-gray-500">Capacity</h2>
-              <p className="mt-1 text-gray-900">
+              <h2 className="room-details__metric-label">Capacity</h2><p className="room-details__metric-value">
                 {room.data.guests.length} / {room.data.capacity ?? "Not set"}
               </p>
             </div>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold text-gray-900">Guests currently staying</h2>
+          <section className="room-details__guests">
+            <h2 className="room-details__section-title">Guests currently staying</h2>
             {room.data.guests.length === 0 ? (
-              <p className="rounded-lg border border-gray-200 bg-white p-4 text-gray-600">
+              <p className="room-details__empty">
                 No guests are currently assigned to this room. Room assignment is optional.
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-                <table className="w-full min-w-[560px] text-left text-sm">
-                  <thead className="bg-gray-100 text-gray-700">
+              <div className="rooms-table-wrap">
+                <table className="rooms-table">
+                  <thead>
                     <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">Guest</th>
-                      <th scope="col" className="px-4 py-3 font-medium">Gender</th>
-                      <th scope="col" className="px-4 py-3 font-medium">Stay status</th>
+                      <th scope="col">Guest</th><th scope="col">Gender</th><th scope="col">Stay status</th>
                       {access.data?.canConfigureFacility && (
-                        <th scope="col" className="px-4 py-3 font-medium">Actions</th>
+                        <th scope="col">Actions</th>
                       )}
                     </tr>
                   </thead>
                   <tbody>
                     {room.data.guests.map((guest) => (
-                      <tr key={guest.reservationId} className="border-t border-gray-200">
-                        <td className="px-4 py-3 font-medium">
+                      <tr key={guest.reservationId}>
+                        <td className="rooms-table__name">
                           <Link
                             to="/guests/$guestId"
                             params={{ guestId: String(guest.guestId) }}
                             search={{ from: "guest-list" }}
-                            className="text-blue-700 hover:underline"
+                            className="room-details__guest-link"
                           >
-                            {guest.name}
+                            View {guest.name}
                           </Link>
                         </td>
-                        <td className="px-4 py-3 text-gray-700">{guest.gender ?? "Not specified"}</td>
-                        <td className="px-4 py-3 text-gray-700">{guest.status.replaceAll("_", " ")}</td>
+                        <td className="rooms-table__text">{guest.gender ?? "Not specified"}</td>
+                        <td className="rooms-table__text">{formatStatus(guest.status)}</td>
                         {access.data?.canConfigureFacility && (
-                          <td className="px-4 py-3">
+                          <td>
                             <button
                               type="button"
                               disabled={unassign.isPending}
-                              onClick={() => unassign.mutate(guest)}
-                              className="text-sm text-red-700 hover:underline disabled:opacity-50"
+                              onClick={() => {
+                                unassign.reset();
+                                setGuestToUnassign(guest);
+                              }}
+                              className="room-details__remove-button"
                             >
                               Remove from room
                             </button>
@@ -332,42 +337,75 @@ export default function RoomDetailsPage() {
                 </table>
               </div>
             )}
-            {unassign.isError && (
-              <p role="alert" className="text-sm text-red-600">
-                {getErrorMessage(unassign.error, "Could not remove the guest from this room.")}
-              </p>
-            )}
           </section>
         </>
       )}
 
-      {isAssignOpen && validRoomId && <AssignGuestModal roomId={roomId} onClose={() => setIsAssignOpen(false)} />}
+      {isAssignOpen && room.data && <AssignGuestModal roomId={roomId} roomName={room.data.name} onClose={() => setIsAssignOpen(false)} />}
       {isEditOpen && room.data && (
         <RoomFormModal room={room.data} onClose={() => setIsEditOpen(false)} />
       )}
+      {guestToUnassign && (
+        <div className="room-dialog-overlay">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="remove-from-room-title"
+            className="room-dialog"
+          >
+            <h2 id="remove-from-room-title" className="room-dialog__title">Remove {guestToUnassign.name} from this room?</h2>
+            <p className="room-dialog__copy">
+              This removes their current room assignment. It does not remove them from the guest list or change their stay status.
+            </p>
+            {unassign.isError && (
+              <p role="alert" className="room-dialog__copy room-modal__error">
+                {getErrorMessage(unassign.error, "Could not remove the guest from this room.")}
+              </p>
+            )}
+            <div className="room-dialog__actions">
+              <button
+                type="button"
+                disabled={unassign.isPending}
+                onClick={() => setGuestToUnassign(null)}
+                className="room-dialog__button"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={unassign.isPending}
+                onClick={() => unassign.mutate(guestToUnassign)}
+                className="room-dialog__button room-dialog__button--danger"
+              >
+                {unassign.isPending ? "Removing…" : "Remove from room"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       {isDeleteOpen && room.data && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="room-dialog-overlay">
           <section
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-room-title"
-            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+            className="room-dialog"
           >
-            <h2 id="delete-room-title" className="text-xl font-semibold">Delete {room.data.name}?</h2>
-            <p className="mt-3 text-sm text-gray-600">
+            <h2 id="delete-room-title" className="room-dialog__title">Delete {room.data.name}?</h2>
+            <p className="room-dialog__copy">
               This permanently deletes the room. Rooms with linked beds or guest stays cannot be deleted.
             </p>
             {removeRoom.isError && (
-              <p role="alert" className="mt-3 text-sm text-red-600">
+              <p role="alert" className="room-dialog__copy room-modal__error">
                 {getErrorMessage(removeRoom.error, "Could not delete the room.")}
               </p>
             )}
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="room-dialog__actions">
               <button
                 type="button"
                 disabled={removeRoom.isPending}
                 onClick={() => setIsDeleteOpen(false)}
-                className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+                className="room-dialog__button"
               >
                 Cancel
               </button>
@@ -375,7 +413,7 @@ export default function RoomDetailsPage() {
                 type="button"
                 disabled={removeRoom.isPending}
                 onClick={() => removeRoom.mutate()}
-                className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
+                className="room-dialog__button room-dialog__button--danger"
               >
                 {removeRoom.isPending ? "Deleting…" : "Delete room"}
               </button>

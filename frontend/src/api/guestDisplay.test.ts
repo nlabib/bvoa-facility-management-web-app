@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Guest } from "./guestApi";
+import type { Guest } from "../features/guests/guestApi";
 import { formatGuestSearchName } from "./guestDisplay";
 
 const guest = (fields: Partial<Guest>): Guest => ({ id: 1, name: "", disabilityAffectsMovement: false, ...fields });

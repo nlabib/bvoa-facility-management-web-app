@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { useCreateGuest } from "../../hooks/useGuests";
+import { useCreateGuest } from "../../features/guests/useGuests";
+import { genderOptions, otherGenderOption, submittedGender } from "../../lib/gender";
+import "./guest-dialog.css";
 
 interface Props {
   onClose: () => void;
@@ -11,6 +13,8 @@ export default function CreateGuestModal({ onClose }: Props) {
   const [preferredName, setPreferredName] = useState("");
   const [middleNames, setMiddleNames] = useState("");
   const [lastName, setLastName] = useState("");
+  const [gender, setGender] = useState("");
+  const [customGender, setCustomGender] = useState("");
   const createGuest = useCreateGuest();
 
   function resetForm() {
@@ -18,6 +22,8 @@ export default function CreateGuestModal({ onClose }: Props) {
     setPreferredName("");
     setMiddleNames("");
     setLastName("");
+    setGender("");
+    setCustomGender("");
     createGuest.reset();
   }
 
@@ -30,6 +36,8 @@ export default function CreateGuestModal({ onClose }: Props) {
     e.preventDefault();
 
     if (!firstName.trim()) return;
+    const resolvedGender = submittedGender(gender, customGender);
+    if (gender === otherGenderOption && !resolvedGender) return;
 
     try {
       await createGuest.mutateAsync({
@@ -37,6 +45,7 @@ export default function CreateGuestModal({ onClose }: Props) {
         preferredName: preferredName.trim() || null,
         middleNames: middleNames.trim() || null,
         lastName: lastName.trim(),
+        gender: resolvedGender,
       });
       handleClose();
     } catch {
@@ -45,15 +54,14 @@ export default function CreateGuestModal({ onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="guest-dialog-overlay">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-guest-title"
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className="guest-dialog"
       >
-        <div className="mb-6 flex items-center justify-between">
-          <h2 id="create-guest-title" className="text-xl font-semibold">
+        <div className="guest-dialog__header"><h2 id="create-guest-title" className="guest-dialog__title">
             Create Guest
           </h2>
 
@@ -61,14 +69,14 @@ export default function CreateGuestModal({ onClose }: Props) {
             type="button"
             onClick={handleClose}
             aria-label="Close"
-            className="cursor-pointer"
+            className="guest-dialog__close"
           >
             <X size={20} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="guest-first-name" className="mb-2 block text-sm font-medium">
+        <form onSubmit={handleSubmit} className="guest-dialog__form">
+          <label htmlFor="guest-first-name" className="guest-dialog__label">
             First name
           </label>
 
@@ -79,11 +87,10 @@ export default function CreateGuestModal({ onClose }: Props) {
             onChange={(e) => setFirstName(e.target.value)}
             placeholder="Enter first name"
             required
-            className="mb-4 h-10 w-full rounded-md border px-3"
+            className="guest-dialog__input"
           />
 
-          <label htmlFor="guest-preferred-name" className="mb-2 block text-sm font-medium">
-            Preferred name <span className="font-normal text-gray-500">(optional)</span>
+          <label htmlFor="guest-preferred-name" className="guest-dialog__label">Preferred name <span className="guest-dialog__optional">(optional)</span>
           </label>
 
           <input
@@ -92,11 +99,10 @@ export default function CreateGuestModal({ onClose }: Props) {
             value={preferredName}
             onChange={(e) => setPreferredName(e.target.value)}
             placeholder="Enter preferred name"
-            className="mb-4 h-10 w-full rounded-md border px-3"
+            className="guest-dialog__input"
           />
 
-          <label htmlFor="guest-middle-names" className="mb-2 block text-sm font-medium">
-            Middle name(s) <span className="font-normal text-gray-500">(optional)</span>
+          <label htmlFor="guest-middle-names" className="guest-dialog__label">Middle name(s) <span className="guest-dialog__optional">(optional)</span>
           </label>
 
           <input
@@ -105,10 +111,10 @@ export default function CreateGuestModal({ onClose }: Props) {
             value={middleNames}
             onChange={(e) => setMiddleNames(e.target.value)}
             placeholder="Enter middle name(s)"
-            className="mb-4 h-10 w-full rounded-md border px-3"
+            className="guest-dialog__input"
           />
 
-          <label htmlFor="guest-last-name" className="mb-2 block text-sm font-medium">
+          <label htmlFor="guest-last-name" className="guest-dialog__label">
             Last name
           </label>
 
@@ -118,20 +124,31 @@ export default function CreateGuestModal({ onClose }: Props) {
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             placeholder="Enter last name"
-            className="mb-6 h-10 w-full rounded-md border px-3"
+            className="guest-dialog__input"
           />
 
+          <label htmlFor="guest-gender" className="guest-dialog__label">Gender</label>
+          <select id="guest-gender" value={gender} onChange={(e) => setGender(e.target.value)} className="guest-dialog__select">
+            <option value="">Not recorded</option>
+            {genderOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+            <option value={otherGenderOption}>Another identity not listed</option>
+          </select>
+          {gender === otherGenderOption && <>
+            <label htmlFor="guest-custom-gender" className="guest-dialog__label">Another identity not listed</label>
+            <input id="guest-custom-gender" value={customGender} onChange={(e) => setCustomGender(e.target.value)} required maxLength={50} className="guest-dialog__input" />
+          </>}
+
           {createGuest.isError && (
-            <p className="mb-4 text-sm text-red-600">
+            <p className="guest-dialog__error">
               Failed to create guest.
             </p>
           )}
 
-          <div className="flex justify-end gap-3">
+          <div className="guest-dialog__actions">
             <button
               type="button"
               onClick={handleClose}
-              className="cursor-pointer rounded-md border px-4 py-2 text-sm"
+              className="guest-dialog__button"
             >
               Cancel
             </button>
@@ -139,7 +156,7 @@ export default function CreateGuestModal({ onClose }: Props) {
             <button
               type="submit"
               disabled={createGuest.isPending}
-              className="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+              className="guest-dialog__button guest-dialog__button--primary"
             >
               {createGuest.isPending ? "Creating..." : "Create Guest"}
             </button>

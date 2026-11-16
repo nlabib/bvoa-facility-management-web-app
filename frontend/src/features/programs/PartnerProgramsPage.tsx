@@ -8,9 +8,10 @@ import {
   listShelterPrograms,
   updatePartnerProgram,
   type ShelterProgram,
-} from "../api/programApi";
-import { getAdminAccess } from "../api/adminAccessApi";
-import { RoomActionsMenu } from "../components/rooms/RoomActionsMenu";
+} from "./programApi";
+import { getAdminAccess } from "../../api/adminAccessApi";
+import { RoomActionsMenu } from "../../components/rooms/RoomActionsMenu";
+import "./programs.css";
 
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
@@ -29,6 +30,8 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
   const [programType, setProgramType] = useState<"INTERNAL" | "EXTERNAL">(program?.programType ?? "INTERNAL");
   const [allocatedBins, setAllocatedBins] = useState(String(program?.allocatedBins ?? 0));
   const [enabled, setEnabled] = useState(program?.enabled ?? true);
+  const [hasCheckInDeadline, setHasCheckInDeadline] = useState(program?.checkInDeadline !== null && program?.checkInDeadline !== undefined);
+  const [checkInDeadline, setCheckInDeadline] = useState(program?.checkInDeadline?.slice(0, 5) ?? "");
   const update = useMutation({
     mutationFn: () => program
       ? updatePartnerProgram(program.id, {
@@ -37,6 +40,7 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
           programType,
           allocatedBins: Number(allocatedBins),
           enabled,
+          checkInDeadline: hasCheckInDeadline ? checkInDeadline : null,
         })
       : createPartnerProgram({
           code: code.trim(),
@@ -44,6 +48,7 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
           description: description.trim(),
           programType,
           allocatedBins: Number(allocatedBins),
+          checkInDeadline: hasCheckInDeadline ? checkInDeadline : null,
         }),
     onSuccess: async () => {
       await Promise.all([
@@ -58,28 +63,28 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="program-modal-overlay">
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="program-form-title"
-        className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl"
+        className="program-modal"
       >
-        <div className="mb-5 flex items-center justify-between">
-          <h2 id="program-form-title" className="text-xl font-semibold">{program ? "Edit program" : "Add program"}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 hover:bg-gray-100">
+        <div className="program-modal__header">
+          <h2 id="program-form-title" className="program-modal__title">{program ? "Edit program" : "Add program"}</h2>
+          <button type="button" aria-label="Close" onClick={onClose} className="program-modal__close-button">
             <X size={20} />
           </button>
         </div>
         <form
-          className="space-y-4"
+          className="program-form"
           onSubmit={(event) => {
             event.preventDefault();
             update.mutate();
           }}
         >
           {!program && (
-            <label className="block text-sm font-medium">
+            <label className="program-form__label">
               Program code
               <input
                 value={code}
@@ -88,41 +93,53 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
                 maxLength={100}
                 pattern="[A-Z][A-Z0-9_]{1,99}"
                 placeholder="COMMUNITY_PARTNER"
-                className="mt-1 h-10 w-full rounded-md border px-3 font-normal"
+                className="program-form__input"
               />
             </label>
           )}
-          <label className="block text-sm font-medium">
+          <label className="program-form__label">
             Program name
             <input
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
               required
               maxLength={255}
-              className="mt-1 h-10 w-full rounded-md border px-3 font-normal"
+              className="program-form__input"
             />
           </label>
-          <label className="block text-sm font-medium">
+          <fieldset className="program-form__fieldset">
+            <legend className="program-form__legend">Check-in deadline</legend>
+            <label className="program-form__checkbox-label">
+              <input type="checkbox" checked={!hasCheckInDeadline} onChange={(event) => setHasCheckInDeadline(!event.target.checked)} />
+              No check-in deadline — keep the program’s bed/bin reserved
+            </label>
+            {hasCheckInDeadline && <label className="program-form__label program-form__label--deadline">
+              Guests must check in by
+              <input type="time" value={checkInDeadline} onChange={(event) => setCheckInDeadline(event.target.value)} required className="program-form__input" />
+              <span className="program-form__hint">Un-checked-in guests are released at this facility-local time.</span>
+            </label>}
+          </fieldset>
+          <label className="program-form__label">
             Description
             <textarea
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               rows={3}
-              className="mt-1 w-full rounded-md border p-3 font-normal"
+              className="program-form__textarea"
             />
           </label>
-          <label className="block text-sm font-medium">
+          <label className="program-form__label">
             Program type
             <select
               value={programType}
               onChange={(event) => setProgramType(event.target.value as "INTERNAL" | "EXTERNAL")}
-              className="mt-1 h-10 w-full rounded-md border bg-white px-3 font-normal"
+              className="program-form__input program-form__select"
             >
               <option value="INTERNAL">Internal</option>
               <option value="EXTERNAL">External</option>
             </select>
           </label>
-          <label className="block text-sm font-medium">
+          <label className="program-form__label">
             Allocated bins
             <input
               type="number"
@@ -131,27 +148,27 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
               required
               value={allocatedBins}
               onChange={(event) => setAllocatedBins(event.target.value)}
-              className="mt-1 h-10 w-full rounded-md border px-3 font-normal"
+              className="program-form__input"
             />
-            <span className="mt-1 block text-xs font-normal text-gray-500">
+            <span className="program-form__hint">
               Available physical bins will be assigned automatically. A program cannot enroll more participants than its allocated bins.
             </span>
           </label>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="program-form__checkbox-label">
             <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
             Active
           </label>
           {update.isError && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="program-form__error">
               {getErrorMessage(update.error, "Could not update the program.")}
             </p>
           )}
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="rounded-md border px-4 py-2 text-sm">Cancel</button>
+          <div className="program-form__actions">
+            <button type="button" onClick={onClose} className="program-button program-button--secondary">Cancel</button>
             <button
               type="submit"
-              disabled={update.isPending || !displayName.trim() || allocatedBins === ""}
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+              disabled={update.isPending || !displayName.trim() || allocatedBins === "" || (hasCheckInDeadline && !checkInDeadline)}
+              className="program-button program-button--primary"
             >
               {update.isPending ? "Saving…" : program ? "Save changes" : "Add program"}
             </button>
@@ -202,17 +219,17 @@ export default function PartnerProgramsPage() {
   const canManagePrograms = access.data?.canManagePrograms === true;
 
   return (
-    <main className="w-full space-y-6 p-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <main className="programs-page">
+      <header className="programs-page__header">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Partner Programs</h1>
-          <p className="mt-1 text-sm text-gray-600">View internal and external programs, enrollment, and bin usage.</p>
+          <h1 className="programs-page__title">Partner Programs</h1>
+          <p className="programs-page__intro">View internal and external programs, enrollment, and bin usage.</p>
         </div>
         {canManagePrograms && (
           <button
             type="button"
             onClick={() => setIsCreateOpen(true)}
-            className="flex h-10 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm text-white hover:bg-blue-700"
+            className="programs-page__add"
           >
             <Plus size={18} />
             Add program
@@ -220,24 +237,24 @@ export default function PartnerProgramsPage() {
         )}
       </header>
 
-      <section aria-label="Program filters" className="flex flex-wrap gap-3">
-        <label className="min-w-60 flex-1 text-sm font-medium text-gray-700">
+      <section aria-label="Program filters" className="programs-filters">
+        <label className="programs-filters__label">
           Search programs
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search by program name"
-            className="mt-1 h-10 w-full rounded-md border px-3 font-normal"
+            className="programs-filters__input"
           />
         </label>
-        <label className="w-full text-sm font-medium text-gray-700 sm:w-48">
+        <label className="programs-filters__label programs-filters__label--status">
           Status
           <span className="relative mt-1 block">
             <select
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
-              className="h-10 w-full appearance-none rounded-md border bg-white py-2 pl-3 pr-10 font-normal"
+            className="programs-filters__select"
             >
               <option value="ALL">All statuses</option>
               <option value="ACTIVE">Active</option>
@@ -252,48 +269,36 @@ export default function PartnerProgramsPage() {
         </label>
       </section>
 
-      {programs.isPending && <p className="text-gray-500">Loading programs…</p>}
+      {programs.isPending && <p className="programs-page__loading">Loading programs…</p>}
       {programs.isError && (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="programs-page__error">
           {getErrorMessage(programs.error, "Could not load programs.")}
         </p>
       )}
       {programs.isSuccess && programs.data.length === 0 && (
-        <p className="rounded-lg border bg-white p-4 text-gray-600">No programs are configured for this facility.</p>
+        <p className="programs-page__empty">No programs are configured for this facility.</p>
       )}
       {programs.isSuccess && programs.data.length > 0 && filteredPrograms.length === 0 && (
-        <p className="rounded-lg border bg-white p-4 text-gray-600">No programs match these filters.</p>
+        <p className="programs-page__empty">No programs match these filters.</p>
       )}
       {filteredPrograms.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full min-w-[1050px] text-left text-sm">
-            <thead className="bg-gray-100 text-gray-700">
+        <div className="programs-table-wrap"><table className="programs-table"><thead>
               <tr>
-                <th scope="col" className="px-4 py-3 font-medium">Program name</th>
-                <th scope="col" className="px-4 py-3 font-medium">Type</th>
-                <th scope="col" className="px-4 py-3 font-medium">Description</th>
-                <th scope="col" className="px-4 py-3 font-medium">Enrolled participants</th>
-                <th scope="col" className="px-4 py-3 font-medium">Allocated bins</th>
-                <th scope="col" className="px-4 py-3 font-medium">Bins occupied</th>
-                <th scope="col" className="px-4 py-3 font-medium">Status</th>
-                <th scope="col" className="px-4 py-3 font-medium">Actions</th>
+                <th scope="col">Program name</th><th scope="col">Type</th><th scope="col">Description</th><th scope="col">Enrolled participants</th><th scope="col">Allocated bins</th><th scope="col">Bins occupied</th><th scope="col">Check-in deadline</th><th scope="col">Status</th><th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredPrograms.map((program) => (
-                <tr key={program.id} className="border-t border-gray-200 hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium text-gray-900">{program.displayName}</td>
-                  <td className="px-4 py-3 text-gray-700">{program.programType === "INTERNAL" ? "Internal" : "External"}</td>
-                  <td className="max-w-72 px-4 py-3 text-gray-700">{program.description || "—"}</td>
-                  <td className="px-4 py-3 text-gray-700">{program.enrolledParticipants}</td>
-                  <td className="px-4 py-3 text-gray-700">{program.allocatedBins}</td>
-                  <td className="px-4 py-3 text-gray-700">{program.binsOccupied}</td>
-                  <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-1 text-xs font-medium ${program.enabled ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-700"}`}>
+                <tr key={program.id}>
+                  <td className="programs-table__name">{program.displayName}</td>
+                  <td className="programs-table__text">{program.programType === "INTERNAL" ? "Internal" : "External"}</td>
+                  <td className="programs-table__description">{program.description || "—"}</td>
+                  <td className="programs-table__text">{program.enrolledParticipants}</td><td className="programs-table__text">{program.allocatedBins}</td><td className="programs-table__text">{program.binsOccupied}</td><td className="programs-table__text">{program.checkInDeadline ? `${program.checkInDeadline.slice(0, 5)} local` : "No deadline"}</td>
+                  <td><span className={`programs-status ${program.enabled ? "programs-status--active" : "programs-status--inactive"}`}>
                       {program.enabled ? "Active" : "Inactive"}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td>
                     {canManagePrograms && (
                       <RoomActionsMenu
                         item={{ name: program.displayName }}

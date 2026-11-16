@@ -8,6 +8,7 @@ import {
 } from "../api/facilityConfigurationApi";
 import { getAdminAccess } from "../api/adminAccessApi";
 import StaffRoleManagement from "./admin/StaffRoleManagement";
+import "./admin/admin.css";
 
 interface FormState {
   name: string;
@@ -93,12 +94,12 @@ function AdminConfigurationForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <section className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">Facility Configuration</h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <form onSubmit={handleSubmit} className="admin-config-form">
+      <section className="admin-config-section">
+        <h2 className="admin-config-section__title">Facility Configuration</h2>
+        <div className="admin-config-grid">
           <div>
-            <label htmlFor="facility-name" className="block text-sm font-medium">
+            <label htmlFor="facility-name" className="admin-config-label">
               Facility name
             </label>
             <input
@@ -107,11 +108,11 @@ function AdminConfigurationForm({
               required
               value={form.name}
               onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, name: e.target.value })); }}
-              className="mt-1 h-10 w-full rounded-md border px-3"
+              className="admin-config-input"
             />
           </div>
           <div>
-            <label htmlFor="facility-address" className="block text-sm font-medium">
+            <label htmlFor="facility-address" className="admin-config-label">
               Address
             </label>
             <input
@@ -119,11 +120,11 @@ function AdminConfigurationForm({
               type="text"
               value={form.address}
               onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, address: e.target.value })); }}
-              className="mt-1 h-10 w-full rounded-md border px-3"
+              className="admin-config-input"
             />
           </div>
           <div>
-            <label htmlFor="facility-bin-count" className="block text-sm font-medium">
+            <label htmlFor="facility-bin-count" className="admin-config-label">
               Number of storage bins
             </label>
             <input
@@ -133,11 +134,11 @@ function AdminConfigurationForm({
               max={1000}
               value={form.binCount}
               onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, binCount: e.target.value })); }}
-              className="mt-1 h-10 w-full rounded-md border px-3"
+              className="admin-config-input"
             />
           </div>
           <div>
-            <label htmlFor="facility-dinner-cutoff" className="block text-sm font-medium">
+            <label htmlFor="facility-dinner-cutoff" className="admin-config-label">
               Dinner cutoff time
             </label>
             <input
@@ -145,42 +146,42 @@ function AdminConfigurationForm({
               type="time"
               value={form.dinnerCutoffTime}
               onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, dinnerCutoffTime: e.target.value })); }}
-              className="mt-1 h-10 w-full rounded-md border px-3"
+              className="admin-config-input"
             />
           </div>
         </div>
       </section>
 
-      <section className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">Suspension Rules</h2>
-        <p className="mb-4 text-sm text-gray-500">
+      <section className="admin-config-section">
+        <h2 className="admin-config-section__title">Suspension Rules</h2>
+        <p className="admin-config-section__description">
           Standard suspension length for each kind of incident. Staff will see these when applying a suspension.
         </p>
 
         {form.suspensionRules.length === 0 ? (
-          <p className="text-sm text-gray-500">No suspension rules yet.</p>
+          <p className="admin-page__muted">No suspension rules yet.</p>
         ) : (
-          <table className="w-full text-left text-sm">
+          <table className="admin-config-rules">
             <thead>
               <tr>
-                <th className="pb-2 font-medium">Incident / reason</th>
-                <th className="pb-2 font-medium">Length (days)</th>
-                <th className="pb-2" />
+                <th>Incident / reason</th>
+                <th>Length (days)</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {form.suspensionRules.map((rule, index) => (
                 <tr key={rule.key}>
-                  <td className="py-1 pr-2">
+                  <td>
                     <input
                       type="text"
                       value={rule.reason}
                       aria-label={`Suspension reason ${index + 1}`}
                       onChange={(e) => updateRule(index, "reason", e.target.value)}
-                      className="h-9 w-full rounded-md border px-3"
+                      className="admin-config-rule-input"
                     />
                   </td>
-                  <td className="py-1 pr-2">
+                  <td>
                     <input
                       type="number"
                       min={0}
@@ -188,14 +189,14 @@ function AdminConfigurationForm({
                       value={rule.durationDays}
                       aria-label={`Suspension length in days ${index + 1}`}
                       onChange={(e) => updateRule(index, "durationDays", e.target.value)}
-                      className="h-9 w-28 rounded-md border px-3"
+                      className="admin-config-rule-input admin-config-rule-input--duration"
                     />
                   </td>
-                  <td className="py-1">
+                  <td>
                     <button
                       type="button"
                       onClick={() => setRuleToRemove(index)}
-                      className="min-h-10 rounded border border-red-300 px-3 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                      className="admin-config-button admin-config-button--remove"
                     >
                       Remove
                     </button>
@@ -209,28 +210,29 @@ function AdminConfigurationForm({
         <button
           type="button"
           onClick={addRule}
-          className="mt-4 rounded border px-3 py-1 text-sm hover:bg-gray-50"
+          className="admin-config-button admin-config-button--add"
         >
           Add rule
         </button>
 
-        <div className="mt-4">
-          <button
-            type="submit"
-            disabled={isPending || !form.name.trim()}
-            className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            {isPending ? "Saving…" : "Save"}
-          </button>
-        </div>
       </section>
-      {ruleToRemove !== null && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="remove-rule-title">
-        <section className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-          <h2 id="remove-rule-title" className="text-lg font-semibold">Remove suspension rule?</h2>
-          <p className="mt-3 text-sm text-gray-700">This removes the rule from the pending facility configuration. Select Save to apply the change.</p>
-          <div className="mt-5 flex justify-end gap-3">
-            <button type="button" onClick={() => setRuleToRemove(null)} className="min-h-10 rounded border border-gray-300 px-3 text-sm font-medium hover:bg-gray-50">Cancel</button>
-            <button type="button" onClick={() => { removeRule(ruleToRemove); setRuleToRemove(null); }} className="min-h-10 rounded bg-red-700 px-3 text-sm font-medium text-white hover:bg-red-800">Remove rule</button>
+
+      <div className="admin-config-actions">
+        <button
+          type="submit"
+          disabled={isPending || !form.name.trim()}
+          className="admin-config-button admin-config-button--save"
+        >
+          {isPending ? "Saving…" : "Save"}
+        </button>
+      </div>
+      {ruleToRemove !== null && <div className="admin-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="remove-rule-title">
+        <section className="admin-dialog">
+          <h2 id="remove-rule-title" className="admin-dialog__title">Remove suspension rule?</h2>
+          <p className="admin-dialog__copy">This removes the rule from the pending facility configuration. Select Save to apply the change.</p>
+          <div className="admin-dialog__actions">
+            <button type="button" onClick={() => setRuleToRemove(null)} className="admin-dialog__button admin-dialog__button--cancel">Cancel</button>
+            <button type="button" onClick={() => { removeRule(ruleToRemove); setRuleToRemove(null); }} className="admin-dialog__button admin-dialog__button--remove">Remove rule</button>
           </div>
         </section>
       </div>}
@@ -263,8 +265,8 @@ export default function AdminPage() {
 
   if (access.isPending) {
     return (
-      <main className="w-full max-w-4xl space-y-6 p-6">
-        <p className="text-sm text-gray-500">Checking administration access…</p>
+      <main className="admin-page">
+        <p className="admin-page__muted">Checking administration access…</p>
       </main>
     );
   }
@@ -272,24 +274,24 @@ export default function AdminPage() {
   if (access.isError || !access.data
       || (!access.data.canConfigureFacility && !access.data.canManageStaff)) {
     return (
-      <main className="w-full max-w-4xl space-y-6 p-6">
-        <h1 className="text-2xl font-semibold">Admin</h1>
-        <p role="alert" className="text-red-600">You do not have permission to view administration tools.</p>
+      <main className="admin-page admin-page__stack">
+        <h1 className="admin-page__title">Admin</h1>
+        <p role="alert" className="admin-page__error">You do not have permission to view administration tools.</p>
       </main>
     );
   }
 
   return (
-    <main className="w-full max-w-4xl space-y-6 p-6">
-      <h1 className="text-2xl font-semibold">Admin</h1>
-      <p className="text-sm text-gray-500">
+    <main className="admin-page admin-page__stack">
+      <h1 className="admin-page__title">Admin</h1>
+      <p className="admin-page__intro">
         Facility settings and suspension rules. Changes apply to this facility only.
       </p>
 
       {access.data.canConfigureFacility && (
         <>
-        {configuration.isPending && <p className="text-sm text-gray-500">Loading configuration…</p>}
-        {configuration.isError && <p role="alert" className="text-red-600">
+        {configuration.isPending && <p className="admin-page__muted">Loading configuration…</p>}
+        {configuration.isError && <p role="alert" className="admin-page__error">
           {axios.isAxiosError(configuration.error) && configuration.error.response?.status === 403
             ? "You do not have permission to change facility settings."
             : "Could not load the facility configuration."}
@@ -302,8 +304,8 @@ export default function AdminPage() {
             onEdit={mutation.reset}
             isPending={mutation.isPending}
           />
-          {mutation.isSuccess && <p role="status" className="text-green-600">Configuration saved.</p>}
-          {mutation.isError && <p role="alert" className="text-red-600">
+          {mutation.isSuccess && <p role="status" className="admin-page__success">Configuration saved.</p>}
+          {mutation.isError && <p role="alert" className="admin-page__error">
             {axios.isAxiosError(mutation.error) && typeof mutation.error.response?.data?.message === "string"
               ? mutation.error.response.data.message
               : "Could not save the configuration."}

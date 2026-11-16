@@ -7,6 +7,7 @@ import {
   listBinProgramOptions,
   markStorageBinClean,
 } from "../api/storageBinApi";
+import "./storage-bins.css";
 
 function displayDate(value: string | null) {
   if (!value) return "Never";
@@ -55,55 +56,49 @@ export default function StorageBinsPage() {
     : "Could not load storage-bin inventory.";
 
   return (
-    <main className="w-full space-y-6 p-6">
+    <main className="storage-bins-page">
       <header>
-        <h1 className="text-2xl font-semibold text-gray-900">Storage Bins</h1>
-        <p className="mt-1 text-sm text-gray-600">
+        <h1 className="storage-bins-page__title">Storage Bins</h1>
+        <p className="storage-bins-page__intro">
           Review bin availability, program allocations, and linen status. Set program bin allocations on the Programs page.
         </p>
       </header>
 
-      {inventory.isPending && <p className="text-gray-500">Loading storage bins…</p>}
-      {inventory.isError && <p role="alert" className="text-red-600">{errorMessage}</p>}
+      {inventory.isPending && <p className="storage-bins-page__loading">Loading storage bins…</p>}
+      {inventory.isError && <p role="alert" className="storage-bins-page__error">{errorMessage}</p>}
       {markClean.isError && (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="storage-bins-page__error">
           {axios.isAxiosError(markClean.error) && markClean.error.response?.status === 409
             ? "This bin is currently assigned and cannot be marked clean."
             : "Could not update this bin’s cleaning status."}
         </p>
       )}
       {assignProgram.isError && (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="storage-bins-page__error">
           {axios.isAxiosError(assignProgram.error) && assignProgram.error.response?.status === 409
             ? "This program has no unallocated bin capacity. Increase its allocated bins before assigning another bin."
             : "Could not update this bin’s program allocation."}
         </p>
       )}
       {programOptions.isError && access.data?.canManageStorageBins && (
-        <p role="alert" className="text-red-600">Could not load programs for bin allocation.</p>
+        <p role="alert" className="storage-bins-page__error">Could not load programs for bin allocation.</p>
       )}
       {markClean.isSuccess && (
-        <p role="status" className="text-green-700">Bin cleaning status updated.</p>
+        <p role="status" className="storage-bins-page__success">Bin cleaning status updated.</p>
       )}
 
       {inventory.isSuccess && inventory.data.length === 0 && (
-        <p className="rounded border border-gray-200 bg-white p-4 text-gray-600">
+        <p className="storage-bins-page__empty">
           No storage bins are configured for this facility.
         </p>
       )}
 
       {inventory.isSuccess && inventory.data.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="bg-gray-100 text-gray-700">
+        <div className="storage-bins-table-wrap">
+          <table className="storage-bins-table">
+            <thead>
               <tr>
-                <th scope="col" className="px-4 py-3 font-medium">Bin</th>
-                <th scope="col" className="px-4 py-3 font-medium">Availability</th>
-                <th scope="col" className="px-4 py-3 font-medium">Assigned program</th>
-                <th scope="col" className="px-4 py-3 font-medium">Linen status</th>
-                <th scope="col" className="px-4 py-3 font-medium">Last used</th>
-                <th scope="col" className="px-4 py-3 font-medium">Last washed</th>
-                <th scope="col" className="px-4 py-3 font-medium">Action</th>
+                <th scope="col">Bin</th><th scope="col">Availability</th><th scope="col">Assigned program</th><th scope="col">Linen status</th><th scope="col">Last used</th><th scope="col">Last washed</th><th scope="col">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -111,16 +106,15 @@ export default function StorageBinsPage() {
                 const needsCleaning = bin.linensFresh !== true;
                 const cleaningThisBin = markClean.isPending && markClean.variables === bin.id;
                 return (
-                  <tr key={bin.id} className="border-t border-gray-200">
-                    <td className="px-4 py-3 font-medium text-gray-900">
+                  <tr key={bin.id}>
+                    <td className="storage-bins-table__bin">
                       {bin.binNumber ?? `Bin ${bin.id}`}
                     </td>
-                    <td className="px-4 py-3">
-                      <span className={bin.available ? "text-green-700" : "text-blue-700"}>
+                    <td><span className={bin.available ? "storage-bins-table__availability--available" : "storage-bins-table__availability--in-use"}>
                         {bin.available ? "Available" : "In use"}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       {access.data?.canManageStorageBins ? (
                         <select
                           value={bin.programId ?? ""}
@@ -129,7 +123,7 @@ export default function StorageBinsPage() {
                             binId: bin.id,
                             programId: event.target.value === "" ? null : Number(event.target.value),
                           })}
-                          className="max-w-64 rounded border bg-white px-2 py-1 disabled:cursor-not-allowed disabled:bg-gray-100"
+                          className="storage-bins-table__program-select"
                           aria-label={`Program for bin ${bin.binNumber ?? bin.id}`}
                         >
                           <option value="">No program</option>
@@ -140,22 +134,21 @@ export default function StorageBinsPage() {
                           ))}
                         </select>
                       ) : (
-                        <span className="text-gray-700">{bin.programName ?? "—"}</span>
+                        <span className="storage-bins-table__text">{bin.programName ?? "—"}</span>
                       )}
                     </td>
-                    <td className="px-4 py-3">
-                      <span className={needsCleaning ? "text-amber-700" : "text-green-700"}>
+                    <td><span className={needsCleaning ? "storage-bins-table__linen--needs-cleaning" : "storage-bins-table__linen--clean"}>
                         {needsCleaning ? "Needs cleaning" : "Clean"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-gray-600">{displayDate(bin.lastUsedDate)}</td>
-                    <td className="px-4 py-3 text-gray-600">{displayDate(bin.lastWashedDate)}</td>
-                    <td className="px-4 py-3">
+                    <td className="storage-bins-table__date">{displayDate(bin.lastUsedDate)}</td>
+                    <td className="storage-bins-table__date">{displayDate(bin.lastWashedDate)}</td>
+                    <td>
                       <button
                         type="button"
                         disabled={!bin.available || !needsCleaning || markClean.isPending}
                         onClick={() => markClean.mutate(bin.id)}
-                        className="cursor-pointer rounded border border-gray-300 px-3 py-1.5 text-gray-800 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="storage-bins-table__clean-button"
                       >
                         {cleaningThisBin ? "Saving…" : "Mark clean"}
                       </button>

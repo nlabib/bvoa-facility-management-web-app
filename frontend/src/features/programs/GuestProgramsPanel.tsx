@@ -7,7 +7,8 @@ import {
   listGuestProgramOptions,
   listGuestProgramParticipations,
   recordProgramParticipation,
-} from "../../api/programApi";
+  type ProgramParticipation,
+} from "./programApi";
 import { currentServiceDate } from "../guest-list/workflow";
 
 function getErrorMessage(error: unknown, fallback: string): string {
@@ -19,6 +20,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 export default function GuestProgramsPanel({ guestId }: { guestId: number }) {
   const [selectedProgramId, setSelectedProgramId] = useState("");
+  const [membershipToEnd, setMembershipToEnd] = useState<ProgramParticipation | null>(null);
   const queryClient = useQueryClient();
   const queryKey = ["guest-program-participations", guestId];
   const access = useQuery({
@@ -50,7 +52,10 @@ export default function GuestProgramsPanel({ guestId }: { guestId: number }) {
   });
   const endMembership = useMutation({
     mutationFn: (participationId: number) => endProgramParticipation(participationId, currentServiceDate()),
-    onSuccess: refreshMemberships,
+    onSuccess: async () => {
+      setMembershipToEnd(null);
+      await refreshMemberships();
+    },
   });
 
   const activeProgramIds = new Set(
@@ -89,7 +94,10 @@ export default function GuestProgramsPanel({ guestId }: { guestId: number }) {
                 <button
                   type="button"
                   disabled={endMembership.isPending}
-                  onClick={() => endMembership.mutate(participation.id)}
+                  onClick={() => {
+                    endMembership.reset();
+                    setMembershipToEnd(participation);
+                  }}
                   className="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                 >
                   End membership
@@ -145,6 +153,19 @@ export default function GuestProgramsPanel({ guestId }: { guestId: number }) {
         <p role="alert" className="mt-3 text-sm text-red-600">
           {getErrorMessage(mutationError, "Could not update this program membership.")}
         </p>
+      )}
+      {membershipToEnd && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <section role="alertdialog" aria-modal="true" aria-labelledby="end-program-membership-title" className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+            <h2 id="end-program-membership-title" className="text-xl font-semibold">End {membershipToEnd.programName} membership?</h2>
+            <p className="mt-3 text-sm text-gray-600">The guest will no longer be an active participant in this program or eligible for its reserved resources.</p>
+            {endMembership.isError && <p role="alert" className="mt-3 text-sm text-red-600">{getErrorMessage(endMembership.error, "Could not end this program membership.")}</p>}
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" disabled={endMembership.isPending} onClick={() => setMembershipToEnd(null)} className="rounded-md border px-4 py-2 text-sm disabled:opacity-50">Cancel</button>
+              <button type="button" disabled={endMembership.isPending} onClick={() => endMembership.mutate(membershipToEnd.id)} className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50">{endMembership.isPending ? "Ending…" : "End membership"}</button>
+            </div>
+          </section>
+        </div>
       )}
     </section>
   );

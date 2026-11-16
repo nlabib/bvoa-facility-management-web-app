@@ -76,8 +76,8 @@ export default function ResetPasswordPage() {
     return (
       <div>
         <AuthHeader />
-        <p role="status" className="flex items-center justify-center gap-2 py-8 text-base text-gray-600">
-          <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" />
+        <p role="status" className="auth-status">
+          <LoaderCircle aria-hidden="true" className="auth-spinner" />
           Checking your reset link…
         </p>
       </div>
@@ -88,19 +88,19 @@ export default function ResetPasswordPage() {
     return (
       <div>
         <AuthHeader />
-        <section role="alert" className="text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-700">
+        <section role="alert" className="auth-centered">
+          <div className="auth-status-icon auth-status-icon--error">
             <CircleAlert aria-hidden="true" size={28} />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">This link has expired or is invalid</h1>
-          <p className="mt-2 text-base text-gray-600">
+          <h1 className="auth-centered__heading">This link has expired or is invalid</h1>
+          <p className="auth-centered__copy">
             Reset links work once and expire after an hour. Request a new one and use the newest email.
           </p>
-          {linkError && <p className="mt-2 text-sm text-gray-500">Details: {linkError}</p>}
-          <Link to="/login" search={{ view: "forgot" }} className={`${primaryButtonClass} mt-8`}>
+          {linkError && <p className="auth-centered__details">Details: {linkError}</p>}
+          <Link to="/login" search={{ view: "forgot" }} className={`${primaryButtonClass} auth-primary-button--spaced`}>
             Request a new link
           </Link>
-          <Link to="/login" className="mt-4 inline-block text-base font-medium text-blue-700 underline">
+          <Link to="/login" className="auth-standalone-link">
             Back to sign in
           </Link>
         </section>
@@ -111,17 +111,17 @@ export default function ResetPasswordPage() {
   return (
     <div>
       <AuthHeader />
-      <form onSubmit={handleSubmit} aria-labelledby={`${ids}-heading`} className="space-y-5">
+      <form onSubmit={handleSubmit} aria-labelledby={`${ids}-heading`} className="auth-form">
         <div>
-          <h1 id={`${ids}-heading`} className="text-2xl font-bold text-gray-900">
+          <h1 id={`${ids}-heading`} className="auth-form__heading">
             Choose a new password
           </h1>
-          <p className="mt-1 text-base text-gray-600">After saving, sign in with your new password.</p>
+          <p className="auth-form__copy">After saving, sign in with your new password.</p>
         </div>
 
         <FormError message={error} />
 
-        <div className="space-y-1.5">
+        <div className="auth-field">
           <FieldLabel htmlFor={`${ids}-password`}>New password</FieldLabel>
           <PasswordInput
             id={`${ids}-password`}
@@ -135,12 +135,12 @@ export default function ResetPasswordPage() {
             disabled={isSubmitting}
             aria-describedby={`${ids}-hint`}
           />
-          <p id={`${ids}-hint`} className="text-sm text-gray-600">
+          <p id={`${ids}-hint`} className="auth-hint">
             At least {MIN_PASSWORD_LENGTH} characters.
           </p>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="auth-field">
           <FieldLabel htmlFor={`${ids}-confirm`}>Confirm new password</FieldLabel>
           <input
             id={`${ids}-confirm`}

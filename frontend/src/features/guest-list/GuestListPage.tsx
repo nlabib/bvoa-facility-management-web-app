@@ -11,7 +11,7 @@ import { GuestListAttendancePanel } from "./GuestListAttendancePanel";
 import { BinReassignmentDialog, RemoveGuestDialog, StatusChangeDialog } from "./GuestListDialogs";
 import { GuestListPrintTable, GuestListTable } from "./GuestListTable";
 import { currentServiceDate, displayDate, statusClearsBin, today } from "./workflow";
-import { useCreateGuest } from "../../hooks/useGuests";
+import { useCreateGuest } from "../guests/useGuests";
 import "./guest-list.css";
 
 export default function GuestListPage() {
