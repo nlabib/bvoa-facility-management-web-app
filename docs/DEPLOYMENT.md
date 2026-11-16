@@ -152,8 +152,8 @@ app asks Supabase to redirect to `<site URL>/login` (confirmation) or
 `frontend/src/lib/siteUrl.ts` (`VITE_SITE_URL`,
 else the page's own origin). Supabase only follows that redirect if it matches
 an allowed Redirect URL; otherwise it falls back to the **Site URL**. If the
-Site URL is still Supabase's default `http://localhost:3000`, confirmation links
-point at localhost. In Authentication > URL Configuration set:
+Site URL is still Supabase's default `http://localhost:3000`, confirmation and
+reset links point at localhost. In Authentication > URL Configuration set:
 
 - **Site URL:** `https://bvoa-facility-management-web-app.vercel.app`
 - **Redirect URLs:**
@@ -162,8 +162,17 @@ point at localhost. In Authentication > URL Configuration set:
   - `http://localhost:5173/**` (Vite dev server)
   - `http://localhost:3000/**`
 
-Links in emails already sent keep their old target; sign up again (or resend
-the confirmation) after changing these.
+The `/**` wildcards cover both `/login` and `/reset-password`; without them the
+reset email falls back to the Site URL. As a safety net, a recovery link
+(`type=recovery`) that still lands on `/` or `/login` is moved to
+`/reset-password` before the app starts (`frontend/src/app/redirectRecoveryLink.ts`),
+so the person chooses a new password instead of being signed straight in. After
+saving it they are signed out and sign in again with the new password. An
+expired or used link shows "This link has expired or is invalid" with a button
+to request a new one.
+
+Links in emails already sent keep their old target; sign up again (or request a
+new reset link) after changing these.
 
 ## Previews share the production database
 
