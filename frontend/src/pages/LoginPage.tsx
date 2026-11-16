@@ -1,5 +1,5 @@
-import { useNavigate } from "@tanstack/react-router";
-import { MailCheck } from "lucide-react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { CircleCheck, MailCheck } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import {
   AuthHeader,
@@ -21,10 +21,18 @@ import {
 
 type View = AuthMode | "forgot" | "checkEmail" | "resetSent";
 
+/** /login?view=forgot opens the reset form; ?notice=passwordReset confirms a new password. */
+export interface LoginSearch {
+  view?: "forgot";
+  notice?: "passwordReset";
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const ids = useId();
-  const [view, setView] = useState<View>("signIn");
+  const search: LoginSearch = useSearch({ strict: false });
+  const [view, setView] = useState<View>(search.view === "forgot" ? "forgot" : "signIn");
+  const [notice, setNotice] = useState(search.notice === "passwordReset");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [mismatch, setMismatch] = useState(false);
@@ -33,6 +41,7 @@ export default function LoginPage() {
 
   const switchTo = (next: View) => {
     setView(next);
+    setNotice(false);
     setError(null);
     setMismatch(false);
     setShowPassword(false);
@@ -81,7 +90,7 @@ export default function LoginPage() {
             isReset
               ? [
                   "Open the email and click the reset link.",
-                  "Choose a new password. You'll be signed in right after.",
+                  "Choose a new password, then sign in with it.",
                 ]
               : [
                   "Open the email and click the confirmation link.",
@@ -208,6 +217,13 @@ export default function LoginPage() {
               : "An administrator will approve your account before you can see guest data."}
           </p>
         </div>
+
+        {notice && !error && (
+          <div role="status" className="flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-base text-green-800">
+            <CircleCheck aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+            <span>Your password was changed. Sign in with your new password.</span>
+          </div>
+        )}
 
         <FormError message={error} />
 

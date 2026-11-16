@@ -9,7 +9,7 @@ import {
 import { AuthLayout } from "../layouts/AuthLayout";
 import { MainLayout } from "../layouts/MainLayout";
 
-import LoginPage from "../pages/LoginPage";
+import LoginPage, { type LoginSearch } from "../pages/LoginPage";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
 import DashboardPage from "../pages/DashboardPage";
 import ActivityLogPage from "../pages/ActivityLogPage";
@@ -63,9 +63,13 @@ const loginRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
   path: "/login",
   component: LoginPage,
+  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+    view: search.view === "forgot" ? "forgot" : undefined,
+    notice: search.notice === "passwordReset" ? "passwordReset" : undefined,
+  }),
 });
 
-// Opened from the password-reset email.
+// Opened from the password-reset email. Public: the link itself signs the person in.
 const resetPasswordRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
   path: "/reset-password",

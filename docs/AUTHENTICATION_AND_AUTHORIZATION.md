@@ -21,7 +21,7 @@ An administrator approves someone on the Admin page under **Add or Approve Staff
 
 ## Staff accounts
 
-`staff_users` links a Supabase user (by email) to facility roles. `password_hash` is empty for Supabase users; it is only used by the local-development administrator. Password changes go through Supabase (`supabase.auth.updateUser`), from the Admin page's **My account** section. Someone who forgot their password uses **Forgot password?** on the sign-in page: Supabase emails a link that signs them in on `/reset-password`, where they choose a new one (`supabase.auth.resetPasswordForEmail`, then `updateUser`).
+`staff_users` links a Supabase user (by email) to facility roles. `password_hash` is empty for Supabase users; it is only used by the local-development administrator. Password changes go through Supabase (`supabase.auth.updateUser`), from the Admin page's **My account** section. Someone who forgot their password uses **Forgot password?** on the sign-in page: Supabase emails a link that signs them in on `/reset-password`, where they choose a new one (`supabase.auth.resetPasswordForEmail`, then `updateUser`); they are then signed out and sign in with the new password. See [Auth email links](DEPLOYMENT.md#auth-email-links).
 
 For local development, sign up in the app with the email you set as `LOCAL_ADMIN_EMAIL`; the `local` profile's initializer gives that email the `ADMIN` role at every facility. Do not activate this profile in production.
 
