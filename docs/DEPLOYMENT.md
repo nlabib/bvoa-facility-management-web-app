@@ -9,7 +9,9 @@ The deployed app has two parts and no server of our own:
 
 GitHub Actions connects them to the repository: it checks every pull request
 and tells Vercel to deploy. To run all of this on your own computer, see
-[LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md).
+[LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). To ship a release, set up
+staging, or back up and restore the database, follow
+[STAGING_AND_RELEASES.md](STAGING_AND_RELEASES.md).
 
 ![BVoA architecture](architecture/bvoa-architecture.png)
 
@@ -182,9 +184,8 @@ Treat a preview as live: use test guest names, and don't merge a PR whose
 preview needs a migration that hasn't been applied (its functions will fail
 with "function does not exist").
 
-When the shelter starts using the app for real, add a second Supabase project
-(or Supabase branching) for previews and point the Preview environment's
-`VITE_SUPABASE_*` variables at it.
+[STAGING_AND_RELEASES.md](STAGING_AND_RELEASES.md#one-time-staging-setup)
+describes how to give previews their own staging database.
 
 ## Applying migrations to the hosted database
 
@@ -216,8 +217,9 @@ calls a function the database doesn't have yet.
   Production**). This takes seconds and needs no new commit. Then revert the
   bad commit on `main` so the next deploy doesn't bring it back.
 - **Database:** migrations don't roll back automatically. Write a new migration
-  that undoes the change. Paid Supabase plans keep daily backups (Database >
-  Backups); on the free plan, export important data before risky migrations.
+  that undoes the change. Before a risky migration, take a backup with
+  `scripts/db-backup.sh` (see
+  [STAGING_AND_RELEASES.md](STAGING_AND_RELEASES.md#backups)).
 
 ## One-time setup (already done for this project)
 
