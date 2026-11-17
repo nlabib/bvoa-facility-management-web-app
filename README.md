@@ -1,5 +1,9 @@
 # bvoa-facility-management-web-app
-Web application built to manage guests and facility resources, assign workers roles and permissions, and make daily services more efficient.
+Web application for Bigger Vision of Athens that supports shelter guest management, nightly reservations and check-in, storage and linen workflows, activities, programs, surveys, reporting, and facility-scoped roles and permissions.
+
+## Requirements baseline
+
+The signed **Service Level Agreement v1.1** dated October 30, 2026 is the authoritative requirements baseline. It commits the project to FR-01 through FR-38 and NFR-01 through NFR-23; FR-NTH-01 through FR-NTH-10 are explicitly optional. The detailed requirement and workflow traceability records are maintained in [docs/REQUIREMENTS_TRACEABILITY_MATRIX.md](docs/REQUIREMENTS_TRACEABILITY_MATRIX.md) and [docs/WORKFLOW_TRACEABILITY.md](docs/WORKFLOW_TRACEABILITY.md).
 
 
 ## Tech Stack
@@ -151,9 +155,9 @@ Spring Boot communicates with the database through Spring Data JPA and the Postg
 
 ## Authentication and authorization
 
-The API uses staff email/password sign-in with server-side HTTP sessions. All protected `/api/**` routes reject unauthenticated calls with `401`; browser mutations also require a CSRF token. The frontend sends session cookies with credentialed Axios requests and verifies the session before rendering protected routes.
+Staff sign in with Supabase Auth. The browser sends a Supabase access token with each request; protected API routes reject missing, expired, or forged tokens. New accounts have no facility roles until an administrator approves and assigns them.
 
-Staff identities are global, while roles and permissions are facility-scoped and data-driven. Flyway applies the staff-account/role migration at startup; provision an enabled staff account before attempting sign-in. See [docs/AUTHENTICATION_AND_AUTHORIZATION.md](docs/AUTHENTICATION_AND_AUTHORIZATION.md) for the request flow, configuration, security model, and production activation steps.
+Staff identities are global, while roles and permissions are facility-scoped and data-driven. See [docs/AUTHENTICATION_AND_AUTHORIZATION.md](docs/AUTHENTICATION_AND_AUTHORIZATION.md) for the request flow, configuration, security model, and production activation steps.
 
 
 ## Git Workflow
@@ -195,8 +199,8 @@ git push -u origin feature/login-page
 
 ## Project Status
 
-The project includes guest management, browser-session security,
-facility-scoped authorization, activity recording, and the Guest List's
-call-in, status, check-in, and bin-assignment workflow. Production deployment,
-program-policy automation, capacity reporting, and several administrative
-features remain to be completed.
+The project includes guest management, Supabase-authenticated facility-scoped
+authorization, activity recording, nightly Guest List workflows, rooms,
+programs, intake-survey APIs, and date-range facility reporting. The RTM is
+the source of truth for implementation and acceptance status; a present screen
+or API does not by itself mean its requirement has been accepted.
