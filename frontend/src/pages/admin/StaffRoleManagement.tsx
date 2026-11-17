@@ -8,7 +8,7 @@ import {
   deleteRole,
   getStaffManagement,
   removeStaffFromFacility,
-  updateFacilityStaffRoles,
+  updateFacilityStaffAccess,
   updateRoleDetails,
   updateRolePermissions,
   type RoleView,
@@ -32,6 +32,7 @@ export default function StaffRoleManagement() {
   const [editingRole, setEditingRole] = useState<RoleView | null>(null);
   const [editingStaff, setEditingStaff] = useState<StaffMemberView | null>(null);
   const [editingStaffRoleCodes, setEditingStaffRoleCodes] = useState<string[]>([]);
+  const [editingStaffPermissionOverrides, setEditingStaffPermissionOverrides] = useState<Record<string, boolean>>({});
   const account = useQuery({
     queryKey: ["current-staff-member"],
     queryFn: getCurrentStaffMember,
@@ -84,8 +85,8 @@ export default function StaffRoleManagement() {
       await queryClient.invalidateQueries({ queryKey: ["staff-management"] });
     },
   });
-  const updateStaffRolesMutation = useMutation({
-    mutationFn: updateFacilityStaffRoles,
+  const updateStaffAccessMutation = useMutation({
+    mutationFn: updateFacilityStaffAccess,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["staff-management"] });
       setEditingStaff(null);
@@ -135,12 +136,13 @@ export default function StaffRoleManagement() {
     });
   }
 
-  function submitStaffRoles(event: React.SubmitEvent<HTMLFormElement>) {
+  function submitStaffAccess(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editingStaff) return;
-    updateStaffRolesMutation.mutate({
+    updateStaffAccessMutation.mutate({
       email: editingStaff.email,
       roleCodes: editingStaffRoleCodes,
+      permissionOverrides: editingStaffPermissionOverrides,
     });
   }
 
@@ -150,9 +152,10 @@ export default function StaffRoleManagement() {
   }
 
   function openStaffEditor(member: StaffMemberView) {
-    updateStaffRolesMutation.reset();
+    updateStaffAccessMutation.reset();
     setEditingStaff(member);
     setEditingStaffRoleCodes(member.roles);
+    setEditingStaffPermissionOverrides(member.permissionOverrides ?? {});
   }
 
   function confirmDeleteRole(role: RoleView) {
@@ -183,6 +186,17 @@ export default function StaffRoleManagement() {
       ? values.filter((item) => item !== value)
       : [...values, value]);
   }
+
+  function setPermissionOverride(permissionCode: string, value: string) {
+    setEditingStaffPermissionOverrides((current) => {
+      const next = { ...current };
+      if (value === "inherit") delete next[permissionCode];
+      else next[permissionCode] = value === "grant";
+      return next;
+    });
+  }
+
+  const hasDirectGrant = Object.values(editingStaffPermissionOverrides).some(Boolean);
 
   return (
     <section className="admin-staff">
@@ -226,7 +240,7 @@ export default function StaffRoleManagement() {
         <section className="admin-staff__panel">
           <h3 className="admin-staff__panel-title">Add or Approve Staff</h3>
           <p className="admin-staff__copy">
-            Give an email roles at this facility. If they already created an account, this approves it; otherwise the roles are ready when they sign up with that email.
+            Give an email roles at this facility. If they are already assigned here, the selected roles are added to their existing access. If they have not signed up yet, the roles are ready when they do.
           </p>
           <form id="create-staff-form" onSubmit={submitStaff} className="admin-staff__form">
             <div className="admin-staff__form-grid"><label className="admin-staff__label">Email
@@ -246,7 +260,7 @@ export default function StaffRoleManagement() {
               {createStaffMutation.isPending ? "Saving…" : "Add or Approve Staff"}
             </button>
             {createStaffMutation.isError && <p role="alert" className="admin-staff__error">{errorText(createStaffMutation.error, "Could not create staff account.")}</p>}
-            {createStaffMutation.isSuccess && <p role="status" className="admin-staff__success">Staff account created.</p>}
+            {createStaffMutation.isSuccess && <p role="status" className="admin-staff__success">Staff access updated.</p>}
           </form>
         </section>
 
@@ -348,7 +362,7 @@ export default function StaffRoleManagement() {
                       onClick={() => openStaffEditor(member)}
                       className="admin-staff__small-button"
                     >
-                      Edit roles
+                      Edit access
                     </button>
                     <button
                       type="button"
@@ -361,8 +375,8 @@ export default function StaffRoleManagement() {
                   </div>
                 </li>)}
               </ul>}
-          {updateStaffRolesMutation.isError && <p role="alert" className="admin-staff__error">
-            {errorText(updateStaffRolesMutation.error, "Could not update staff roles.")}
+          {updateStaffAccessMutation.isError && <p role="alert" className="admin-staff__error">
+            {errorText(updateStaffAccessMutation.error, "Could not update staff access.")}
           </p>}
           {removeStaffMutation.isError && <p role="alert" className="admin-staff__error">
             {errorText(removeStaffMutation.error, "Could not remove staff from this facility.")}
@@ -418,14 +432,14 @@ export default function StaffRoleManagement() {
         >
           <div className="mb-6 flex items-center justify-between">
             <div>
-              <h2 id="edit-staff-roles-title" className="text-xl font-semibold">Edit Facility Roles</h2>
+              <h2 id="edit-staff-roles-title" className="text-xl font-semibold">Edit Facility Access</h2>
               <p className="mt-1 text-sm text-gray-600">{editingStaff.email}</p>
             </div>
             <button type="button" onClick={() => setEditingStaff(null)} aria-label="Close" className="rounded p-1 text-gray-600 hover:bg-gray-100">
               <X size={20} />
             </button>
           </div>
-          <form onSubmit={submitStaffRoles} className="space-y-4">
+          <form onSubmit={submitStaffAccess} className="space-y-4">
             <fieldset>
               <legend className="mb-2 text-sm font-medium">Roles at This Facility</legend>
               <div className="space-y-2">
@@ -439,15 +453,39 @@ export default function StaffRoleManagement() {
                 </label>)}
               </div>
             </fieldset>
-            {updateStaffRolesMutation.isError && <p role="alert" className="text-sm text-red-600">
-              {errorText(updateStaffRolesMutation.error, "Could not update staff roles.")}
+            <fieldset>
+              <legend className="mb-1 text-sm font-medium">Individual Permission Overrides</legend>
+              <p className="mb-2 text-xs text-gray-600">Inherit uses the selected roles. Grant or deny affects only this person at this facility.</p>
+              <div className="max-h-64 overflow-y-auto rounded-md border">
+                {management.data?.permissions.map((permission) => <label key={permission.code} className="grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0">
+                  <span>
+                    <span className="font-medium">{permission.code}</span>
+                    {permission.description && <span className="block text-xs text-gray-500">{permission.description}</span>}
+                  </span>
+                  <select
+                    aria-label={`${permission.code} override`}
+                    value={editingStaffPermissionOverrides[permission.code] === undefined
+                      ? "inherit"
+                      : editingStaffPermissionOverrides[permission.code] ? "grant" : "deny"}
+                    onChange={(event) => setPermissionOverride(permission.code, event.target.value)}
+                    className="h-9 rounded-md border px-2 text-sm"
+                  >
+                    <option value="inherit">Inherit</option>
+                    <option value="grant">Grant</option>
+                    <option value="deny">Deny</option>
+                  </select>
+                </label>)}
+              </div>
+            </fieldset>
+            {updateStaffAccessMutation.isError && <p role="alert" className="text-sm text-red-600">
+              {errorText(updateStaffAccessMutation.error, "Could not update staff access.")}
             </p>}
             <div className="flex justify-end gap-3">
               <button type="button" onClick={() => setEditingStaff(null)} className="rounded-md border px-4 py-2 text-sm">
                 Cancel
               </button>
-              <button type="submit" disabled={updateStaffRolesMutation.isPending || editingStaffRoleCodes.length === 0} className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-                {updateStaffRolesMutation.isPending ? "Saving…" : "Save Roles"}
+              <button type="submit" disabled={updateStaffAccessMutation.isPending || (editingStaffRoleCodes.length === 0 && !hasDirectGrant)} className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                {updateStaffAccessMutation.isPending ? "Saving…" : "Save Access"}
               </button>
             </div>
           </form>

@@ -15,6 +15,8 @@ export interface RoleView {
 export interface StaffMemberView {
   email: string;
   roles: string[];
+  /** Explicit facility-only exceptions; omitted permissions inherit from roles. */
+  permissionOverrides: Record<string, boolean>;
 }
 
 export interface StaffManagementData {
@@ -88,14 +90,16 @@ export function deleteRole(roleCode: string): Promise<void> {
   }).then(() => undefined);
 }
 
-export function updateFacilityStaffRoles(input: {
+export function updateFacilityStaffAccess(input: {
   email: string;
   roleCodes: string[];
+  permissionOverrides: Record<string, boolean>;
 }): Promise<StaffMemberView> {
-  return rpc<StaffMemberView>("update_facility_staff_roles", {
+  return rpc<StaffMemberView>("update_facility_staff_access", {
     p_facility_id: facilityId,
     p_email: input.email,
     p_role_codes: input.roleCodes,
+    p_permission_overrides: input.permissionOverrides,
   });
 }
 

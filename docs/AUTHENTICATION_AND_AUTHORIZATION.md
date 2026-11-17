@@ -42,11 +42,10 @@ staff_users + facility + permission
 - A role's permissions apply at every facility where that role is assigned.
 - A direct facility/user override takes precedence over role-derived permission: `granted=true` adds a permission and `granted=false` removes it.
 
-`FacilityPermissionService` resolves this effective permission. Future facility-scoped controller methods should use it with method security, for example:
-
-```java
-@PreAuthorize("@facilityPermissionService.hasPermission(authentication, #facilityId, 'RESERVATION_CREATE')")
-```
+The Supabase `bvoa_has_permission(facilityId, permissionCode)` function resolves
+this effective permission. Every facility-scoped RPC calls
+`bvoa_require_permission(facilityId, permissionCode)` before reading or
+changing facility data.
 
 Do not use global role checks for facility resources. The route or loaded resource must supply the authoritative facility ID. Guest routes are now under `/api/facilities/{facilityId}/guests` and require `GUEST_READ`, `GUEST_CREATE`, or `GUEST_UPDATE` at that facility. The frontend's temporary single-facility selector (`VITE_FACILITY_ID`) is not an authorization decision: the API independently verifies the route facility.
 
@@ -60,8 +59,11 @@ are documented in [RESERVATIONS_AND_CHECKIN.md](RESERVATIONS_AND_CHECKIN.md).
 
 Staff administration is facility-scoped and requires `STAFF_ROLE_MANAGE`.
 Administrators can create staff accounts and assign enabled roles at that
-facility, edit staff role assignments at that facility, and remove staff from
-that facility without deleting their account or other facility assignments.
+facility; submitting an existing facility member adds the selected roles to
+their current assignments. They can also edit a staff member's facility roles and direct permission overrides
+at that facility, and remove staff from that facility without deleting their
+account or other facility assignments. An override can explicitly grant or
+deny a permission; leaving it unset inherits the role-derived result.
 Role definitions and permission sets are global, while staff role assignments
 remain facility-specific; changing role details or permissions affects that
 role everywhere. Deleting a role removes all its facility assignments. The
