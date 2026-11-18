@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { ChevronDown, Plus, X } from "lucide-react";
@@ -37,17 +37,17 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
     queryKey: ["storage-bin-inventory"],
     queryFn: getStorageBinInventory,
   });
-  const [selectedBinIds, setSelectedBinIds] = useState<number[]>([]);
-
-  useEffect(() => {
-    if (program) {
-      setSelectedBinIds(
-        (bins.data ?? [])
-          .filter((bin) => bin.programId === program.id)
-          .map((bin) => bin.id),
-      );
-    }
-  }, [bins.data, program]);
+  const [selectedBinIdsOverride, setSelectedBinIdsOverride] = useState<number[] | null>(null);
+  const initiallyAllocatedBinIds = useMemo(
+    () => program
+      ? (bins.data ?? []).filter((bin) => bin.programId === program.id).map((bin) => bin.id)
+      : [],
+    [bins.data, program],
+  );
+  const selectedBinIds = selectedBinIdsOverride ?? initiallyAllocatedBinIds;
+  const setSelectedBinIds = (updater: (current: number[]) => number[]) => {
+    setSelectedBinIdsOverride(updater(selectedBinIds));
+  };
 
   const update = useMutation({
     mutationFn: async () => {
