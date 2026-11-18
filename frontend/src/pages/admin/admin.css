@@ -18,6 +18,9 @@
 .admin-config-rules td:last-child { padding-right: 0; }
 .admin-config-rule-input { width: 100%; height: 2.25rem; border: 1px solid #d1d5db; border-radius: .375rem; padding: 0 .75rem; }
 .admin-config-rule-input--duration { width: 7rem; }
+.admin-config-suspension-length { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; min-width: 22rem; }
+.admin-config-suspension-length .admin-config-rule-input--duration { width: 5rem; }
+.admin-config-suspension-indefinite { display: inline-flex; align-items: center; gap: .375rem; white-space: nowrap; }
 .admin-config-actions { display: flex; justify-content: flex-end; }
 .admin-config-button { border-radius: .375rem; padding: .5rem 1rem; font-size: .875rem; }
 .admin-config-button--add { margin-top: 1rem; border: 1px solid #d1d5db; background: #fff; }

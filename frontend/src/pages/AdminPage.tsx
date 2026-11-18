@@ -15,7 +15,7 @@ interface FormState {
   address: string;
   binCount: string;
   dinnerCutoffTime: string;
-  suspensionRules: { key: number; reason: string; durationDays: string }[];
+  suspensionRules: { key: number; reason: string; durationYears: string; durationMonths: string; durationDays: string; indefinite: boolean }[];
 }
 
 function toForm(data: FacilityConfiguration): FormState {
@@ -27,7 +27,10 @@ function toForm(data: FacilityConfiguration): FormState {
     suspensionRules: data.suspensionRules.map((rule, i) => ({
       key: i,
       reason: rule.reason,
-      durationDays: String(rule.durationDays),
+      durationYears: String(rule.durationYears ?? 0),
+      durationMonths: String(rule.durationMonths ?? 0),
+      durationDays: String(rule.durationDaysExtra ?? rule.durationDays),
+      indefinite: rule.indefinite ?? false,
     })),
   };
 }
@@ -47,7 +50,7 @@ function AdminConfigurationForm({
   const keyCounter = useRef(initial.suspensionRules.length);
   const [ruleToRemove, setRuleToRemove] = useState<number | null>(null);
 
-  function updateRule(index: number, field: "reason" | "durationDays", value: string) {
+  function updateRule(index: number, field: "reason" | "durationYears" | "durationMonths" | "durationDays", value: string) {
     onEdit();
     setForm((prev) => ({
       ...prev,
@@ -71,7 +74,7 @@ function AdminConfigurationForm({
       ...prev,
       suspensionRules: [
         ...prev.suspensionRules,
-        { key: keyCounter.current++, reason: "", durationDays: "" },
+        { key: keyCounter.current++, reason: "", durationYears: "0", durationMonths: "0", durationDays: "0", indefinite: false },
       ],
     }));
   }
@@ -88,6 +91,10 @@ function AdminConfigurationForm({
         .map((rule) => ({
           reason: rule.reason.trim(),
           durationDays: Number(rule.durationDays),
+          durationYears: Number(rule.durationYears),
+          durationMonths: Number(rule.durationMonths),
+          durationDaysExtra: Number(rule.durationDays),
+          indefinite: rule.indefinite,
         })),
     };
     onSave(payload);
@@ -165,7 +172,7 @@ function AdminConfigurationForm({
             <thead>
               <tr>
                 <th>Incident / reason</th>
-                <th>Length (days)</th>
+                <th>Length</th>
                 <th />
               </tr>
             </thead>
@@ -182,15 +189,18 @@ function AdminConfigurationForm({
                     />
                   </td>
                   <td>
-                    <input
-                      type="number"
-                      min={0}
-                      max={3650}
-                      value={rule.durationDays}
-                      aria-label={`Suspension length in days ${index + 1}`}
-                      onChange={(e) => updateRule(index, "durationDays", e.target.value)}
-                      className="admin-config-rule-input admin-config-rule-input--duration"
-                    />
+                    <div className="admin-config-suspension-length">
+                      <input type="number" min={0} max={100} value={rule.durationYears} disabled={rule.indefinite} aria-label={`Suspension length in years ${index + 1}`} onChange={(e) => updateRule(index, "durationYears", e.target.value)} className="admin-config-rule-input admin-config-rule-input--duration" />
+                      <span>years</span>
+                      <input type="number" min={0} max={1200} value={rule.durationMonths} disabled={rule.indefinite} aria-label={`Suspension length in months ${index + 1}`} onChange={(e) => updateRule(index, "durationMonths", e.target.value)} className="admin-config-rule-input admin-config-rule-input--duration" />
+                      <span>months</span>
+                      <input type="number" min={0} max={36500} value={rule.durationDays} disabled={rule.indefinite} aria-label={`Suspension length in days ${index + 1}`} onChange={(e) => updateRule(index, "durationDays", e.target.value)} className="admin-config-rule-input admin-config-rule-input--duration" />
+                      <span>days</span>
+                      <label className="admin-config-suspension-indefinite">
+                        <input type="checkbox" checked={rule.indefinite} onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, suspensionRules: prev.suspensionRules.map((item, i) => i === index ? { ...item, indefinite: e.target.checked } : item) })); }} />
+                        Indefinite
+                      </label>
+                    </div>
                   </td>
                   <td>
                     <button

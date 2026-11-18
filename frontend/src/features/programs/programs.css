@@ -1,11 +1,11 @@
 .program-modal-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(0 0 0 / .5); }
-.program-modal { width: 100%; max-width: 32rem; border-radius: .5rem; background: #fff; padding: 1.5rem; box-shadow: 0 20px 25px rgb(0 0 0 / .15); }
+.program-modal { width: 100%; max-width: 32rem; max-height: calc(100vh - 2rem); overflow: hidden; border-radius: .5rem; background: #fff; padding: 1.5rem; box-shadow: 0 20px 25px rgb(0 0 0 / .15); }
 .program-modal__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
 .program-modal__title { font-size: 1.25rem; font-weight: 600; }
 .program-modal__close-button { border: 0; border-radius: .25rem; background: transparent; padding: .25rem; }
 .program-modal__close-button:hover { background: #f3f4f6; }
 
-.program-form { display: grid; gap: 1rem; }
+.program-form { display: grid; max-height: calc(100vh - 7.5rem); overflow-y: auto; gap: 1rem; padding-right: .25rem; }
 .program-form__label { display: block; font-size: .875rem; font-weight: 500; }
 .program-form__label--deadline { margin-top: .75rem; }
 .program-form__input { display: block; width: 100%; height: 2.5rem; margin-top: .25rem; border: 1px solid #d1d5db; border-radius: .375rem; padding: 0 .75rem; font-weight: 400; }
@@ -15,8 +15,12 @@
 .program-form__legend { padding: 0 .25rem; font-size: .875rem; font-weight: 500; }
 .program-form__checkbox-label { display: flex; align-items: center; gap: .5rem; font-size: .875rem; }
 .program-form__hint { display: block; margin-top: .25rem; color: #6b7280; font-size: .75rem; font-weight: 400; }
+.program-form__bins { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .5rem; margin-top: .75rem; }
+.program-form__bin { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .5rem; border: 1px solid #d1d5db; border-radius: .375rem; padding: .625rem; font-size: .875rem; }
+.program-form__bin small { grid-column: 2; color: #6b7280; font-size: .75rem; }
+.program-form__bin--disabled { background: #f9fafb; color: #6b7280; }
 .program-form__error { color: #dc2626; font-size: .875rem; }
-.program-form__actions { display: flex; justify-content: flex-end; gap: .75rem; padding-top: .5rem; }
+.program-form__actions { position: sticky; bottom: -.25rem; z-index: 1; display: flex; justify-content: flex-end; gap: .75rem; margin: 0 -.25rem -.25rem; border-top: 1px solid #e5e7eb; background: #fff; padding: .75rem .25rem .25rem; }
 .program-button { border-radius: .375rem; padding: .5rem 1rem; font-size: .875rem; }
 .program-button:disabled { cursor: not-allowed; opacity: .5; }
 .program-button--secondary { border: 1px solid #d1d5db; background: #fff; }

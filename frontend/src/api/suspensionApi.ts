@@ -8,7 +8,7 @@ export interface Suspension {
   /** YYYY-MM-DD */
   startsOn: string;
   /** Earliest date (YYYY-MM-DD) the guest may call in or stay again. */
-  returnsOn: string;
+  returnsOn: string | null;
   createdBy: string;
   createdAt: string;
   liftedAt: string | null;
@@ -19,18 +19,25 @@ export interface Suspension {
 export interface ActiveSuspension {
   guestId: number;
   reason: string;
-  returnsOn: string;
+  returnsOn: string | null;
 }
 
 /** A standard suspension configured on the Admin page. */
 export interface SuspensionRuleOption {
   reason: string;
   durationDays: number;
+  durationYears?: number;
+  durationMonths?: number;
+  durationDaysExtra?: number;
+  indefinite?: boolean;
 }
 
 export interface CreateSuspensionInput {
   reason: string;
+  durationYears: number;
+  durationMonths: number;
   durationDays: number;
+  indefinite: boolean;
   /** Defaults to today (Eastern) when omitted. */
   startsOn?: string | null;
   notes?: string | null;
@@ -41,7 +48,16 @@ export function getGuestSuspensions(guestId: number): Promise<Suspension[]> {
 }
 
 export function createSuspension(guestId: number, input: CreateSuspensionInput): Promise<Suspension> {
-  return rpc<Suspension>("create_suspension", { p_guest_id: guestId, p_reason: input.reason, p_duration_days: input.durationDays, p_starts_on: input.startsOn ?? null, p_notes: input.notes ?? null });
+  return rpc<Suspension>("create_suspension", {
+    p_guest_id: guestId,
+    p_reason: input.reason,
+    p_duration_days: input.durationDays,
+    p_starts_on: input.startsOn ?? null,
+    p_notes: input.notes ?? null,
+    p_duration_years: input.durationYears,
+    p_duration_months: input.durationMonths,
+    p_indefinite: input.indefinite,
+  });
 }
 
 export function liftSuspension(suspensionId: number): Promise<Suspension> {
@@ -59,7 +75,8 @@ export function getSuspensionRuleOptions(): Promise<SuspensionRuleOption[]> {
 }
 
 /** "Dec 25, 2026" from a YYYY-MM-DD date, without time-zone shifts. */
-export function formatSuspensionDate(value: string): string {
+export function formatSuspensionDate(value: string | null): string {
+  if (value === null) return "Indefinite";
   const [year, month, day] = value.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 }

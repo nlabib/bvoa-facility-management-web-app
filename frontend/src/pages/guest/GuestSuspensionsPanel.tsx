@@ -17,7 +17,7 @@ function todayIsoDate(): string {
 function getStatus(s: Suspension, today: string): "active" | "lifted" | "ended" | "scheduled" {
   if (s.active) return "active";
   if (s.liftedAt) return "lifted";
-  if (s.returnsOn <= today) return "ended";
+  if (s.returnsOn !== null && s.returnsOn <= today) return "ended";
   return "scheduled";
 }
 
@@ -37,6 +37,9 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
   const [ruleIndex, setRuleIndex] = useState("");
   const [reason, setReason] = useState("");
   const [days, setDays] = useState("");
+  const [months, setMonths] = useState("");
+  const [years, setYears] = useState("");
+  const [indefinite, setIndefinite] = useState(false);
   const [startsOn, setStartsOn] = useState("");
   const [notes, setNotes] = useState("");
   const [suspensionToLift, setSuspensionToLift] = useState<number | null>(null);
@@ -54,6 +57,12 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
       setRuleIndex("");
       setReason("");
       setDays("");
+      setMonths("");
+      setYears("");
+      setIndefinite(false);
+      setMonths("");
+      setYears("");
+      setIndefinite(false);
       setStartsOn("");
       setNotes("");
     },
@@ -81,7 +90,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
       const rule = rules?.[idx];
       if (rule) {
         setReason(rule.reason);
-        setDays(String(rule.durationDays));
+        setDays(String(rule.durationDaysExtra ?? rule.durationDays));
+        setMonths(String(rule.durationMonths ?? 0));
+        setYears(String(rule.durationYears ?? 0));
+        setIndefinite(rule.indefinite ?? false);
       }
     }
   }
@@ -95,6 +107,9 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
     create.mutate({
       reason: reason.trim(),
       durationDays: Number(days),
+      durationMonths: Number(months),
+      durationYears: Number(years),
+      indefinite,
       startsOn: startsOn || null,
       notes: notes.trim() || null,
     });
@@ -105,10 +120,15 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
       {activeSuspension && (
         <div role="status" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-900">
           <p className="font-semibold">
-            Suspended until {formatSuspensionDate(activeSuspension.returnsOn)}
+            {activeSuspension.returnsOn === null
+              ? "Suspended indefinitely"
+              : `Suspended until ${formatSuspensionDate(activeSuspension.returnsOn)}`}
           </p>
           <p>
-            Reason: {activeSuspension.reason}. The guest may call in or stay again from that date.
+            Reason: {activeSuspension.reason}.{" "}
+            {activeSuspension.returnsOn === null
+              ? "The suspension remains active until it is lifted."
+              : "The guest may call in or stay again from that date."}
           </p>
         </div>
       )}
@@ -130,7 +150,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 <option value="">Custom reason</option>
                 {rules?.map((rule, index) => (
                   <option key={index} value={index}>
-                    {rule.reason} ({rule.durationDays} days)
+                    {rule.reason} ({rule.indefinite ? "Indefinite" : `${rule.durationYears ?? 0}y ${rule.durationMonths ?? 0}m ${rule.durationDaysExtra ?? rule.durationDays}d`})
                   </option>
                 ))}
               </select>
@@ -152,23 +172,37 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 className="mt-1 h-10 w-full rounded-md border px-3"
               />
             </div>
-            <div>
-              <label htmlFor="suspension-days" className="block text-sm font-medium">
-                Length (days)
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium">Length</label>
+              <div className="mt-1 grid grid-cols-3 gap-2">
+                {([
+                  ["suspension-years", "Years", years, setYears, 100],
+                  ["suspension-months", "Months", months, setMonths, 1200],
+                  ["suspension-days", "Days", days, setDays, 36500],
+                ] as const).map(([id, label, value, setter, max]) => (
+                  <label key={id} htmlFor={id} className="text-xs text-gray-600">
+                    {label}
+                    <input
+                      id={id}
+                      type="number"
+                      min={0}
+                      max={max}
+                      disabled={indefinite}
+                      value={value}
+                      onChange={(e) => { create.reset(); setter(e.target.value); }}
+                      className="mt-1 h-10 w-full rounded-md border px-3"
+                    />
+                  </label>
+                ))}
+              </div>
+              <label className="mt-2 flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={indefinite}
+                  onChange={(e) => { create.reset(); setIndefinite(e.target.checked); }}
+                />
+                Indefinite suspension
               </label>
-              <input
-                id="suspension-days"
-                type="number"
-                required
-                min={1}
-                max={3650}
-                value={days}
-                onChange={(e) => {
-                  create.reset();
-                  setDays(e.target.value);
-                }}
-                className="mt-1 h-10 w-full rounded-md border px-3"
-              />
             </div>
             <div>
               <label htmlFor="suspension-start" className="block text-sm font-medium">
@@ -206,7 +240,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
           <div className="mt-4">
             <button
               type="submit"
-              disabled={create.isPending || !reason.trim() || !days.trim()}
+              disabled={create.isPending || !reason.trim() || (!indefinite && Number(years) + Number(months) + Number(days) < 1)}
               className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
             >
               {create.isPending ? "Applying…" : "Apply Suspension"}
@@ -338,7 +372,9 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
               Apply Suspension?
             </h2>
             <p className="mt-3 text-sm text-gray-700">
-              This will prevent the guest from calling in or staying until the suspension ends.
+              {indefinite
+                ? "This will prevent the guest from calling in or staying until the suspension is lifted."
+                : "This will prevent the guest from calling in or staying until the selected duration ends."}
             </p>
             <div className="mt-5 flex justify-end gap-3">
               <button
