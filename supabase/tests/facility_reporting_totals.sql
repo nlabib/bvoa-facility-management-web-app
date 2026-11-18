@@ -102,14 +102,14 @@ BEGIN
     IF report #>> '{reservationCountsByStatus,CHECKED_IN}' <> '2'
        OR report #>> '{reservationCountsByStatus,NO_SHOW}' <> '1'
        OR report #>> '{reservationCountsByStatus,CANCELLED_EARLY}' <> '1'
-       OR jsonb_object_length(report -> 'reservationCountsByStatus') <> 3 THEN
+       OR (SELECT COUNT(*) FROM jsonb_object_keys(report -> 'reservationCountsByStatus')) <> 3 THEN
         RAISE EXCEPTION 'Reservation status breakdown did not match the fixture: %', report -> 'reservationCountsByStatus';
     END IF;
 
     IF report ->> 'activityCount' <> '3'
        OR report #>> '{activityCountsByType,Shower}' <> '2'
        OR report #>> '{activityCountsByType,Laundry}' <> '1'
-       OR jsonb_object_length(report -> 'activityCountsByType') <> 2 THEN
+       OR (SELECT COUNT(*) FROM jsonb_object_keys(report -> 'activityCountsByType')) <> 2 THEN
         RAISE EXCEPTION 'Activity totals did not match the fixture: %', report -> 'activityCountsByType';
     END IF;
 
