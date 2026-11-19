@@ -15,6 +15,7 @@ export interface StorageBinProgramOption {
   id: number;
   displayName: string;
   enabled: boolean;
+  allocatedBins: number;
 }
 
 export function getStorageBinInventory(): Promise<StorageBinInventoryItem[]> {
@@ -29,6 +30,14 @@ export function assignStorageBinProgram(storageBinId: number, programId: number 
   return rpc<void>("assign_storage_bin_program", {
     p_storage_bin_id: storageBinId,
     p_program_id: programId,
+  }).then(() => undefined);
+}
+
+export function setPartnerProgramBinAllocation(programId: number, binIds: number[], allocatedBins: number): Promise<void> {
+  return rpc<void>("set_partner_program_bin_allocations", {
+    p_program_id: programId,
+    p_bin_ids: binIds,
+    p_allocated_bins: allocatedBins,
   }).then(() => undefined);
 }
 

@@ -11,6 +11,7 @@ import {
 } from "./programApi";
 import { getAdminAccess } from "../../api/adminAccessApi";
 import { RoomActionsMenu } from "../../components/rooms/RoomActionsMenu";
+import { getStorageBinInventory, setPartnerProgramBinAllocation, type StorageBinInventoryItem } from "../../api/storageBinApi";
 import "./programs.css";
 
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
@@ -32,24 +33,47 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
   const [enabled, setEnabled] = useState(program?.enabled ?? true);
   const [hasCheckInDeadline, setHasCheckInDeadline] = useState(program?.checkInDeadline !== null && program?.checkInDeadline !== undefined);
   const [checkInDeadline, setCheckInDeadline] = useState(program?.checkInDeadline?.slice(0, 5) ?? "");
+  const bins = useQuery({
+    queryKey: ["storage-bin-inventory"],
+    queryFn: getStorageBinInventory,
+  });
+  const [selectedBinIdsOverride, setSelectedBinIdsOverride] = useState<number[] | null>(null);
+  const initiallyAllocatedBinIds = useMemo(
+    () => program
+      ? (bins.data ?? []).filter((bin) => bin.programId === program.id).map((bin) => bin.id)
+      : [],
+    [bins.data, program],
+  );
+  const selectedBinIds = selectedBinIdsOverride ?? initiallyAllocatedBinIds;
+  const setSelectedBinIds = (updater: (current: number[]) => number[]) => {
+    setSelectedBinIdsOverride(updater(selectedBinIds));
+  };
+
   const update = useMutation({
-    mutationFn: () => program
-      ? updatePartnerProgram(program.id, {
+    mutationFn: async () => {
+      const targetCount = Number(allocatedBins);
+      if (program) {
+        await setPartnerProgramBinAllocation(program.id, selectedBinIds, targetCount);
+        await updatePartnerProgram(program.id, {
           displayName: displayName.trim(),
           description: description.trim(),
           programType,
-          allocatedBins: Number(allocatedBins),
+          allocatedBins: targetCount,
           enabled,
           checkInDeadline: hasCheckInDeadline ? checkInDeadline : null,
-        })
-      : createPartnerProgram({
+        });
+        return;
+      }
+      const created = await createPartnerProgram({
           code: code.trim(),
           displayName: displayName.trim(),
           description: description.trim(),
           programType,
-          allocatedBins: Number(allocatedBins),
+          allocatedBins: 0,
           checkInDeadline: hasCheckInDeadline ? checkInDeadline : null,
-        }),
+        });
+      await setPartnerProgramBinAllocation(created.id, selectedBinIds, targetCount);
+    },
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["partner-programs"] }),
@@ -151,9 +175,51 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
               className="program-form__input"
             />
             <span className="program-form__hint">
-              Available physical bins will be assigned automatically. A program cannot enroll more participants than its allocated bins.
+              Select exactly this many physical bins below. A program cannot enroll more participants than its allocated bins.
             </span>
           </label>
+          {bins.isPending && <p className="program-form__hint">Loading available bins…</p>}
+          {bins.isError && (
+            <p role="alert" className="program-form__error">Could not load storage bins.</p>
+          )}
+          {bins.isSuccess && (
+            <fieldset className="program-form__fieldset">
+              <legend className="program-form__legend">Allocate physical bins</legend>
+              <p className="program-form__hint">
+                {selectedBinIds.length} of {allocatedBins === "" ? 0 : Number(allocatedBins)} bins selected
+              </p>
+              <div className="program-form__bins">
+                {bins.data.map((bin: StorageBinInventoryItem) => {
+                  const assignedToAnotherProgram = bin.programId !== null && bin.programId !== program?.id;
+                  const checked = selectedBinIds.includes(bin.id);
+                  const checkedButInUse = checked && !bin.available;
+                  return (
+                    <label
+                      key={bin.id}
+                      className={`program-form__bin${assignedToAnotherProgram ? " program-form__bin--disabled" : ""}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={
+                          assignedToAnotherProgram
+                          || checkedButInUse
+                          || update.isPending
+                          || (selectedBinIds.length >= Number(allocatedBins) && !checked)
+                        }
+                        onChange={(event) => setSelectedBinIds((current) => event.target.checked
+                          ? [...current, bin.id]
+                          : current.filter((id) => id !== bin.id))}
+                      />
+                      <span>{bin.binNumber ?? `Bin ${bin.id}`}</span>
+                      {assignedToAnotherProgram && <small>{bin.programName ?? "Assigned program"}</small>}
+                      {checkedButInUse && <small>In use — cannot remove</small>}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           <label className="program-form__checkbox-label">
             <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
             Active
@@ -167,7 +233,13 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
             <button type="button" onClick={onClose} className="program-button program-button--secondary">Cancel</button>
             <button
               type="submit"
-              disabled={update.isPending || !displayName.trim() || allocatedBins === "" || (hasCheckInDeadline && !checkInDeadline)}
+              disabled={
+                update.isPending
+                || !displayName.trim()
+                || allocatedBins === ""
+                || selectedBinIds.length !== Number(allocatedBins)
+                || (hasCheckInDeadline && !checkInDeadline)
+              }
               className="program-button program-button--primary"
             >
               {update.isPending ? "Saving…" : program ? "Save changes" : "Add program"}
