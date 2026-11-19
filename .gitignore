@@ -88,3 +88,6 @@ ENV/
 # Spring Boot / Java
 target/
 *.jar
+
+# Database backups contain guest data; never commit them
+backups/
