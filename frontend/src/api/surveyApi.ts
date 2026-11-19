@@ -15,3 +15,11 @@ export const submitIntakeSurvey = (guestId: number, responses: Record<string, un
 
 export const getIntakeSurvey = (guestId: number) =>
   rpc<IntakeSurvey | null>("get_intake_survey", { p_guest_id: guestId });
+
+export type SurveyPermissions = {
+  canAdminister: boolean;
+  canRead: boolean;
+};
+
+export const getSurveyPermissions = () =>
+  rpc<SurveyPermissions>("get_survey_permissions");

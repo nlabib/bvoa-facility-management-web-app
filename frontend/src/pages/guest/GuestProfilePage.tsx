@@ -8,6 +8,7 @@ import EditGuestModal from "./EditGuestModal";
 import GuestAttendanceHistory from "./GuestAttendanceHistory";
 import GuestSuspensionsPanel from "./GuestSuspensionsPanel";
 import GuestProfileHeader from "./GuestProfileHeader";
+import GuestSurveyPanel from "./GuestSurveyPanel";
 import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
 import "./guest-profile.css";
 
@@ -182,9 +183,17 @@ export default function GuestProfilePage() {
 
       {activeTab === "Suspension" && <GuestSuspensionsPanel guestId={guest.id} />}
 
-      {["Third Party Verification Letter", "Guest Survey"].includes(activeTab) && <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
-        This section is reserved for the next approved workflow.
-      </div>}
+
+      {activeTab === "Guest Survey" && (
+        <GuestSurveyPanel key={`survey-${guest.id}`} guestId={guest.id} />
+      )}
+
+      {activeTab === "Third Party Verification Letter" && (
+        <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
+          This section is reserved for the next approved workflow.
+        </div>
+      )}
+
 
       {activeTab === "Delete" && <div className="rounded-lg border border-red-200 bg-red-50 p-6">
         <h2 className="mb-3 text-lg font-semibold text-red-900">Delete Guest</h2>
