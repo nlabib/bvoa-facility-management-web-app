@@ -152,6 +152,77 @@
             padding: 6px 30px;
         }
         .btn-view:hover { background: #4a5262; }
+        button:disabled { cursor: not-allowed; opacity: 0.55; }
+        .btn-edit.editing { background: #2e7d32; }
+
+        /* ---------- Edit mode ---------- */
+        .assign-select {
+            font-family: inherit;
+            font-size: 14px;
+            padding: 6px 8px;
+            border: 1px solid #a9aebb;
+            border-radius: 3px;
+            max-width: 100%;
+        }
+        .assign-select:focus { outline: 2px solid #00a8f3; border-color: #00a8f3; }
+
+        /* ---------- Storage details dialog ---------- */
+        .storage-dialog {
+            border: none;
+            border-radius: 6px;
+            padding: 0;
+            width: min(440px, calc(100vw - 32px));
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+            font-family: inherit;
+            color: var(--text);
+        }
+        .storage-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+        .storage-dialog header {
+            background: var(--navy);
+            color: #fff;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .storage-dialog h2 { font-size: 20px; margin: 0; font-weight: 600; }
+        .storage-dialog .close {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 22px;
+            line-height: 1;
+        }
+        .storage-dialog dl {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 10px 18px;
+            margin: 0;
+            padding: 20px;
+            font-size: 15px;
+        }
+        .storage-dialog dt { font-weight: 600; }
+        .storage-dialog dd { margin: 0; }
+        .storage-dialog .dialog-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: flex-end;
+            padding: 0 20px 20px;
+        }
+        .btn-primary, .btn-danger, .btn-secondary {
+            border: none;
+            border-radius: 3px;
+            font-size: 14px;
+            padding: 8px 16px;
+            color: #fff;
+        }
+        .btn-primary { background: #00a8f3; }
+        .btn-danger { background: #a33; }
+        .btn-secondary { background: #5b6577; }
+        .btn-primary:hover:not(:disabled),
+        .btn-danger:hover:not(:disabled),
+        .btn-secondary:hover:not(:disabled) { filter: brightness(0.92); }
 
         /* ---------- Narrow screens ---------- */
         @media (max-width: 640px) {
@@ -168,9 +239,9 @@
 </head>
 <body>
 <!--
-  React will render into #root. Until storage.js is added, this static markup
-  shows sample data. Values React should fill in are marked with data-field;
-  each table row is marked with data-storage so React knows which bin it is.
+  storage.js loads real data from the database and replaces the sample rows
+  below. Values it fills in are marked with data-field; buttons are wired up
+  by their data-action / data-page attributes.
 -->
 <div id="root">
 
@@ -209,12 +280,13 @@
 
                 <div class="title-row">
                     <h1>Storage List</h1>
-                    <button type="button" id="edit-storage-btn" class="btn-edit" data-action="edit-storage-list">
+                    <button type="button" id="edit-storage-btn" class="btn-edit" data-action="edit-storage-list"
+                            aria-pressed="false" aria-controls="storage-table">
                         Edit Storage List
                     </button>
                 </div>
 
-                <!-- React filters the table rows as the user types -->
+                <!-- storage.js filters the table rows as the user types -->
                 <div class="search" role="search">
                     <input type="search" id="storage-search" name="storageSearch"
                            placeholder="Search guest or storage #..." aria-label="Search guest or storage number"
@@ -230,10 +302,10 @@
                             <th scope="col">Storage #</th>
                             <th scope="col">Guest</th>
                             <th scope="col">Status</th>
-                            <th scope="col">Action</th>
+                            <th scope="col" data-col="action">Action</th>
                         </tr>
                         </thead>
-                        <!-- React builds these rows from the storage list, sorted by storage number -->
+                        <!-- storage.js builds these rows from the database, sorted by storage number -->
                         <tbody data-list="storageBins">
                         <tr data-storage="1">
                             <td data-field="storageNumber">1</td>
@@ -513,8 +585,28 @@
     </div>
 </div>
 
-<!-- (keep storage.js in the same folder as this file):
-<script src="storage.js"></script>
--->
+<!-- ===================== STORAGE DETAILS DIALOG ===================== -->
+<!-- Opened by each row's View button; filled in by storage.js -->
+<dialog id="storage-dialog" class="storage-dialog" aria-labelledby="storage-dialog-title">
+    <header>
+        <h2 id="storage-dialog-title">Storage #<span data-field="detailNumber"></span></h2>
+        <button type="button" class="close" data-action="close-storage" aria-label="Close">&times;</button>
+    </header>
+    <dl>
+        <dt>Guest</dt>        <dd data-field="detailGuest"></dd>
+        <dt>Status</dt>       <dd data-field="detailStatus"></dd>
+        <dt>Linen</dt>        <dd data-field="detailLinen"></dd>
+        <dt>Last used</dt>    <dd data-field="detailLastUsed"></dd>
+        <dt>Last washed</dt>  <dd data-field="detailLastWashed"></dd>
+    </dl>
+    <div class="dialog-actions">
+        <button type="button" class="btn-danger" data-action="unassign-storage">Unassign Guest</button>
+        <button type="button" class="btn-primary" data-action="mark-clean">Mark Linen Clean</button>
+        <button type="button" class="btn-secondary" data-action="close-storage">Close</button>
+    </div>
+</dialog>
+
+<!-- Keep storage.js in the same folder as this file -->
+<script type="module" src="./storage.js"></script>
 </body>
 </html>
