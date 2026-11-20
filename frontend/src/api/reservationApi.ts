@@ -5,11 +5,13 @@ export interface Reservation {
   serviceDate: string;
   requestedName: string;
   programCode: string;
+  activeProgramIds: number[];
   lateArrivalReason: string | null;
   notes: string | null;
   status: string;
   listedGuestId: number | null;
   checkedInGuestId: number | null;
+  checkedInGuestGender: string | null;
   guestProfileDeleted: boolean;
   assignedBinId: number | null;
   assignedBinLabel: number | null;
@@ -27,6 +29,10 @@ export interface StorageBinOption {
   id: number;
   label: number;
   available: boolean;
+  programId: number | null;
+  programName: string | null;
+  programCode: string | null;
+  checkInDeadline: string | null;
 }
 
 export interface ReservationInput {

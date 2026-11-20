@@ -1,4 +1,4 @@
-import type { Guest } from "./guestApi";
+import type { Guest } from "../features/guests/guestApi";
 
 /** A concise search label that distinguishes a preferred name from the legal name. */
 export function formatGuestSearchName(guest: Guest) {

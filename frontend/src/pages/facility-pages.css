@@ -1,0 +1,244 @@
+.facility-page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.facility-page__title {
+  color: #0f172a;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 2rem;
+}
+
+.facility-page__intro {
+  margin-top: 0.25rem;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.facility-dashboard {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.dashboard-actions {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.dashboard-actions__link {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: white;
+  color: #0f172a;
+  padding: 1rem;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+}
+
+.dashboard-actions__link:hover { border-color: #2563eb; background: #eff6ff; }
+.dashboard-actions__link span { font-weight: 600; }
+.dashboard-actions__link small { color: #475569; font-size: 0.875rem; }
+
+.facility-report {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.facility-report__form,
+.facility-report__panel,
+.facility-report__card {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: white;
+}
+
+.facility-report__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  padding: 1rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+}
+
+.facility-report__label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: #334155;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.facility-report__input {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.25rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.facility-report__submit {
+  border: 0;
+  border-radius: 0.25rem;
+  background: #0f172a;
+  color: white;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.facility-report__submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.facility-report__error {
+  border: 1px solid #fecaca;
+  border-radius: 0.25rem;
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 1rem;
+}
+
+.facility-report__loading,
+.facility-report__empty {
+  color: #475569;
+}
+
+.facility-report__cards,
+.facility-report__details {
+  display: grid;
+  gap: 1rem;
+}
+
+.facility-report__card,
+.facility-report__panel {
+  padding: 1rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+}
+
+.facility-report__metric-label {
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.facility-report__metric-value {
+  margin-top: 0.25rem;
+  color: #0f172a;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.facility-report__panel-title {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.facility-report__list {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.facility-report__row {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.5rem 0;
+}
+
+.facility-report__row:last-child {
+  border-bottom: 0;
+}
+
+.facility-report__count {
+  font-weight: 500;
+}
+
+.facility-selector__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.facility-selector__logout {
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  cursor: pointer;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  background: white;
+  color: #374151;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.facility-selector__logout:hover { background: #f9fafb; }
+.facility-selector__logout:disabled { cursor: not-allowed; opacity: 0.6; }
+.facility-selector__logout:focus-visible,
+.facility-selector__button:focus-visible,
+.facility-report__submit:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+.facility-selector__loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem 0;
+  color: #4b5563;
+}
+
+.facility-selector__error { margin-top: 1.25rem; }
+
+.facility-selector__empty {
+  margin-top: 1.25rem;
+  border: 1px solid #fcd34d;
+  border-radius: 0.5rem;
+  background: #fffbeb;
+  color: #78350f;
+  padding: 1rem;
+}
+
+.facility-selector__list {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.facility-selector__button {
+  display: flex;
+  width: 100%;
+  min-height: 4rem;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  background: white;
+  padding: 1rem;
+  text-align: left;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+}
+
+.facility-selector__button:hover { border-color: #3b82f6; background: #eff6ff; }
+.facility-selector__icon { width: 1.5rem; height: 1.5rem; flex-shrink: 0; color: #1d4ed8; }
+.facility-selector__content { min-width: 0; flex: 1; }
+.facility-selector__name { display: block; color: #111827; font-size: 1rem; font-weight: 600; }
+.facility-selector__address { display: block; color: #4b5563; font-size: 0.875rem; }
+.facility-selector__chevron { width: 1.25rem; height: 1.25rem; flex-shrink: 0; color: #6b7280; }
+
+@media (min-width: 640px) {
+  .facility-report__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .facility-report__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .facility-report__details { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+}

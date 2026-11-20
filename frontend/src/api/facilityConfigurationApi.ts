@@ -3,6 +3,10 @@ import { rpc } from "../services/rpc";
 export interface SuspensionRule {
   reason: string;
   durationDays: number;
+  durationYears?: number;
+  durationMonths?: number;
+  durationDaysExtra?: number;
+  indefinite?: boolean;
 }
 
 export interface FacilityConfiguration {

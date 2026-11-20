@@ -2,12 +2,16 @@ import { useState } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft, Trash2 } from "lucide-react";
 
-import { useDeleteGuest, useEmergencyContacts, useGuest, useMergeGuest, usePotentialDuplicates } from "../../hooks/useGuests";
+import { useDeleteGuest, useEmergencyContacts, useGuest, useMergeGuest, usePotentialDuplicates } from "../../features/guests/useGuests";
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
 import GuestAttendanceHistory from "./GuestAttendanceHistory";
 import GuestSuspensionsPanel from "./GuestSuspensionsPanel";
 import GuestProfileHeader from "./GuestProfileHeader";
+import GuestSurveyPanel from "./GuestSurveyPanel";
+import GuestStayHistory from "./GuestStayHistory";
+import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
+import "./guest-profile.css";
 
 export default function GuestProfilePage() {
   const navigate = useNavigate();
@@ -105,12 +109,12 @@ export default function GuestProfilePage() {
   }
 
   return (
-    <div className="w-full p-6">
+    <div className="guest-profile-page">
       {/* Back button */}
       <button
         type="button"
         onClick={() => navigate({ to: backTo })}
-        className="mb-6 flex cursor-pointer items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
+        className="guest-profile-back"
       >
         <ArrowLeft size={18} />
         {backLabel}
@@ -118,35 +122,44 @@ export default function GuestProfilePage() {
 
       <GuestProfileHeader guest={guest} onEdit={() => setShowEditModal(true)} />
 
-      <div className="mb-6 flex flex-wrap gap-2 border-b border-gray-200 pb-4">
+      <div className="guest-profile-tabs">
         {profileTabs.map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setActiveTab(tab)}
-            className={`cursor-pointer rounded-md px-3 py-2 text-sm ${activeTab === tab ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
+            className={`guest-profile-tab${activeTab === tab ? " guest-profile-tab--active" : ""}`}
           >
             {tab}
           </button>
         ))}
       </div>
 
-      {activeTab === "Profile" && <div className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-6 text-lg font-semibold text-gray-900">Guest Information</h2>
+      {activeTab === "Profile" && <div className="guest-profile-panel">
+        <h2 className="guest-profile-panel__title">Guest Information</h2>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div><p className="mb-1 text-sm text-gray-500">Preferred name</p><p className="font-medium text-gray-900">{guest.preferredName ?? "Not recorded"}</p></div>
-          <div><p className="mb-1 text-sm text-gray-500">Full Name</p><p className="font-medium text-gray-900">{guest.name}</p></div>
-          <div><p className="mb-1 text-sm text-gray-500">Guest ID</p><p className="font-medium text-gray-900">{guest.id}</p></div>
-          <div><p className="mb-1 text-sm text-gray-500">Middle name(s)</p><p className="font-medium text-gray-900">{guest.middleNames ?? "Not recorded"}</p></div>
-          <div><p className="mb-1 text-sm text-gray-500">Date of birth</p><p className="font-medium text-gray-900">{guest.dateOfBirth ?? "Not recorded"}</p></div>
-          <div><p className="mb-1 text-sm text-gray-500">Gender</p><p className="font-medium text-gray-900">{guest.gender ?? "Not recorded"}</p></div>
-          <div><p className="mb-1 text-sm text-gray-500">Assigned room</p><p className="font-medium text-gray-900">{guest.assignedRoom ?? "Not assigned"}</p></div>
-          <div><p className="mb-1 text-sm text-gray-500">Disability affects movement</p><p className="font-medium text-gray-900">{guest.disabilityAffectsMovement ? "Yes" : "No"}</p>{guest.disabilityAffectsMovement && guest.mobilityDisabilityDetails && <p className="mt-1 text-sm text-gray-700">{guest.mobilityDisabilityDetails}</p>}</div>
+        <div className="guest-profile-details">
+          <div><p className="guest-profile-details__label">Name</p><p className="guest-profile-details__value">{guest.name}</p></div>
+          <div><p className="guest-profile-details__label">Preferred name</p><p className="guest-profile-details__value">{guest.preferredName ?? "Not recorded"}</p></div>
+          <div><p className="guest-profile-details__label">Date of birth</p><p className="guest-profile-details__value">{guest.dateOfBirth ?? "Not recorded"}</p></div>
+          <div><p className="guest-profile-details__label">Gender</p><p className="guest-profile-details__value">{guest.gender ?? "Not recorded"}</p></div>
+          <div><p className="guest-profile-details__label">Disability affects movement</p><p className="guest-profile-details__value">{guest.disabilityAffectsMovement ? "Yes" : "No"}</p>{guest.disabilityAffectsMovement && <p className="mt-1 text-sm text-gray-700">{guest.mobilityDisabilityDetails ?? "No disability note recorded."}</p>}</div>
         </div>
       </div>}
 
-      {activeTab === "Profile" && <GuestAttendanceHistory guestId={guest.id} />}
+      {activeTab === "Profile" && (
+        <GuestStayHistory guestId={guest.id} />
+      )}
+      {activeTab === "Profile" && (
+        <div className="mt-6">
+          <GuestAttendanceHistory guestId={guest.id} />
+        </div>
+      )}
+      {activeTab === "Profile" && (
+        <div className="mt-6">
+          <GuestProgramsPanel guestId={guest.id} />
+        </div>
+      )}
 
       {activeTab === "Emergency Contacts" && <div className="rounded-lg border border-gray-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-semibold text-gray-900">Emergency Contacts</h2>
@@ -171,9 +184,17 @@ export default function GuestProfilePage() {
 
       {activeTab === "Suspension" && <GuestSuspensionsPanel guestId={guest.id} />}
 
-      {["Third Party Verification Letter", "Guest Survey"].includes(activeTab) && <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
-        This section is reserved for the next approved workflow.
-      </div>}
+
+      {activeTab === "Guest Survey" && (
+        <GuestSurveyPanel key={`survey-${guest.id}`} guestId={guest.id} />
+      )}
+
+      {activeTab === "Third Party Verification Letter" && (
+        <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
+          This section is reserved for the next approved workflow.
+        </div>
+      )}
+
 
       {activeTab === "Delete" && <div className="rounded-lg border border-red-200 bg-red-50 p-6">
         <h2 className="mb-3 text-lg font-semibold text-red-900">Delete Guest</h2>

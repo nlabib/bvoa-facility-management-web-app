@@ -9,8 +9,9 @@ import {
 import { AuthLayout } from "../layouts/AuthLayout";
 import { MainLayout } from "../layouts/MainLayout";
 
-import LoginPage from "../pages/LoginPage";
+import LoginPage, { type LoginSearch } from "../pages/LoginPage";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
+import FacilitySelectionPage from "../pages/FacilitySelectionPage";
 import DashboardPage from "../pages/DashboardPage";
 import ReportingPage from "../pages/ReportingPage";
 import ActivityLogPage from "../pages/ActivityLogPage";
@@ -21,8 +22,10 @@ import AdminPage from "../pages/AdminPage";
 import StorageBinsPage from "../pages/StorageBinsPage";
 import RoomsPage from "../pages/RoomsPage";
 import RoomDetailsPage from "../pages/RoomDetailsPage";
+import PartnerProgramsPage from "../features/programs/PartnerProgramsPage";
 import { getCurrentStaffMember } from "../services/auth";
 import { getAdminAccess } from "../api/adminAccessApi";
+import { facilityId } from "../services/rpc";
 
 // Root route
 const rootRoute = createRootRoute({
@@ -46,6 +49,7 @@ const mainLayoutRoute = createRoute({
     } catch {
       throw redirect({ to: "/login" });
     }
+    if (facilityId === null) throw redirect({ to: "/select-facility" });
   },
 });
 
@@ -63,13 +67,30 @@ const loginRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
   path: "/login",
   component: LoginPage,
+  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+    view: search.view === "forgot" ? "forgot" : undefined,
+    notice: search.notice === "passwordReset" ? "passwordReset" : undefined,
+  }),
 });
 
-// Opened from the password-reset email.
+// Opened from the password-reset email. Public: the link itself signs the person in.
 const resetPasswordRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
   path: "/reset-password",
   component: ResetPasswordPage,
+});
+
+const facilitySelectionRoute = createRoute({
+  getParentRoute: () => authLayoutRoute,
+  path: "/select-facility",
+  component: FacilitySelectionPage,
+  beforeLoad: async () => {
+    try {
+      await getCurrentStaffMember();
+    } catch {
+      throw redirect({ to: "/login" });
+    }
+  },
 });
 
 // Application routes
@@ -101,10 +122,10 @@ const guestProfileRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/guests/$guestId",
   component: GuestProfilePage,
-  validateSearch: (search: Record<string, unknown>): { from?: "guest-list"; tab?: "Suspension" } => ({
+  validateSearch: (search: Record<string, unknown>): { from?: "guest-list"; tab?: "Suspension" | "Delete" } => ({
     from: search.from === "guest-list" ? "guest-list" : undefined,
     // Lets "Apply Suspension" buttons elsewhere open the profile on that tab.
-    tab: search.tab === "Suspension" ? "Suspension" : undefined,
+    tab: search.tab === "Suspension" || search.tab === "Delete" ? search.tab : undefined,
   }),
 });
 
@@ -144,12 +165,19 @@ const roomDetailsRoute = createRoute({
   component: RoomDetailsPage,
 });
 
+const partnerProgramsRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/partner-programs",
+  component: PartnerProgramsPage,
+});
+
 // Combine routes
 const routeTree = rootRoute.addChildren([
   indexRoute,
   authLayoutRoute.addChildren([
     loginRoute,
     resetPasswordRoute,
+    facilitySelectionRoute,
   ]),
   mainLayoutRoute.addChildren([
     dashboardRoute,
@@ -162,6 +190,7 @@ const routeTree = rootRoute.addChildren([
     storageBinsRoute,
     roomsRoute,
     roomDetailsRoute,
+    partnerProgramsRoute,
   ]),
 ]);
 

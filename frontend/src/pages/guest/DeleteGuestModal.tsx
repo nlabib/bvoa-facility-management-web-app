@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import "./guest-dialog.css";
 
 interface DeleteGuestModalProps {
   isOpen: boolean;
@@ -20,18 +21,18 @@ export default function DeleteGuestModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="guest-dialog-overlay">
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="delete-guest-title"
         aria-describedby="delete-guest-description"
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className="guest-dialog"
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="guest-dialog__header">
           <h2
             id="delete-guest-title"
-            className="text-xl font-semibold text-gray-900"
+            className="guest-dialog__title"
           >
             Delete Guest
           </h2>
@@ -40,7 +41,7 @@ export default function DeleteGuestModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="cursor-pointer text-gray-500 hover:text-gray-900"
+            className="guest-dialog__close"
           >
             <X size={20} />
           </button>
@@ -48,25 +49,25 @@ export default function DeleteGuestModal({
 
         <p
           id="delete-guest-description"
-          className="mb-6 text-sm text-gray-600"
+          className="guest-dialog__copy"
         >
           Are you sure you want to delete{" "}
-          <span className="font-semibold">{guestName}</span>?
+          <strong>{guestName}</strong>?
           This action cannot be undone.
         </p>
 
         {errorMessage && (
-          <p role="alert" className="mb-4 text-sm text-red-600">
+          <p role="alert" className="guest-dialog__error">
             {errorMessage}
           </p>
         )}
 
-        <div className="flex justify-end gap-3">
+        <div className="guest-dialog__actions">
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="cursor-pointer rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="guest-dialog__button"
           >
             Cancel
           </button>
@@ -75,7 +76,7 @@ export default function DeleteGuestModal({
             type="button"
             onClick={onConfirm}
             disabled={isPending}
-            className="cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="guest-dialog__button guest-dialog__button--danger"
           >
             {isPending ? "Deleting..." : "Delete Guest"}
           </button>

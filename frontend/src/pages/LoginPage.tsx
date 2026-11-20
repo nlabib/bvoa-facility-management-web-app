@@ -1,5 +1,5 @@
-import { useNavigate } from "@tanstack/react-router";
-import { MailCheck } from "lucide-react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { CircleCheck, MailCheck } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import {
   AuthHeader,
@@ -12,6 +12,7 @@ import {
   SubmitButton,
 } from "../components/auth/AuthUi";
 import { sendPasswordReset, signIn, signUp } from "../services/auth";
+import { clearSelectedFacility } from "../services/rpc";
 import {
   authErrorMessage,
   MIN_PASSWORD_LENGTH,
@@ -21,10 +22,18 @@ import {
 
 type View = AuthMode | "forgot" | "checkEmail" | "resetSent";
 
+/** /login?view=forgot opens the reset form; ?notice=passwordReset confirms a new password. */
+export interface LoginSearch {
+  view?: "forgot";
+  notice?: "passwordReset";
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const ids = useId();
-  const [view, setView] = useState<View>("signIn");
+  const search: LoginSearch = useSearch({ strict: false });
+  const [view, setView] = useState<View>(search.view === "forgot" ? "forgot" : "signIn");
+  const [notice, setNotice] = useState(search.notice === "passwordReset");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [mismatch, setMismatch] = useState(false);
@@ -33,13 +42,14 @@ export default function LoginPage() {
 
   const switchTo = (next: View) => {
     setView(next);
+    setNotice(false);
     setError(null);
     setMismatch(false);
     setShowPassword(false);
   };
 
   const emailField = (
-    <div className="space-y-1.5">
+    <div className="auth-field">
       <FieldLabel htmlFor={`${ids}-email`}>Email</FieldLabel>
       <input
         id={`${ids}-email`}
@@ -81,7 +91,7 @@ export default function LoginPage() {
             isReset
               ? [
                   "Open the email and click the reset link.",
-                  "Choose a new password. You'll be signed in right after.",
+                  "Choose a new password, then sign in with it.",
                 ]
               : [
                   "Open the email and click the confirmation link.",
@@ -112,12 +122,12 @@ export default function LoginPage() {
     return (
       <div>
         <AuthHeader />
-        <form onSubmit={handleReset} aria-labelledby={`${ids}-forgot-heading`} className="space-y-5">
+        <form onSubmit={handleReset} aria-labelledby={`${ids}-forgot-heading`} className="auth-form">
           <div>
-            <h1 id={`${ids}-forgot-heading`} className="text-2xl font-bold text-gray-900">
+            <h1 id={`${ids}-forgot-heading`} className="auth-form__heading">
               Reset your password
             </h1>
-            <p className="mt-1 text-base text-gray-600">
+            <p className="auth-form__copy">
               Enter your work email and we'll send you a link to choose a new password.
             </p>
           </div>
@@ -126,7 +136,7 @@ export default function LoginPage() {
           <SubmitButton busy={isSubmitting} busyText="Sending link…">
             Send reset link
           </SubmitButton>
-          <p className="text-center text-base text-gray-600">
+          <p className="auth-footer">
             Remembered it?{" "}
             <button type="button" onClick={() => switchTo("signIn")} className={linkButtonClass}>
               Back to sign in
@@ -160,11 +170,13 @@ export default function LoginPage() {
     try {
       if (mode === "signIn") {
         await signIn(email, password);
-        await navigate({ to: "/dashboard" });
+        clearSelectedFacility();
+        await navigate({ to: "/select-facility" });
       } else {
         const signedIn = await signUp(email, password);
         if (signedIn) {
-          await navigate({ to: "/dashboard" });
+          clearSelectedFacility();
+          await navigate({ to: "/select-facility" });
         } else {
           setView("checkEmail");
         }
@@ -180,7 +192,7 @@ export default function LoginPage() {
     <div>
       <AuthHeader />
 
-      <div role="group" aria-label="Sign in or create an account" className="mb-6 grid grid-cols-2 rounded-lg bg-gray-100 p-1">
+      <div role="group" aria-label="Sign in or create an account" className="auth-mode-tabs">
         {(["signIn", "signUp"] as const).map((tab) => (
           <button
             key={tab}
@@ -188,8 +200,7 @@ export default function LoginPage() {
             aria-pressed={mode === tab}
             onClick={() => switchTo(tab)}
             className={
-              "min-h-11 cursor-pointer rounded-md text-base font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 " +
-              (mode === tab ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900")
+              `auth-mode-tab${mode === tab ? " auth-mode-tab--active" : ""}`
             }
           >
             {tab === "signIn" ? "Sign in" : "Create account"}
@@ -197,27 +208,34 @@ export default function LoginPage() {
         ))}
       </div>
 
-      <form key={mode} aria-labelledby={`${ids}-heading`} onSubmit={handleSubmit} className="space-y-5">
+      <form key={mode} aria-labelledby={`${ids}-heading`} onSubmit={handleSubmit} className="auth-form">
         <div>
-          <h1 id={`${ids}-heading`} className="text-2xl font-bold text-gray-900">
+          <h1 id={`${ids}-heading`} className="auth-form__heading">
             {mode === "signIn" ? "Welcome back" : "Create your staff account"}
           </h1>
-          <p className="mt-1 text-base text-gray-600">
+          <p className="auth-form__copy">
             {mode === "signIn"
               ? "Sign in with your work email."
               : "An administrator will approve your account before you can see guest data."}
           </p>
         </div>
 
+        {notice && !error && (
+          <div role="status" className="auth-alert auth-alert--success">
+            <CircleCheck aria-hidden="true" className="auth-alert__icon" />
+            <span>Your password was changed. Sign in with your new password.</span>
+          </div>
+        )}
+
         <FormError message={error} />
 
         {emailField}
 
-        <div className="space-y-1.5">
-          <div className="flex items-baseline justify-between gap-2">
+        <div className="auth-field">
+          <div className="auth-label-row">
             <FieldLabel htmlFor={`${ids}-password`}>Password</FieldLabel>
             {mode === "signIn" && (
-              <button type="button" onClick={() => switchTo("forgot")} className={`${linkButtonClass} text-base`}>
+              <button type="button" onClick={() => switchTo("forgot")} className={linkButtonClass}>
                 Forgot password?
               </button>
             )}
@@ -235,14 +253,14 @@ export default function LoginPage() {
             aria-describedby={mode === "signUp" ? `${ids}-password-hint` : undefined}
           />
           {mode === "signUp" && (
-            <p id={`${ids}-password-hint`} className="text-sm text-gray-600">
+            <p id={`${ids}-password-hint`} className="auth-hint">
               At least {MIN_PASSWORD_LENGTH} characters.
             </p>
           )}
         </div>
 
         {mode === "signUp" && (
-          <div className="space-y-1.5">
+          <div className="auth-field">
             <FieldLabel htmlFor={`${ids}-confirm`}>Confirm password</FieldLabel>
             <input
               id={`${ids}-confirm`}
@@ -262,7 +280,7 @@ export default function LoginPage() {
           {mode === "signIn" ? "Sign in" : "Create account"}
         </SubmitButton>
 
-        <p className="text-center text-base text-gray-600">
+        <p className="auth-footer">
           {mode === "signIn" ? "New staff member? " : "Already have an account? "}
           <button
             type="button"
@@ -278,7 +296,7 @@ export default function LoginPage() {
 }
 
 function Strong({ children }: { children: ReactNode }) {
-  return <span className="font-medium break-all text-gray-900">{children}</span>;
+  return <span className="auth-strong">{children}</span>;
 }
 
 function CheckEmail({ intro, steps, onBack }: { intro: ReactNode; steps: string[]; onBack: () => void }) {
@@ -286,25 +304,25 @@ function CheckEmail({ intro, steps, onBack }: { intro: ReactNode; steps: string[
   useEffect(() => headingRef.current?.focus(), []);
 
   return (
-    <section role="status" aria-labelledby="check-email-heading" className="text-center">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-green-700">
+    <section role="status" aria-labelledby="check-email-heading" className="auth-centered">
+      <div className="auth-status-icon">
         <MailCheck aria-hidden="true" size={28} />
       </div>
       <h1
         id="check-email-heading"
         ref={headingRef}
         tabIndex={-1}
-        className="mt-4 text-2xl font-bold text-gray-900 focus:outline-none"
+        className="auth-centered__heading"
       >
         Check your email
       </h1>
-      <p className="mt-2 text-base text-gray-600">{intro}</p>
-      <ol className="mt-6 space-y-3 text-left text-base text-gray-700">
+      <p className="auth-centered__copy">{intro}</p>
+      <ol className="auth-steps">
         {steps.map((step, i) => (
-          <li key={step} className="flex gap-3">
+          <li key={step} className="auth-step">
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700"
+              className="auth-step__number"
             >
               {i + 1}
             </span>
@@ -312,7 +330,7 @@ function CheckEmail({ intro, steps, onBack }: { intro: ReactNode; steps: string[
           </li>
         ))}
       </ol>
-      <button type="button" onClick={onBack} className={`${primaryButtonClass} mt-8`}>
+      <button type="button" onClick={onBack} className={`${primaryButtonClass} auth-primary-button--spaced`}>
         Back to sign in
       </button>
     </section>

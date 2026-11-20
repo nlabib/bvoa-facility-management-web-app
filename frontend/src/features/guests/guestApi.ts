@@ -1,4 +1,4 @@
-import { facilityId, rpc } from "../services/rpc";
+import { facilityId, rpc } from "../../services/rpc";
 
 export interface Guest {
     id: number;
@@ -29,6 +29,7 @@ export interface CreateGuestInput {
     preferredName?: string | null;
     middleNames?: string | null;
     lastName: string;
+    gender?: string | null;
 }
 
 export type UpdateGuestInput = Omit<Guest, "id" | "name">;
