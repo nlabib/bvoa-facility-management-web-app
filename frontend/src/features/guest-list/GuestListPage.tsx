@@ -10,8 +10,9 @@ import { GuestListNotesPanel } from "./GuestListNotesPanel";
 import { GuestListAttendancePanel } from "./GuestListAttendancePanel";
 import { BinReassignmentDialog, RemoveGuestDialog, StatusChangeDialog } from "./GuestListDialogs";
 import { GuestListPrintTable, GuestListTable } from "./GuestListTable";
-import { currentServiceDate, displayDate, statusClearsBin, today } from "./workflow";
+import { currentServiceDate, displayDate, formatStatus, statusClearsBin, today } from "./workflow";
 import { useCreateGuest } from "../guests/useGuests";
+import { getActivitiesOn } from "../../api/activityApi";
 import "./guest-list.css";
 
 export default function GuestListPage() {
@@ -27,9 +28,11 @@ export default function GuestListPage() {
   const [removalCandidate, setRemovalCandidate] = useState<Reservation | null>(null);
   const [statusChangeCandidate, setStatusChangeCandidate] = useState<{ reservation: Reservation; status: string } | null>(null);
   const [binChangeCandidate, setBinChangeCandidate] = useState<{ reservation: Reservation; storageBinId: number | null } | null>(null);
+  const [statusFilters, setStatusFilters] = useState<string[]>([]);
   const queryClient = useQueryClient();
   const queryKey = ["reservations", serviceDate];
   const list = useQuery({ queryKey, queryFn: () => getReservations(serviceDate) });
+  const activities = useQuery({ queryKey: ["activities", "day", serviceDate], queryFn: () => getActivitiesOn(serviceDate) });
   const bins = useQuery({ queryKey: ["storage-bins"], queryFn: getStorageBins });
   const rooms = useQuery({ queryKey: ["rooms"], queryFn: getRooms });
   const access = useQuery({ queryKey: ["facility-admin-access"], queryFn: getAdminAccess, retry: false });
@@ -71,7 +74,25 @@ export default function GuestListPage() {
   const createGuestProfile = useCreateGuest();
   const saveNote = useMutation({ mutationFn: (reservation: Reservation) => updateReservation(reservation.reservationId, { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: reservation.lateArrivalReason ?? "", notes: noteDraft }), onSuccess: () => { setNotesFor(null); setNoteDraft(""); refresh(); } });
   const reservations = list.data ?? [];
+  const statusCounts = reservations.reduce<Map<string, number>>((counts, reservation) => {
+    counts.set(reservation.status, (counts.get(reservation.status) ?? 0) + 1);
+    return counts;
+  }, new Map());
+  const sortedStatusCounts = [...statusCounts.entries()].sort((first, second) => second[1] - first[1] || first[0].localeCompare(second[0]));
+  const sortedReservations = [...reservations].sort((first, second) => {
+    const checkInOrder = (reservation: Reservation) => reservation.confirmationCount === 1 ? 0 : reservation.confirmationCount === 0 ? 1 : 2;
+    return checkInOrder(first) - checkInOrder(second);
+  });
+  const visibleReservations = statusFilters.length === 0
+    ? sortedReservations
+    : sortedReservations.filter((reservation) => statusFilters.includes(reservation.status));
   const listedGuestIds = new Set(reservations.flatMap((reservation) => reservation.listedGuestId === null ? [] : [reservation.listedGuestId]));
+
+  function toggleStatusFilter(statusValue: string) {
+    setStatusFilters((filters) => filters.includes(statusValue)
+      ? filters.filter((filter) => filter !== statusValue)
+      : [...filters, statusValue]);
+  }
 
   async function createAndAdd(name: string) {
     const parts = name.trim().split(/\s+/);
@@ -108,10 +129,10 @@ export default function GuestListPage() {
   }
 
   return <main className="guest-list-print-root w-full p-6">
-    <GuestListPrintTable reservations={reservations} title={`Guest List for ${displayDate(serviceDate)}`} />
+    <GuestListPrintTable reservations={visibleReservations} activities={activities.data ?? []} title={`Guest List for ${displayDate(serviceDate)}`} />
     <div className="guest-list-screen guest-list-grid">
       <div className="guest-list-toolbar"><h1 className="text-2xl font-semibold">Guest List for {displayDate(serviceDate)}</h1>
-        <button type="button" onClick={() => window.print()} className="guest-list-print-button print:hidden">Print list</button>
+        <button type="button" disabled={activities.isLoading} onClick={() => window.print()} className="guest-list-print-button print:hidden disabled:cursor-not-allowed disabled:opacity-50">{activities.isLoading ? "Loading event details…" : "Print list"}</button>
         <div className="print:hidden ml-auto flex items-center gap-2"><label className="flex items-center gap-2 text-sm">Date<input aria-label="Guest list date" type="date" value={requestedDate} max={latestDate} onChange={(event) => setRequestedDate(event.target.value)} className="guest-list-select" /></label>
           <button type="button" disabled={!requestedDate || requestedFuture} title={requestedFuture ? "This date's Guest List opens at 12:00 PM Eastern that day" : undefined} onClick={() => setServiceDate(requestedDate)} className="guest-list-date-button disabled:cursor-not-allowed disabled:opacity-50">Go</button>
         </div>
@@ -120,7 +141,14 @@ export default function GuestListPage() {
       {list.isLoading && <p>Loading guest list…</p>}{list.isError && <p className="text-red-600">Could not load the guest list.</p>}
       {!list.isLoading && !list.isError && <>
         {rooms.isError && access.data?.canConfigureFacility && <p role="alert" className="mb-2 text-sm text-red-600">Could not load rooms for assignment.</p>}
-        <GuestListTable reservations={reservations} bins={bins.data ?? []} rooms={rooms.data ?? []} canAssignRooms={access.data?.canConfigureFacility === true && serviceDate === latestDate} roomPending={room.isPending || rooms.isPending} roomsError={rooms.isError} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={changeBin} onRoomChange={(reservation, roomId) => room.mutate({ reservationId: reservation.reservationId, roomId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />
+        {reservations.length > 0 && <div className="guest-list-filters print:hidden">
+          <p className="guest-list-filters__copy">Filter guests by status — select one or more status counts.</p>
+          <div className="guest-list-filter-list">
+            {sortedStatusCounts.map(([statusValue, count]) => <button key={statusValue} type="button" onClick={() => toggleStatusFilter(statusValue)} aria-pressed={statusFilters.includes(statusValue)} className={`guest-list-filter${statusFilters.includes(statusValue) ? " guest-list-filter--active" : ""}`}>{formatStatus(statusValue)} · {count}</button>)}
+            <button type="button" onClick={() => setStatusFilters([])} disabled={statusFilters.length === 0} aria-hidden={statusFilters.length === 0} tabIndex={statusFilters.length === 0 ? -1 : undefined} className={`guest-list-clear-filters${statusFilters.length === 0 ? " guest-list-clear-filters--hidden" : ""}`}>Clear filters</button>
+          </div>
+        </div>}
+        <GuestListTable reservations={visibleReservations} bins={bins.data ?? []} rooms={rooms.data ?? []} canAssignRooms={access.data?.canConfigureFacility === true && serviceDate === latestDate} roomPending={room.isPending || rooms.isPending} roomsError={rooms.isError} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={changeBin} onRoomChange={(reservation, roomId) => room.mutate({ reservationId: reservation.reservationId, roomId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />
         {room.isError && <p role="alert" className="mt-2 text-sm text-red-600">Could not assign the guest to the selected room.</p>}
       </>}
       </section><aside className="guest-list-sidebar print:hidden"><GuestListSearch listedGuestIds={listedGuestIds} onAddExisting={async (id, name) => { await create.mutateAsync({ requestedName: name, guestProfileId: id }); }} onCreate={createAndAdd} />

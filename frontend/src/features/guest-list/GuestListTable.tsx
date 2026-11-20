@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { Reservation, ReservationInput, StorageBinOption } from "../../api/reservationApi";
 import type { RoomListItem } from "../../api/roomApi";
 import { getActiveSuspensions } from "../../api/suspensionApi";
+import type { ActivityRecord } from "../../api/activityApi";
 import { GuestListEntryEditor } from "./GuestListEntryEditor";
 import { canSelectBin, currentServiceDate, formatLateArrivalReason, formatStatus, selectableStatuses, showsCheckInConfirmation } from "./workflow";
 import GuestProgramsPanel from "../programs/GuestProgramsPanel";
@@ -35,6 +36,12 @@ function displayGuestListName(reservation: Reservation) {
     : `“${reservation.preferredName}”`;
 }
 
+function displayGuestListInfo(reservation: Reservation) {
+  const parts = [formatLateArrivalReason(reservation.lateArrivalReason)];
+  if (reservation.activeProgramNames?.length) parts.push(`Programs: ${reservation.activeProgramNames.join(", ")}`);
+  return parts.filter((part) => part !== "—").join(" · ") || "—";
+}
+
 function binIsReservedForAnotherProgram(bin: StorageBinOption, reservation: Reservation) {
   // Older cached Guest List payloads may not yet have this field. Treat a
   // missing membership list as no matching enrollment, which keeps the bin
@@ -45,9 +52,29 @@ function binIsReservedForAnotherProgram(bin: StorageBinOption, reservation: Rese
   return now < bin.checkInDeadline.slice(0, 5);
 }
 
-export function GuestListPrintTable({ reservations, title }: { reservations: Reservation[]; title: string }) {
+function compareBinOptions(first: StorageBinOption, second: StorageBinOption) {
+  const freshnessOrder = Number(second.linensFresh === true) - Number(first.linensFresh === true);
+  if (freshnessOrder !== 0) return freshnessOrder;
+
+  // A bin which has never been used belongs at the top of its freshness group.
+  const firstLastUsed = first.lastUsedDate ? Date.parse(`${first.lastUsedDate}T00:00:00Z`) : Number.NEGATIVE_INFINITY;
+  const secondLastUsed = second.lastUsedDate ? Date.parse(`${second.lastUsedDate}T00:00:00Z`) : Number.NEGATIVE_INFINITY;
+  if (firstLastUsed !== secondLastUsed) return firstLastUsed - secondLastUsed;
+
+  return first.label - second.label;
+}
+
+function displayEventAttendance(reservation: Reservation, activities: ActivityRecord[]) {
+  if (reservation.listedGuestId === null) return "—";
+  const attendedEvents = [...new Set(activities
+    .filter((activity) => activity.guestId === reservation.listedGuestId)
+    .map((activity) => activity.activityType))];
+  return attendedEvents.join(", ") || "—";
+}
+
+export function GuestListPrintTable({ reservations, activities, title }: { reservations: Reservation[]; activities: ActivityRecord[]; title: string }) {
   return <section className="hidden print:block"><h1 className="mb-4 text-2xl font-semibold">{title}</h1>
-    <table className="w-full border-collapse text-left text-sm"><thead><tr><th>Name</th><th>Info</th><th>Bin</th><th>Room</th><th>Status</th><th>Notes</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservationId}><td>{displayGuestListName(reservation)}</td><td>{formatLateArrivalReason(reservation.lateArrivalReason)}</td><td>{reservation.assignedBinLabel ?? (reservation.lastAssignedBinLabel ? `Unassigned (last assigned: Bin ${reservation.lastAssignedBinLabel})` : "Unassigned")}</td><td>{reservation.assignedRoomName ?? "Unassigned"}</td><td>{formatStatus(reservation.status)}</td><td>{reservation.notes || "—"}</td></tr>)}</tbody></table>
+    <table className="w-full border-collapse text-left text-sm"><thead><tr><th>Name</th><th>Info</th><th>Bin</th><th>Room</th><th>Status</th><th>Event Attendance</th><th>Notes</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservationId}><td>{displayGuestListName(reservation)}</td><td>{displayGuestListInfo(reservation)}</td><td>{reservation.assignedBinLabel ?? (reservation.lastAssignedBinLabel ? `Unassigned (last assigned: Bin ${reservation.lastAssignedBinLabel})` : "Unassigned")}</td><td>{reservation.assignedRoomName ?? "Unassigned"}</td><td>{formatStatus(reservation.status)}</td><td>{displayEventAttendance(reservation, activities)}</td><td>{reservation.notes || "—"}</td></tr>)}</tbody></table>
   </section>;
 }
 
@@ -70,10 +97,10 @@ export function GuestListTable({ reservations, bins, rooms, canAssignRooms, room
         <span className="guest-list-identity"><span>{displayGuestListName(reservation)}</span>{reservation.listedGuestId !== null && suspendedGuestIds.has(reservation.listedGuestId) && <span className="guest-list-suspension-status">(Currently suspended)</span>}{reservation.guestProfileDeleted && <span className="guest-list-profile-deleted">(Guest profile deleted)</span>}</span>
         <span className={`guest-list-confirmation${showsCheckInConfirmation(reservation.status) ? "" : " guest-list-confirmation-placeholder"}`} aria-hidden={!showsCheckInConfirmation(reservation.status)}>{showsCheckInConfirmation(reservation.status) ? (reservation.confirmationCount === 2 ? "Fully checked-in" : `Check-in confirmation: ${reservation.confirmationCount}/2`) : "Check-in confirmation: 0/2"}</span>
       </button></td>
-      <td className="guest-list-cell--muted">{formatLateArrivalReason(reservation.lateArrivalReason)}</td>
+      <td className="guest-list-cell--muted">{displayGuestListInfo(reservation)}</td>
       <td><select value={reservation.assignedBinId ?? (reservation.serviceDate < activeGuestListDate ? "" : reservation.binSelectionMade ? "unassigned" : "")} disabled={binPending || !canSelectBin(reservation.status)} onChange={(event) => onBinChange(reservation, event.target.value === "unassigned" ? null : Number(event.target.value))} className="guest-list-select guest-list-bin-select" aria-label={`Bin for ${reservation.requestedName}`}>
         <option value="" disabled>Select an option</option><option value="unassigned">Unassigned</option>
-        {bins.filter((storageBin) => !binIsReservedForAnotherProgram(storageBin, reservation) || storageBin.id === reservation.assignedBinId).map((storageBin) => <option key={storageBin.id} value={storageBin.id} disabled={!storageBin.available && storageBin.id !== reservation.assignedBinId}>Bin {storageBin.label}{storageBin.programName ? ` · ${storageBin.programName}` : ""}{storageBin.available || storageBin.id === reservation.assignedBinId ? "" : " (unavailable)"}</option>)}
+        {bins.filter((storageBin) => !binIsReservedForAnotherProgram(storageBin, reservation) || storageBin.id === reservation.assignedBinId).sort(compareBinOptions).map((storageBin) => <option key={storageBin.id} value={storageBin.id} disabled={!storageBin.available && storageBin.id !== reservation.assignedBinId}>Bin {storageBin.label}{storageBin.programName ? ` · ${storageBin.programName}` : ""}{storageBin.available || storageBin.id === reservation.assignedBinId ? "" : " (unavailable)"}</option>)}
       </select>
       {!reservation.assignedBinId && (reservation.lastBinWasUnassigned
         ? <span className="guest-list-last-bin">Last assigned: Unassigned</span>

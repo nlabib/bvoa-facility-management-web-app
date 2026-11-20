@@ -36,7 +36,7 @@ export default function FacilitySelectionPage() {
     <section aria-labelledby="facility-selection-heading">
       <div className="facility-selector__header">
         <div>
-          <h1 id="facility-selection-heading" className="facility-page__title">Select a facility</h1>
+          <h1 id="facility-selection-heading" className="facility-page__title">Select a Facility</h1>
           <p className="facility-page__intro">Choose a facility you are assigned to continue.</p>
         </div>
         <button

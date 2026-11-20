@@ -8,13 +8,13 @@ import {
 } from "../api/facilityConfigurationApi";
 import { getAdminAccess } from "../api/adminAccessApi";
 import StaffRoleManagement from "./admin/StaffRoleManagement";
+import EventManagement from "./admin/EventManagement";
 import "./admin/admin.css";
 
 interface FormState {
   name: string;
   address: string;
   binCount: string;
-  dinnerCutoffTime: string;
   suspensionRules: { key: number; reason: string; durationYears: string; durationMonths: string; durationDays: string; indefinite: boolean }[];
 }
 
@@ -23,7 +23,6 @@ function toForm(data: FacilityConfiguration): FormState {
     name: data.name,
     address: data.address ?? "",
     binCount: data.binCount != null ? String(data.binCount) : "",
-    dinnerCutoffTime: data.dinnerCutoffTime ?? "",
     suspensionRules: data.suspensionRules.map((rule, i) => ({
       key: i,
       reason: rule.reason,
@@ -85,7 +84,7 @@ function AdminConfigurationForm({
       name: form.name.trim(),
       address: form.address.trim() || null,
       binCount: form.binCount === "" ? null : Number(form.binCount),
-      dinnerCutoffTime: form.dinnerCutoffTime === "" ? null : form.dinnerCutoffTime,
+      dinnerCutoffTime: null,
       suspensionRules: form.suspensionRules
         .filter((rule) => rule.reason.trim() !== "" || rule.durationDays !== "")
         .map((rule) => ({
@@ -141,18 +140,6 @@ function AdminConfigurationForm({
               max={1000}
               value={form.binCount}
               onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, binCount: e.target.value })); }}
-              className="admin-config-input"
-            />
-          </div>
-          <div>
-            <label htmlFor="facility-dinner-cutoff" className="admin-config-label">
-              Dinner cutoff time
-            </label>
-            <input
-              id="facility-dinner-cutoff"
-              type="time"
-              value={form.dinnerCutoffTime}
-              onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, dinnerCutoffTime: e.target.value })); }}
               className="admin-config-input"
             />
           </div>
@@ -269,6 +256,7 @@ export default function AdminPage() {
     mutationFn: updateFacilityConfiguration,
     onSuccess: (saved) => {
       queryClient.setQueryData(["facility-configuration"], saved);
+      queryClient.setQueryData(["suspension-rules"], saved.suspensionRules);
       setFormKey((k) => k + 1);
     },
   });
@@ -320,6 +308,7 @@ export default function AdminPage() {
               ? mutation.error.response.data.message
               : "Could not save the configuration."}
           </p>}
+          <EventManagement />
         </>}
         </>
       )}

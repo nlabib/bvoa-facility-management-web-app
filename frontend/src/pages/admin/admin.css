@@ -30,6 +30,12 @@
 .admin-config-button:disabled { cursor: not-allowed; opacity: .5; }
 .admin-config-button--remove { min-height: 2.5rem; border: 1px solid #fca5a5; background: #fff; color: #b91c1c; font-weight: 500; }
 .admin-config-button--remove:hover { background: #fef2f2; }
+.admin-events__form { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; align-items: end; }
+.admin-events__days { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; font-size: .875rem; }
+.admin-events__days label { display: inline-flex; align-items: center; gap: .2rem; }
+.admin-events__actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+.admin-events__list { display: grid; gap: .75rem; margin-top: 1.5rem; }
+.admin-events__item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-top: 1px solid #e5e7eb; padding-top: .75rem; }
 .admin-dialog-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(0 0 0 / .4); }
 .admin-dialog { width: 100%; max-width: 28rem; border-radius: .5rem; background: #fff; padding: 1.5rem; box-shadow: 0 20px 25px rgb(0 0 0 / .15); }
 .admin-dialog__title { font-size: 1.125rem; font-weight: 600; }
@@ -53,6 +59,8 @@
 .admin-staff__panel-title--spaced { margin-bottom: 1rem; }
 .admin-staff__form { display: grid; gap: 1rem; margin-top: 1rem; }
 .admin-staff__form-grid { display: grid; gap: 1rem; }
+.admin-staff__account-form { align-items: end; }
+.admin-staff__account-form > div { display: flex; align-items: end; height: 100%; }
 .admin-staff__label, .admin-staff__legend { display: block; font-size: .875rem; font-weight: 500; }
 .admin-staff__legend { margin-bottom: .5rem; }
 .admin-staff__input, .admin-staff__textarea { width: 100%; margin-top: .25rem; border: 1px solid #d1d5db; border-radius: .375rem; padding: 0 .75rem; font-weight: 400; }

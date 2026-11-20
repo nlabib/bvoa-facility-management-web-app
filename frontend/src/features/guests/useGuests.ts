@@ -51,16 +51,15 @@ export function useDeleteGuest() {
 
   return useMutation({
     mutationFn: deleteGuest,
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["guests", "all"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["guests", "search"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["reservations"],
-      });
+    onSuccess: async (_, guestId) => {
+      // The guest-search page uses paginated keys ("guests", "page", ...),
+      // so invalidating only the legacy all/search keys leaves its visible
+      // results stale until the browser is refreshed.
+      queryClient.removeQueries({ queryKey: ["guests", guestId] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["guests"] }),
+        queryClient.invalidateQueries({ queryKey: ["reservations"] }),
+      ]);
     },
   });
 }

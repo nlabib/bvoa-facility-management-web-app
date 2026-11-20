@@ -64,7 +64,7 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="room-name" className="block text-sm font-medium">Room name</label>
+            <label htmlFor="room-name" className="block text-sm font-medium">Room Name</label>
             <input
               id="room-name"
               type="text"
@@ -78,7 +78,7 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
           </div>
 
           <div>
-            <label htmlFor="room-gender" className="block text-sm font-medium">Room gender</label>
+            <label htmlFor="room-gender" className="block text-sm font-medium">Room Gender</label>
             <select
               id="room-gender"
               value={gender}
@@ -87,12 +87,12 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
             >
               <option value="">Unspecified</option>
               {genderOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-              <option value={otherGenderOption}>Another identity not listed</option>
+              <option value={otherGenderOption}>Another Identity Not Listed</option>
             </select>
           </div>
 
           {gender === otherGenderOption && <div>
-            <label htmlFor="room-custom-gender" className="block text-sm font-medium">Another identity not listed</label>
+            <label htmlFor="room-custom-gender" className="block text-sm font-medium">Another Identity Not Listed</label>
             <input id="room-custom-gender" value={customGender} onChange={(event) => setCustomGender(event.target.value)} required maxLength={50} className="mt-1 h-10 w-full rounded-md border px-3" />
           </div>}
 

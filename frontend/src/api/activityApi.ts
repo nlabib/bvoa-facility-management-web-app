@@ -1,12 +1,8 @@
 import { rpc } from "../services/rpc";
 
-/** Services and events staff record attendance for. */
-export const activityTypes = ["Shower", "Laundry", "Movie", "Art", "Dinner", "Breakfast"];
-
-/** Uses the staff-facing label while comparisons remain case-insensitive. */
+/** Activity names are stored as configured event names. */
 export function displayActivityType(activityType: string): string {
-  return activityTypes.find((type) => type.localeCompare(activityType, undefined, { sensitivity: "accent" }) === 0)
-    ?? activityType;
+  return activityType;
 }
 
 export interface ActivityRecord {
