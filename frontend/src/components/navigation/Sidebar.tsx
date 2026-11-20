@@ -111,12 +111,13 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
             <Link
               to="/linen-tracking"
               onClick={onClose}
-              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+              className="app-sidebar__link"
             >
               Linen Tracking
             </Link>
           </li>
-          <li className="mb-2">
+
+          <li className="app-sidebar__item">
             <Link
               to="/activities"
               onClick={onClose}
