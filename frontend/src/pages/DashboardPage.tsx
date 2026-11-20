@@ -164,14 +164,9 @@ export default function DashboardPage() {
             {binsAvailable}/{binsTotal}
           </span>
         </Link>
-        <button
-          type="button"
-          disabled
-          title="Bed assignment isn't available yet"
-          className={`${tileClass} cursor-not-allowed opacity-60 hover:bg-[#41445b]`}
-        >
-          Bed Assignment
-        </button>
+        <Link to="/suspensions" className={tileClass}>
+          Suspension Management
+        </Link>
         <Link to="/guests" className={tileClass}>
           Guest Search
         </Link>
