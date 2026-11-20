@@ -77,4 +77,10 @@ END;
 $$;
 
 REVOKE EXECUTE ON FUNCTION get_guest_stay_history(bigint, bigint) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION get_guest_stay_history(bigint, bigint) TO authenticated;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        GRANT EXECUTE ON FUNCTION get_guest_stay_history(bigint, bigint) TO authenticated;
+    END IF;
+END;
+$$;

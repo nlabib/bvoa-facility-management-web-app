@@ -24,4 +24,10 @@ END;
 $$;
 
 REVOKE EXECUTE ON FUNCTION mark_all_available_storage_bins_clean(bigint) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION mark_all_available_storage_bins_clean(bigint) TO authenticated;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        GRANT EXECUTE ON FUNCTION mark_all_available_storage_bins_clean(bigint) TO authenticated;
+    END IF;
+END;
+$$;

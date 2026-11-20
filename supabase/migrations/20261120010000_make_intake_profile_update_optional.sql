@@ -60,4 +60,10 @@ END;
 $$;
 
 REVOKE EXECUTE ON FUNCTION submit_intake_survey(bigint, bigint, jsonb, boolean) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION submit_intake_survey(bigint, bigint, jsonb, boolean) TO authenticated;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        GRANT EXECUTE ON FUNCTION submit_intake_survey(bigint, bigint, jsonb, boolean) TO authenticated;
+    END IF;
+END;
+$$;
