@@ -1,4 +1,4 @@
-import { useEffect, useState, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { displayActivityType, getActivitiesOn, recordActivity, removeActivity, type ActivityRecord } from "../api/activityApi";
 import { getActiveAttendanceEvents } from "../api/eventApi";
@@ -27,10 +27,10 @@ export default function ActivityLogPage() {
     queryFn: () => getActivitiesOn(date),
   });
   const attendanceEvents = useQuery({ queryKey: ["active-attendance-events", date], queryFn: () => getActiveAttendanceEvents(date) });
-  useEffect(() => {
-    const available = attendanceEvents.data ?? [];
-    if (!available.some((event) => event.name === activityType)) setActivityType(available[0]?.name ?? "");
-  }, [activityType, attendanceEvents.data]);
+  const availableEvents = attendanceEvents.data ?? [];
+  const selectedActivityType = availableEvents.some((event) => event.name === activityType)
+    ? activityType
+    : availableEvents[0]?.name ?? "";
 
   const guestSearch = useGuestSearch(
     guestTerm.trim(),
@@ -46,7 +46,7 @@ export default function ActivityLogPage() {
   const suspendedGuestIds = new Set((activeSuspensions.data ?? []).map((suspension) => suspension.guestId));
 
   const record = useMutation({
-    mutationFn: () => recordActivity(selectedGuest!.id, activityType, date),
+    mutationFn: () => recordActivity(selectedGuest!.id, selectedActivityType, date),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities"] });
       setSelectedGuest(null);
@@ -77,7 +77,7 @@ export default function ActivityLogPage() {
       .filter((record) => record.guestId === selectedGuest?.id)
       .map((record) => record.activityType.toLocaleLowerCase()),
   );
-  const selectedActivityAlreadyRecorded = alreadyRecorded.has(activityType.toLocaleLowerCase());
+  const selectedActivityAlreadyRecorded = alreadyRecorded.has(selectedActivityType.toLocaleLowerCase());
   const counts = records.reduce<Map<string, number>>((map, r) => {
     const type = displayActivityType(r.activityType);
     map.set(type, (map.get(type) ?? 0) + 1);
@@ -158,7 +158,7 @@ export default function ActivityLogPage() {
             <label className="activities-label">
               Event
               <select
-                value={activityType}
+                value={selectedActivityType}
                 onChange={(event) => setActivityType(event.target.value)}
                 className="activities-select"
               >
@@ -182,7 +182,7 @@ export default function ActivityLogPage() {
 
             <button
               type="submit"
-              disabled={!selectedGuest || !activityType || selectedActivityAlreadyRecorded || record.isPending}
+              disabled={!selectedGuest || !selectedActivityType || selectedActivityAlreadyRecorded || record.isPending}
               className="activities-submit"
             >
               {record.isPending ? "Saving…" : "Record attendance"}
