@@ -13,7 +13,7 @@ import LoginPage, { type LoginSearch } from "../pages/LoginPage";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
 import FacilitySelectionPage from "../pages/FacilitySelectionPage";
 import DashboardPage from "../pages/DashboardPage";
-import FacilityReportingPage from "../pages/FacilityReportingPage";
+import ReportingPage from "../pages/ReportingPage";
 import ActivityLogPage from "../pages/ActivityLogPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
 import GuestProfilePage from "../pages/guest/GuestProfilePage";
@@ -102,8 +102,8 @@ const dashboardRoute = createRoute({
 
 const reportingRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
-  path: "/reporting",
-  component: FacilityReportingPage,
+  path: "/reports",
+  component: ReportingPage,
 });
 
 const activityRoute = createRoute({

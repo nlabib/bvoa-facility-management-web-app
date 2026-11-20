@@ -118,15 +118,14 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </li>
           <li className="app-sidebar__item">
             <Link
-              to="/reporting"
+              to="/reports"
               onClick={onClose}
               className="app-sidebar__link"
             >
-              Facility Reporting
+              Reports
             </Link>
           </li>
-
-          <li className="app-sidebar__item">
+          <li className="mb-2">
             <Link
               to="/guests"
               onClick={onClose}
