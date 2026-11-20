@@ -53,6 +53,9 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["partner-programs"] }),
+        queryClient.invalidateQueries({ queryKey: ["reservations"] }),
+        queryClient.invalidateQueries({ queryKey: ["storage-bin-inventory"] }),
+        queryClient.invalidateQueries({ queryKey: ["storage-bins"] }),
         queryClient.invalidateQueries({ queryKey: ["storage-bin-inventory"] }),
         queryClient.invalidateQueries({ queryKey: ["storage-bins"] }),
         queryClient.invalidateQueries({ queryKey: ["storage-bin-program-options"] }),
@@ -329,7 +332,7 @@ export default function PartnerProgramsPage() {
           >
             <h2 id="delete-program-title" className="text-xl font-semibold">Delete {programToDelete.displayName}?</h2>
             <p className="mt-3 text-sm text-gray-600">
-              This program can only be deleted if it has no allocated bins, participants, or guest-list history.
+              This will permanently delete the program, its bin allocations, participant records, and guest-list history. Do you want to continue?
             </p>
             {remove.isError && (
               <p role="alert" className="mt-3 text-sm text-red-600">
@@ -343,7 +346,7 @@ export default function PartnerProgramsPage() {
                 onClick={() => setProgramToDelete(null)}
                 className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
               >
-                Cancel
+                No, keep program
               </button>
               <button
                 type="button"
@@ -351,7 +354,7 @@ export default function PartnerProgramsPage() {
                 onClick={() => remove.mutate(programToDelete.id)}
                 className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
               >
-                {remove.isPending ? "Deleting…" : "Delete program"}
+                {remove.isPending ? "Deleting…" : "Yes, delete program"}
               </button>
             </div>
           </section>

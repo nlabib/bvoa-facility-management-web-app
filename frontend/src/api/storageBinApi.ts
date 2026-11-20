@@ -35,3 +35,7 @@ export function assignStorageBinProgram(storageBinId: number, programId: number 
 export function markStorageBinClean(storageBinId: number): Promise<void> {
   return rpc<void>("mark_storage_bin_clean", { p_storage_bin_id: storageBinId }).then(() => undefined);
 }
+
+export function markAllAvailableStorageBinsClean(): Promise<number> {
+  return rpc<number>("mark_all_available_storage_bins_clean");
+}

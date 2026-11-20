@@ -44,6 +44,13 @@ export function validateSurvey(
       ) {
         errors[question.id] = "Please select a valid option.";
       }
+
+      if (question.type === "checkboxes") {
+        const choices = value.split("|");
+        if (choices.some((choice) => !question.options?.includes(choice))) {
+          errors[question.id] = "Please select only the listed options.";
+        }
+      }
     }
   }
 

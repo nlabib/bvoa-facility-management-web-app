@@ -5,11 +5,10 @@ import { validateSurvey } from "./surveyValidation";
 describe("validateSurvey", () => {
   it("accepts valid survey responses", () => {
     const errors = validateSurvey({
-      placeOfOrigin: "Athens, Georgia",
-      monthsInAthens: "24",
-      homelessEpisodes: "2",
-      employmentStatus: "Employed part-time",
-      veteranStatus: "No",
+      currentHomelessYears: "2",
+      homelessInstancesLast3Years: "2",
+      employment: "Part-time",
+      veteran: "No",
     });
 
     expect(errors).toEqual({});
@@ -21,55 +20,55 @@ describe("validateSurvey", () => {
 
   it("rejects negative numbers", () => {
     const errors = validateSurvey({
-      monthsInAthens: "-5",
+      currentHomelessYears: "-5",
     });
 
-    expect(errors.monthsInAthens).toBeDefined();
+    expect(errors.currentHomelessYears).toBeDefined();
   });
 
   it("rejects non-numeric input", () => {
     const errors = validateSurvey({
-      monthsInAthens: "abc",
+      currentHomelessYears: "abc",
     });
 
-    expect(errors.monthsInAthens).toBeDefined();
+    expect(errors.currentHomelessYears).toBeDefined();
   });
 
   it("rejects decimal values for whole-number questions", () => {
     const errors = validateSurvey({
-      homelessEpisodes: "2.5",
+      homelessInstancesLast3Years: "2.5",
     });
 
-    expect(errors.homelessEpisodes).toBeDefined();
+    expect(errors.homelessInstancesLast3Years).toBeDefined();
   });
 
-  it("rejects future years", () => {
+  it("rejects a month count above eleven", () => {
     const errors = validateSurvey({
-      firstHomelessYear: String(new Date().getFullYear() + 1),
+      currentHomelessMonths: "12",
     });
 
-    expect(errors.firstHomelessYear).toBeDefined();
+    expect(errors.currentHomelessMonths).toBeDefined();
   });
 
-  it("rejects years below the minimum", () => {
+  it("rejects negative child counts", () => {
     const errors = validateSurvey({
-      firstHomelessYear: "1899",
+      childrenCount: "-1",
     });
 
-    expect(errors.firstHomelessYear).toBeDefined();
+    expect(errors.childrenCount).toBeDefined();
   });
 
   it("rejects invalid dropdown options", () => {
     const errors = validateSurvey({
-      veteranStatus: "Maybe",
+      veteran: "Maybe",
     });
 
-    expect(errors.veteranStatus).toBeDefined();
+    expect(errors.veteran).toBeDefined();
   });
 
   it("accepts valid dropdown options", () => {
     const errors = validateSurvey({
-      veteranStatus: "Yes",
+      veteran: "Yes",
     });
 
     expect(errors).toEqual({});
@@ -77,9 +76,9 @@ describe("validateSurvey", () => {
 
   it("returns errors for multiple invalid responses", () => {
     const errors = validateSurvey({
-      monthsInAthens: "-5",
-      homelessEpisodes: "2.5",
-      veteranStatus: "Maybe",
+      currentHomelessYears: "-5",
+      homelessInstancesLast3Years: "2.5",
+      veteran: "Maybe",
     });
 
     expect(Object.keys(errors)).toHaveLength(3);

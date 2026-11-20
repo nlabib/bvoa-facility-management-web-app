@@ -1,10 +1,12 @@
 import axios from "axios";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAdminAccess } from "../api/adminAccessApi";
 import {
   assignStorageBinProgram,
   getStorageBinInventory,
   listBinProgramOptions,
+  markAllAvailableStorageBinsClean,
   markStorageBinClean,
 } from "../api/storageBinApi";
 import "./storage-bins.css";
@@ -15,6 +17,8 @@ function displayDate(value: string | null) {
 }
 
 export default function StorageBinsPage() {
+  const [showCleanAllConfirm, setShowCleanAllConfirm] = useState(false);
+  const [cleaningFilter, setCleaningFilter] = useState<"all" | "clean" | "needs-cleaning">("all");
   const queryClient = useQueryClient();
   const inventory = useQuery({
     queryKey: ["storage-bin-inventory"],
@@ -39,6 +43,16 @@ export default function StorageBinsPage() {
       ]);
     },
   });
+  const markAllClean = useMutation({
+    mutationFn: markAllAvailableStorageBinsClean,
+    onSuccess: async () => {
+      setShowCleanAllConfirm(false);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["storage-bin-inventory"] }),
+        queryClient.invalidateQueries({ queryKey: ["storage-bins"] }),
+      ]);
+    },
+  });
   const assignProgram = useMutation({
     mutationFn: ({ binId, programId }: { binId: number; programId: number | null }) =>
       assignStorageBinProgram(binId, programId),
@@ -54,6 +68,13 @@ export default function StorageBinsPage() {
   const errorMessage = axios.isAxiosError(inventory.error) && inventory.error.response?.status === 403
     ? "You do not have permission to manage storage-bin inventory."
     : "Could not load storage-bin inventory.";
+  const binsToClean = (inventory.data ?? []).filter((bin) => bin.available && bin.linensFresh !== true);
+  const cleanBinCount = (inventory.data ?? []).filter((bin) => bin.linensFresh === true).length;
+  const needsCleaningCount = (inventory.data ?? []).filter((bin) => bin.linensFresh !== true).length;
+  const visibleBins = (inventory.data ?? []).filter((bin) =>
+    cleaningFilter === "all"
+    || (cleaningFilter === "clean" ? bin.linensFresh === true : bin.linensFresh !== true)
+  );
 
   return (
     <main className="storage-bins-page">
@@ -62,6 +83,16 @@ export default function StorageBinsPage() {
         <p className="storage-bins-page__intro">
           Review bin availability, program allocations, and linen status. Set program bin allocations on the Programs page.
         </p>
+        {inventory.isSuccess && (
+          <button
+            type="button"
+            disabled={binsToClean.length === 0 || markAllClean.isPending}
+            onClick={() => setShowCleanAllConfirm(true)}
+            className="storage-bins-page__clean-all"
+          >
+            Clean all available bins{binsToClean.length ? ` (${binsToClean.length})` : ""}
+          </button>
+        )}
       </header>
 
       {inventory.isPending && <p className="storage-bins-page__loading">Loading storage bins…</p>}
@@ -86,6 +117,8 @@ export default function StorageBinsPage() {
       {markClean.isSuccess && (
         <p role="status" className="storage-bins-page__success">Bin cleaning status updated.</p>
       )}
+      {markAllClean.isError && <p role="alert" className="storage-bins-page__error">Could not update all available bins’ cleaning status.</p>}
+      {markAllClean.isSuccess && <p role="status" className="storage-bins-page__success">{markAllClean.data} available bin{markAllClean.data === 1 ? "" : "s"} marked clean.</p>}
 
       {inventory.isSuccess && inventory.data.length === 0 && (
         <p className="storage-bins-page__empty">
@@ -94,7 +127,16 @@ export default function StorageBinsPage() {
       )}
 
       {inventory.isSuccess && inventory.data.length > 0 && (
-        <div className="storage-bins-table-wrap">
+        <>
+        <div className="storage-bins-filters">
+          <p className="storage-bins-filters__copy">Filter bins by linen status.</p>
+          <div className="storage-bins-filter-list">
+            <button type="button" onClick={() => setCleaningFilter("all")} aria-pressed={cleaningFilter === "all"} className={`storage-bins-filter${cleaningFilter === "all" ? " storage-bins-filter--active" : ""}`}>All · {inventory.data.length}</button>
+            <button type="button" onClick={() => setCleaningFilter("clean")} aria-pressed={cleaningFilter === "clean"} className={`storage-bins-filter${cleaningFilter === "clean" ? " storage-bins-filter--active" : ""}`}>Clean · {cleanBinCount}</button>
+            <button type="button" onClick={() => setCleaningFilter("needs-cleaning")} aria-pressed={cleaningFilter === "needs-cleaning"} className={`storage-bins-filter${cleaningFilter === "needs-cleaning" ? " storage-bins-filter--active" : ""}`}>Needs cleaning · {needsCleaningCount}</button>
+          </div>
+        </div>
+        {visibleBins.length === 0 ? <p className="storage-bins-page__empty">No bins match this linen-status filter.</p> : <div className="storage-bins-table-wrap">
           <table className="storage-bins-table">
             <thead>
               <tr>
@@ -102,7 +144,7 @@ export default function StorageBinsPage() {
               </tr>
             </thead>
             <tbody>
-              {inventory.data.map((bin) => {
+              {visibleBins.map((bin) => {
                 const needsCleaning = bin.linensFresh !== true;
                 const cleaningThisBin = markClean.isPending && markClean.variables === bin.id;
                 return (
@@ -158,6 +200,20 @@ export default function StorageBinsPage() {
               })}
             </tbody>
           </table>
+        </div>}
+        </>
+      )}
+
+      {showCleanAllConfirm && (
+        <div className="storage-bins-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="clean-all-bins-title">
+          <section className="storage-bins-dialog">
+            <h2 id="clean-all-bins-title">Mark all available bins clean?</h2>
+            <p>This marks {binsToClean.length} available bin{binsToClean.length === 1 ? "" : "s"} as clean. Bins currently in use will not be changed.</p>
+            <div className="storage-bins-dialog__actions">
+              <button type="button" disabled={markAllClean.isPending} onClick={() => setShowCleanAllConfirm(false)}>Cancel</button>
+              <button type="button" disabled={markAllClean.isPending} onClick={() => markAllClean.mutate()} className="storage-bins-dialog__confirm">{markAllClean.isPending ? "Cleaning…" : "Yes, clean all"}</button>
+            </div>
+          </section>
         </div>
       )}
     </main>
