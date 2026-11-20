@@ -33,6 +33,7 @@ export default function StaffRoleManagement() {
   const [editingStaff, setEditingStaff] = useState<StaffMemberView | null>(null);
   const [editingStaffRoleCodes, setEditingStaffRoleCodes] = useState<string[]>([]);
   const [editingStaffPermissionOverrides, setEditingStaffPermissionOverrides] = useState<Record<string, boolean>>({});
+  const [staffRemovalCandidate, setStaffRemovalCandidate] = useState<StaffMemberView | null>(null);
   const account = useQuery({
     queryKey: ["current-staff-member"],
     queryFn: getCurrentStaffMember,
@@ -96,6 +97,7 @@ export default function StaffRoleManagement() {
     mutationFn: removeStaffFromFacility,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["staff-management"] });
+      setStaffRemovalCandidate(null);
     },
   });
 
@@ -165,11 +167,9 @@ export default function StaffRoleManagement() {
     if (confirmed) deleteRoleMutation.mutate(role.code);
   }
 
-  function confirmRemoveStaff(member: StaffMemberView) {
-    const confirmed = window.confirm(
-      `Remove ${member.email} from this facility? Their account and assignments at other facilities will remain.`,
-    );
-    if (confirmed) removeStaffMutation.mutate(member.email);
+  function requestStaffRemoval(member: StaffMemberView) {
+    removeStaffMutation.reset();
+    setStaffRemovalCandidate(member);
   }
 
   function setRolePermission(roleCode: string, permissionCode: string, enabled: boolean) {
@@ -366,7 +366,7 @@ export default function StaffRoleManagement() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => confirmRemoveStaff(member)}
+                      onClick={() => requestStaffRemoval(member)}
                       disabled={removeStaffMutation.isPending}
                       className="admin-staff__small-button admin-staff__small-button--danger"
                     >
@@ -541,6 +541,16 @@ export default function StaffRoleManagement() {
             </div>
           </form>
         </div>
+      </div>}
+      {staffRemovalCandidate && <div className="admin-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="remove-staff-title">
+        <section className="admin-dialog">
+          <h2 id="remove-staff-title" className="admin-dialog__title">Remove staff member?</h2>
+          <p className="admin-dialog__copy">Remove {staffRemovalCandidate.email} from this facility? Their account and assignments at other facilities will remain.</p>
+          <div className="admin-dialog__actions">
+            <button type="button" onClick={() => setStaffRemovalCandidate(null)} disabled={removeStaffMutation.isPending} className="admin-dialog__button admin-dialog__button--cancel">Cancel</button>
+            <button type="button" onClick={() => removeStaffMutation.mutate(staffRemovalCandidate.email)} disabled={removeStaffMutation.isPending} className="admin-dialog__button admin-dialog__button--remove">{removeStaffMutation.isPending ? "Removing…" : "Remove staff"}</button>
+          </div>
+        </section>
       </div>}
     </section>
   );

@@ -256,6 +256,7 @@ export default function AdminPage() {
     mutationFn: updateFacilityConfiguration,
     onSuccess: (saved) => {
       queryClient.setQueryData(["facility-configuration"], saved);
+      queryClient.setQueryData(["suspension-rules"], saved.suspensionRules);
       setFormKey((k) => k + 1);
     },
   });

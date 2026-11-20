@@ -6,6 +6,7 @@ export interface Reservation {
   requestedName: string;
   programCode: string;
   activeProgramIds: number[];
+  activeProgramNames: string[];
   lateArrivalReason: string | null;
   notes: string | null;
   status: string;
@@ -29,6 +30,8 @@ export interface StorageBinOption {
   id: number;
   label: number;
   available: boolean;
+  linensFresh: boolean | null;
+  lastUsedDate: string | null;
   programId: number | null;
   programName: string | null;
   programCode: string | null;

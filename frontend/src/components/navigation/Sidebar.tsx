@@ -83,7 +83,7 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               onClick={onClose}
               className="app-sidebar__link"
             >
-              Storage Bins
+              Storage Bins/Linens
             </Link>
           </li>
 

@@ -9,6 +9,7 @@ import {
   markAllAvailableStorageBinsClean,
   markStorageBinClean,
 } from "../api/storageBinApi";
+import { currentCalendarDate } from "../features/guest-list/workflow";
 import "./storage-bins.css";
 
 function displayDate(value: string | null) {
@@ -16,8 +17,17 @@ function displayDate(value: string | null) {
   return new Date(`${value}T00:00:00`).toLocaleDateString();
 }
 
+function daysSinceLastWash(value: string | null) {
+  if (!value) return "Never washed";
+  const [year, month, day] = value.split("-").map(Number);
+  const [todayYear, todayMonth, todayDay] = currentCalendarDate().split("-").map(Number);
+  const elapsedDays = Math.max(0, Math.floor((Date.UTC(todayYear, todayMonth - 1, todayDay) - Date.UTC(year, month - 1, day)) / 86_400_000));
+  return `${elapsedDays} day${elapsedDays === 1 ? "" : "s"} since last wash`;
+}
+
 export default function StorageBinsPage() {
   const [showCleanAllConfirm, setShowCleanAllConfirm] = useState(false);
+  const [binToMarkClean, setBinToMarkClean] = useState<number | null>(null);
   const [cleaningFilter, setCleaningFilter] = useState<"all" | "clean" | "needs-cleaning">("all");
   const queryClient = useQueryClient();
   const inventory = useQuery({
@@ -37,6 +47,7 @@ export default function StorageBinsPage() {
   const markClean = useMutation({
     mutationFn: markStorageBinClean,
     onSuccess: async () => {
+      setBinToMarkClean(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["storage-bin-inventory"] }),
         queryClient.invalidateQueries({ queryKey: ["storage-bins"] }),
@@ -69,29 +80,36 @@ export default function StorageBinsPage() {
     ? "You do not have permission to manage storage-bin inventory."
     : "Could not load storage-bin inventory.";
   const binsToClean = (inventory.data ?? []).filter((bin) => bin.available && bin.linensFresh !== true);
+  const binsNeedingWash = (inventory.data ?? []).filter((bin) => bin.linensFresh !== true);
   const cleanBinCount = (inventory.data ?? []).filter((bin) => bin.linensFresh === true).length;
   const needsCleaningCount = (inventory.data ?? []).filter((bin) => bin.linensFresh !== true).length;
   const visibleBins = (inventory.data ?? []).filter((bin) =>
     cleaningFilter === "all"
     || (cleaningFilter === "clean" ? bin.linensFresh === true : bin.linensFresh !== true)
   );
+  const selectedBin = (inventory.data ?? []).find((bin) => bin.id === binToMarkClean);
 
   return (
     <main className="storage-bins-page">
       <header>
-        <h1 className="storage-bins-page__title">Storage Bins</h1>
+        <h1 className="storage-bins-page__title">Storage Bins/Linens</h1>
         <p className="storage-bins-page__intro">
           Review bin availability, program allocations, and linen status. Set program bin allocations on the Programs page.
         </p>
         {inventory.isSuccess && (
-          <button
-            type="button"
-            disabled={binsToClean.length === 0 || markAllClean.isPending}
-            onClick={() => setShowCleanAllConfirm(true)}
-            className="storage-bins-page__clean-all"
-          >
-            Clean all available bins{binsToClean.length ? ` (${binsToClean.length})` : ""}
-          </button>
+          <div className="storage-bins-page__header-actions">
+            <button
+              type="button"
+              disabled={binsToClean.length === 0 || markAllClean.isPending}
+              onClick={() => setShowCleanAllConfirm(true)}
+              className="storage-bins-page__clean-all"
+            >
+              Clean all available bins{binsToClean.length ? ` (${binsToClean.length})` : ""}
+            </button>
+            <button type="button" disabled={binsNeedingWash.length === 0} onClick={() => window.print()} className="storage-bins-page__print">
+              Print Linens to Wash{binsNeedingWash.length ? ` (${binsNeedingWash.length})` : ""}
+            </button>
+          </div>
         )}
       </header>
 
@@ -183,13 +201,13 @@ export default function StorageBinsPage() {
                         {needsCleaning ? "Needs cleaning" : "Clean"}
                       </span>
                     </td>
-                    <td className="storage-bins-table__date">{displayDate(bin.lastUsedDate)}</td>
+                    <td className="storage-bins-table__date"><div>{displayDate(bin.lastUsedDate)}</div><div className="storage-bins-table__wash-age">{daysSinceLastWash(bin.lastWashedDate)}</div></td>
                     <td className="storage-bins-table__date">{displayDate(bin.lastWashedDate)}</td>
                     <td>
                       <button
                         type="button"
                         disabled={!bin.available || !needsCleaning || markClean.isPending}
-                        onClick={() => markClean.mutate(bin.id)}
+                        onClick={() => setBinToMarkClean(bin.id)}
                         className="storage-bins-table__clean-button"
                       >
                         {cleaningThisBin ? "Saving…" : "Mark clean"}
@@ -216,6 +234,25 @@ export default function StorageBinsPage() {
           </section>
         </div>
       )}
+
+      {selectedBin && (
+        <div className="storage-bins-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="clean-bin-title">
+          <section className="storage-bins-dialog">
+            <h2 id="clean-bin-title">Mark {selectedBin.binNumber ?? `Bin ${selectedBin.id}`} clean?</h2>
+            <p>This confirms the linens have been washed and are ready for use.</p>
+            <div className="storage-bins-dialog__actions">
+              <button type="button" disabled={markClean.isPending} onClick={() => setBinToMarkClean(null)}>Cancel</button>
+              <button type="button" disabled={markClean.isPending} onClick={() => markClean.mutate(selectedBin.id)} className="storage-bins-dialog__confirm">{markClean.isPending ? "Saving…" : "Mark Clean"}</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      <section className="storage-bins-print-root" aria-hidden="true">
+        <h1>Storage Bins/Linens — Linens to Wash</h1>
+        <p>Generated {new Date().toLocaleDateString()} · {binsNeedingWash.length} bin{binsNeedingWash.length === 1 ? "" : "s"}</p>
+        {binsNeedingWash.length === 0 ? <p>All bins have clean linens.</p> : <table><thead><tr><th>Bin</th><th>Last Used</th><th>Last Washed</th><th>Days Since Last Wash</th></tr></thead><tbody>{binsNeedingWash.map((bin) => <tr key={bin.id}><td>{bin.binNumber ?? `Bin ${bin.id}`}</td><td>{displayDate(bin.lastUsedDate)}</td><td>{displayDate(bin.lastWashedDate)}</td><td>{daysSinceLastWash(bin.lastWashedDate)}</td></tr>)}</tbody></table>}
+      </section>
     </main>
   );
 }

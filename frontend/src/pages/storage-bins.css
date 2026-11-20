@@ -3,6 +3,11 @@
 .storage-bins-page__intro { margin-top: .25rem; color: #4b5563; font-size: .875rem; }
 .storage-bins-page__clean-all { margin-top: 1rem; cursor: pointer; border: 0; border-radius: .25rem; background: #166534; color: white; padding: .5rem .75rem; font-size: .875rem; font-weight: 500; }
 .storage-bins-page__clean-all:disabled { cursor: not-allowed; opacity: .5; }
+.storage-bins-page__header-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.storage-bins-page__header-actions .storage-bins-page__clean-all { margin-top: 0; }
+.storage-bins-page__print { cursor: pointer; border: 1px solid #1d4ed8; border-radius: .25rem; background: #fff; padding: .5rem .75rem; color: #1d4ed8; font-size: .875rem; font-weight: 500; }
+.storage-bins-page__print:disabled { cursor: not-allowed; opacity: .5; }
+.storage-bins-print-root { display: none; }
 .storage-bins-page__loading { color: #6b7280; }
 .storage-bins-page__error { color: #dc2626; }
 .storage-bins-page__success { color: #15803d; }
@@ -22,6 +27,7 @@
 .storage-bins-table__bin { color: #111827; font-weight: 500; }
 .storage-bins-table__text { color: #374151; }
 .storage-bins-table__date { color: #4b5563; }
+.storage-bins-table__wash-age { margin-top: .2rem; color: #6b7280; font-size: .75rem; }
 .storage-bins-table__availability--available, .storage-bins-table__linen--clean { color: #15803d; }
 .storage-bins-table__availability--in-use { color: #1d4ed8; }
 .storage-bins-table__linen--needs-cleaning { color: #b45309; }
@@ -38,3 +44,14 @@
 .storage-bins-dialog__actions button { cursor: pointer; border: 1px solid #d1d5db; border-radius: .25rem; background: white; padding: .5rem .75rem; font-size: .875rem; }
 .storage-bins-dialog__actions button:disabled { cursor: not-allowed; opacity: .5; }
 .storage-bins-dialog__actions .storage-bins-dialog__confirm { border-color: #166534; background: #166534; color: white; }
+
+@media print {
+  .storage-bins-page { display: block; padding: 0; }
+  .storage-bins-page > :not(.storage-bins-print-root) { display: none !important; }
+  .storage-bins-print-root, .storage-bins-print-root * { visibility: visible; }
+  .storage-bins-print-root { display: block; position: static; width: 100%; padding: 1rem; color: #111827; }
+  .storage-bins-print-root h1 { font-size: 1.5rem; font-weight: 600; }
+  .storage-bins-print-root p { margin: .5rem 0 1rem; }
+  .storage-bins-print-root table { width: 100%; border-collapse: collapse; }
+  .storage-bins-print-root th, .storage-bins-print-root td { border: 1px solid #555; padding: .4rem; text-align: left; }
+}
