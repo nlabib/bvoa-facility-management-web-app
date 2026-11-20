@@ -82,7 +82,10 @@ BEGIN
       'checkedInCount', (SELECT count(*) FROM stays), 'stayCount', (SELECT count(*) FROM stays),
       'noShowCount', (SELECT count(*) FROM range_reservations WHERE status = 'NO_SHOW'),
       'cancelledCount', (SELECT count(*) FROM range_reservations WHERE status IN ('CANCELLED_EARLY','CANCELLED_LATE')),
-      'uniqueGuestCount', (SELECT count(*) FROM per_guest),
+      -- Preserve the operational-report definition: a unique guest is an
+      -- identified guest on the list, whether or not they checked in.  Stay
+      -- statistics below intentionally use only actual checked-in stays.
+      'uniqueGuestCount', (SELECT count(DISTINCT coalesce(checked_in_guest_id, listed_guest_id)) FROM range_reservations WHERE coalesce(checked_in_guest_id, listed_guest_id) IS NOT NULL),
       'newGuestCount', (SELECT count(*) FROM per_guest pg JOIN first_stays f ON f.guest_id = pg.guest_id WHERE f.first_stay BETWEEN p_start_date AND p_end_date),
       'stayStatistics', jsonb_build_object('mean', coalesce((SELECT round(avg(stays)::numeric,2) FROM per_guest),0), 'median', coalesce((SELECT percentile_cont(.5) within group (order by stays) FROM per_guest),0), 'mode', (SELECT mode() within group (order by stays) FROM per_guest)),
       'ageStatistics', jsonb_build_object('mean', (SELECT round(avg(extract(year FROM age(p_end_date,date_of_birth)))::numeric,2) FROM per_guest WHERE date_of_birth IS NOT NULL), 'median', (SELECT percentile_cont(.5) within group (order by extract(year FROM age(p_end_date,date_of_birth))) FROM per_guest WHERE date_of_birth IS NOT NULL), 'mode', (SELECT mode() within group (order by extract(year FROM age(p_end_date,date_of_birth))::integer) FROM per_guest WHERE date_of_birth IS NOT NULL)),
