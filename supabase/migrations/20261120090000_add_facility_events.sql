@@ -118,4 +118,10 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION list_facility_events(bigint), list_active_manual_events(bigint, date), create_facility_event(bigint, jsonb), update_facility_event(bigint, bigint, jsonb), delete_facility_event(bigint, bigint), list_activities_on(bigint, date) TO authenticated;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    GRANT EXECUTE ON FUNCTION list_facility_events(bigint), list_active_manual_events(bigint, date), create_facility_event(bigint, jsonb), update_facility_event(bigint, bigint, jsonb), delete_facility_event(bigint, bigint), list_activities_on(bigint, date) TO authenticated;
+  END IF;
+END;
+$$;

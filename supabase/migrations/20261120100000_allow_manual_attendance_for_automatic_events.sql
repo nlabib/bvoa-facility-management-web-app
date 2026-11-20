@@ -10,4 +10,10 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION list_active_manual_events(bigint, date) TO authenticated;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    GRANT EXECUTE ON FUNCTION list_active_manual_events(bigint, date) TO authenticated;
+  END IF;
+END;
+$$;

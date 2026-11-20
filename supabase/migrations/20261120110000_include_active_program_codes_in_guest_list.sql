@@ -51,4 +51,10 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION list_reservations(bigint, date) TO authenticated;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    GRANT EXECUTE ON FUNCTION list_reservations(bigint, date) TO authenticated;
+  END IF;
+END;
+$$;
