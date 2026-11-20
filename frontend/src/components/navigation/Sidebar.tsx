@@ -110,6 +110,15 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </li>
           <li className="mb-2">
             <Link
+              to="/reports"
+              onClick={onClose}
+              className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"
+            >
+              Reports
+            </Link>
+          </li>
+          <li className="mb-2">
+            <Link
               to="/guests"
               onClick={onClose}
               className="flex min-h-11 items-center w-full cursor-pointer rounded p-2 hover:bg-gray-600"

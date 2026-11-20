@@ -12,6 +12,7 @@ import { MainLayout } from "../layouts/MainLayout";
 import LoginPage from "../pages/LoginPage";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
 import DashboardPage from "../pages/DashboardPage";
+import ReportingPage from "../pages/ReportingPage";
 import ActivityLogPage from "../pages/ActivityLogPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
 import GuestProfilePage from "../pages/guest/GuestProfilePage";
@@ -76,6 +77,12 @@ const dashboardRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/dashboard",
   component: DashboardPage,
+});
+
+const reportingRoute = createRoute({
+  getParentRoute: () => mainLayoutRoute,
+  path: "/reports",
+  component: ReportingPage,
 });
 
 const activityRoute = createRoute({
@@ -146,6 +153,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   mainLayoutRoute.addChildren([
     dashboardRoute,
+    reportingRoute,
     activityRoute,
     guestsRoute,
     guestProfileRoute,
