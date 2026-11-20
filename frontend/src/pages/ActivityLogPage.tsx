@@ -1,6 +1,7 @@
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { activityTypes, displayActivityType, getActivitiesOn, recordActivity, removeActivity, type ActivityRecord } from "../api/activityApi";
+import { displayActivityType, getActivitiesOn, recordActivity, removeActivity, type ActivityRecord } from "../api/activityApi";
+import { getActiveAttendanceEvents } from "../api/eventApi";
 import { formatGuestSearchName } from "../api/guestDisplay";
 import { getActiveSuspensions } from "../api/suspensionApi";
 import { useGuestSearch } from "../features/guests/useGuests";
@@ -14,7 +15,7 @@ import "../features/activities/activities.css";
 export default function ActivityLogPage() {
   const queryClient = useQueryClient();
   const [date, setDate] = useState(currentServiceDate());
-  const [activityType, setActivityType] = useState(activityTypes[0]);
+  const [activityType, setActivityType] = useState("");
   const [guestTerm, setGuestTerm] = useState("");
   const [selectedGuest, setSelectedGuest] = useState<{ id: number; name: string } | null>(null);
   const [attendanceRemovalCandidate, setAttendanceRemovalCandidate] = useState<ActivityRecord | null>(null);
@@ -25,6 +26,11 @@ export default function ActivityLogPage() {
     queryKey: ["activities", "day", date],
     queryFn: () => getActivitiesOn(date),
   });
+  const attendanceEvents = useQuery({ queryKey: ["active-attendance-events", date], queryFn: () => getActiveAttendanceEvents(date) });
+  useEffect(() => {
+    const available = attendanceEvents.data ?? [];
+    if (!available.some((event) => event.name === activityType)) setActivityType(available[0]?.name ?? "");
+  }, [activityType, attendanceEvents.data]);
 
   const guestSearch = useGuestSearch(
     guestTerm.trim(),
@@ -99,7 +105,7 @@ export default function ActivityLogPage() {
       <div className="activities-layout">
         {/* Record attendance */}
         <section className="activities-panel">
-          <h2 className="activities-panel__title">Record attendance</h2>
+          <h2 className="activities-panel__title">Record Attendance</h2>
           <form onSubmit={handleSubmit} className="activities-form">
             <div>
               <label htmlFor="activity-guest-search" className="activities-label">Guest</label>
@@ -150,23 +156,25 @@ export default function ActivityLogPage() {
             </div>
 
             <label className="activities-label">
-              Activity
+              Event
               <select
                 value={activityType}
                 onChange={(event) => setActivityType(event.target.value)}
                 className="activities-select"
               >
-                {activityTypes.map((activity) => (
+                {(attendanceEvents.data ?? []).map((event) => (
                   <option
-                    key={activity}
-                    value={activity}
-                    disabled={alreadyRecorded.has(activity.toLocaleLowerCase())}
+                    key={event.id}
+                    value={event.name}
+                    disabled={alreadyRecorded.has(event.name.toLocaleLowerCase())}
                   >
-                    {activity}{alreadyRecorded.has(activity.toLocaleLowerCase()) ? " ✓ (attended)" : ""}
+                    {event.name}{alreadyRecorded.has(event.name.toLocaleLowerCase()) ? " ✓ (attended)" : ""}
                   </option>
                 ))}
               </select>
             </label>
+
+            {attendanceEvents.data?.length === 0 && <p className="activities-page__warning">No events are scheduled for this date. Add one in Admin.</p>}
 
             {selectedGuest && selectedActivityAlreadyRecorded && (
               <p className="activities-page__warning">This attendance was already recorded for this date.</p>
@@ -174,7 +182,7 @@ export default function ActivityLogPage() {
 
             <button
               type="submit"
-              disabled={!selectedGuest || selectedActivityAlreadyRecorded || record.isPending}
+              disabled={!selectedGuest || !activityType || selectedActivityAlreadyRecorded || record.isPending}
               className="activities-submit"
             >
               {record.isPending ? "Saving…" : "Record attendance"}
@@ -195,7 +203,7 @@ export default function ActivityLogPage() {
 
         {/* Attendance on date */}
         <section className="activities-panel activities-panel--attendance">
-          <div className="activities-panel__header"><h2 className="activities-panel__title">Attendance on</h2>
+          <div className="activities-panel__header"><h2 className="activities-panel__title">Attendance On</h2>
             <input
               type="date"
               value={date}

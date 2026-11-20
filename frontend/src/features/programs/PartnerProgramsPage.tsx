@@ -98,7 +98,7 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
         className="program-modal"
       >
         <div className="program-modal__header">
-          <h2 id="program-form-title" className="program-modal__title">{program ? "Edit program" : "Add program"}</h2>
+          <h2 id="program-form-title" className="program-modal__title">{program ? "Edit Program" : "Add Program"}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="program-modal__close-button">
             <X size={20} />
           </button>
@@ -359,7 +359,7 @@ export default function PartnerProgramsPage() {
       {filteredPrograms.length > 0 && (
         <div className="programs-table-wrap"><table className="programs-table"><thead>
               <tr>
-                <th scope="col">Program name</th><th scope="col">Type</th><th scope="col">Description</th><th scope="col">Enrolled participants</th><th scope="col">Allocated bins</th><th scope="col">Bins occupied</th><th scope="col">Check-in deadline</th><th scope="col">Status</th><th scope="col">Actions</th>
+                <th scope="col">Program Name</th><th scope="col">Type</th><th scope="col">Description</th><th scope="col">Enrolled Participants</th><th scope="col">Allocated Bins</th><th scope="col">Bins Occupied</th><th scope="col">Check-In Deadline</th><th scope="col">Status</th><th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>

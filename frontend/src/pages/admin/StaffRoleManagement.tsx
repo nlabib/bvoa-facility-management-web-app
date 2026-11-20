@@ -214,12 +214,12 @@ export default function StaffRoleManagement() {
         </p>
         {account.isPending && <p className="admin-staff__loading">Loading account…</p>}
         {account.isError && <p role="alert" className="admin-staff__error">Could not load your account.</p>}
-        {account.data && <form id="account-form" onSubmit={submitAccount} className="admin-staff__form-grid">
-          <label className="admin-staff__label">New password
+        {account.data && <form id="account-form" onSubmit={submitAccount} className="admin-staff__form-grid admin-staff__account-form">
+          <label className="admin-staff__label">New Password
             <input name="newPassword" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className="admin-staff__input" />
           </label>
           <div><button type="submit" disabled={accountMutation.isPending} className="admin-staff__button admin-staff__button--primary">
-              {accountMutation.isPending ? "Saving…" : "Change password"}
+              {accountMutation.isPending ? "Saving…" : "Change Password"}
             </button>
           </div>
           {accountMutation.isSuccess && <p role="status" className="admin-staff__success">Password changed.</p>}

@@ -76,7 +76,7 @@ function AssignGuestModal({
       >
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 id="assign-room-title" className="text-xl font-semibold">Assign a guest</h2>
+            <h2 id="assign-room-title" className="text-xl font-semibold">Assign a Guest</h2>
             <p className="mt-1 text-sm text-gray-600">Choose a checked-in guest. You can move them from another room.</p>
           </div>
           <button
@@ -285,7 +285,7 @@ export default function RoomDetailsPage() {
           </section>
 
           <section className="room-details__guests">
-            <h2 className="room-details__section-title">Guests currently staying</h2>
+            <h2 className="room-details__section-title">Guests Currently Staying</h2>
             {room.data.guests.length === 0 ? (
               <p className="room-details__empty">
                 No guests are currently assigned to this room. Room assignment is optional.
@@ -295,7 +295,7 @@ export default function RoomDetailsPage() {
                 <table className="rooms-table">
                   <thead>
                     <tr>
-                      <th scope="col">Guest</th><th scope="col">Gender</th><th scope="col">Stay status</th>
+                      <th scope="col">Guest</th><th scope="col">Gender</th><th scope="col">Stay Status</th>
                       {access.data?.canConfigureFacility && (
                         <th scope="col">Actions</th>
                       )}

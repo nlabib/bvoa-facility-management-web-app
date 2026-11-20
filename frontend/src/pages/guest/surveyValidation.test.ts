@@ -7,7 +7,7 @@ describe("validateSurvey", () => {
     const errors = validateSurvey({
       currentHomelessYears: "2",
       homelessInstancesLast3Years: "2",
-      employment: "Part-time",
+      employment: "Part-Time",
       veteran: "No",
     });
 

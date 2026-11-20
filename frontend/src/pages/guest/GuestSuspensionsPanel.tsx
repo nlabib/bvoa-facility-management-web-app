@@ -134,7 +134,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
       )}
 
       <section className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">Apply suspension</h2>
+        <h2 className="mb-4 text-lg font-semibold">Apply Suspension</h2>
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
@@ -147,7 +147,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 onChange={(e) => handleRuleChange(e.target.value)}
                 className="mt-1 h-10 w-full rounded-md border px-3"
               >
-                <option value="">Custom reason</option>
+              <option value="">Custom Reason</option>
                 {rules?.map((rule, index) => (
                   <option key={index} value={index}>
                     {rule.reason} ({rule.indefinite ? "Indefinite" : `${rule.durationYears ?? 0}y ${rule.durationMonths ?? 0}m ${rule.durationDaysExtra ?? rule.durationDays}d`})
@@ -257,7 +257,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
       </section>
 
       <section className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">Suspension history</h2>
+        <h2 className="mb-4 text-lg font-semibold">Suspension History</h2>
 
         {isPending && <p>Loading suspensions…</p>}
         {isError && <p role="alert" className="text-red-600">Could not load suspensions.</p>}

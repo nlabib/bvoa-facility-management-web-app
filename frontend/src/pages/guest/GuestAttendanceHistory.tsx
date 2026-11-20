@@ -21,7 +21,7 @@ export default function GuestAttendanceHistory({ guestId }: { guestId: number })
 
   return (
     <div className="mt-6 rounded-lg border border-gray-200 bg-white p-6">
-      <h2 className="mb-4 text-lg font-semibold text-gray-900">Event attendance</h2>
+      <h2 className="mb-4 text-lg font-semibold text-gray-900">Event Attendance</h2>
       {isLoading && <p className="text-sm text-gray-500">Loading…</p>}
       {isError && <p className="text-sm text-red-600">Could not load attendance history.</p>}
       {!isLoading && !isError && (

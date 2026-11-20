@@ -13,7 +13,7 @@ export default function GuestStayHistory({ guestId }: { guestId: number }) {
   if (history.isError) return <p className="text-sm text-red-600">Could not load stay history.</p>;
   const data = history.data!;
   return <div className="guest-profile-panel mt-6">
-    <h2 className="guest-profile-panel__title">Visit history</h2>
+    <h2 className="guest-profile-panel__title">Visit History</h2>
     <p className="mb-3 text-sm text-gray-700"><span className="font-medium">Last stay:</span> {data.lastStay ?? "No recorded stays"}</p>
     {data.years.length ? <details>
       <summary className="cursor-pointer text-sm font-medium text-blue-700">{data.years.reduce((total, item) => total + item.count, 0)} stay{data.years.reduce((total, item) => total + item.count, 0) === 1 ? "" : "s"} by year</summary>
