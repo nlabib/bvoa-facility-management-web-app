@@ -8,6 +8,8 @@ import EditGuestModal from "./EditGuestModal";
 import GuestAttendanceHistory from "./GuestAttendanceHistory";
 import GuestSuspensionsPanel from "./GuestSuspensionsPanel";
 import GuestProfileHeader from "./GuestProfileHeader";
+import GuestSurveyPanel from "./GuestSurveyPanel";
+import GuestStayHistory from "./GuestStayHistory";
 import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
 import "./guest-profile.css";
 
@@ -137,17 +139,17 @@ export default function GuestProfilePage() {
         <h2 className="guest-profile-panel__title">Guest Information</h2>
 
         <div className="guest-profile-details">
+          <div><p className="guest-profile-details__label">Name</p><p className="guest-profile-details__value">{guest.name}</p></div>
           <div><p className="guest-profile-details__label">Preferred name</p><p className="guest-profile-details__value">{guest.preferredName ?? "Not recorded"}</p></div>
-          <div><p className="guest-profile-details__label">Full Name</p><p className="guest-profile-details__value">{guest.name}</p></div>
-          <div><p className="guest-profile-details__label">Guest ID</p><p className="guest-profile-details__value">{guest.id}</p></div>
-          <div><p className="guest-profile-details__label">Middle name(s)</p><p className="guest-profile-details__value">{guest.middleNames ?? "Not recorded"}</p></div>
           <div><p className="guest-profile-details__label">Date of birth</p><p className="guest-profile-details__value">{guest.dateOfBirth ?? "Not recorded"}</p></div>
           <div><p className="guest-profile-details__label">Gender</p><p className="guest-profile-details__value">{guest.gender ?? "Not recorded"}</p></div>
-          <div><p className="guest-profile-details__label">Assigned room</p><p className="guest-profile-details__value">{guest.assignedRoom ?? "Not assigned"}</p></div>
-          <div><p className="guest-profile-details__label">Disability affects movement</p><p className="guest-profile-details__value">{guest.disabilityAffectsMovement ? "Yes" : "No"}</p>{guest.disabilityAffectsMovement && guest.mobilityDisabilityDetails && <p className="mt-1 text-sm text-gray-700">{guest.mobilityDisabilityDetails}</p>}</div>
+          <div><p className="guest-profile-details__label">Disability affects movement</p><p className="guest-profile-details__value">{guest.disabilityAffectsMovement ? "Yes" : "No"}</p>{guest.disabilityAffectsMovement && <p className="mt-1 text-sm text-gray-700">{guest.mobilityDisabilityDetails ?? "No disability note recorded."}</p>}</div>
         </div>
       </div>}
 
+      {activeTab === "Profile" && (
+        <GuestStayHistory guestId={guest.id} />
+      )}
       {activeTab === "Profile" && (
         <div className="mt-6">
           <GuestAttendanceHistory guestId={guest.id} />
@@ -182,9 +184,17 @@ export default function GuestProfilePage() {
 
       {activeTab === "Suspension" && <GuestSuspensionsPanel guestId={guest.id} />}
 
-      {["Third Party Verification Letter", "Guest Survey"].includes(activeTab) && <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
-        This section is reserved for the next approved workflow.
-      </div>}
+
+      {activeTab === "Guest Survey" && (
+        <GuestSurveyPanel key={`survey-${guest.id}`} guestId={guest.id} />
+      )}
+
+      {activeTab === "Third Party Verification Letter" && (
+        <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
+          This section is reserved for the next approved workflow.
+        </div>
+      )}
+
 
       {activeTab === "Delete" && <div className="rounded-lg border border-red-200 bg-red-50 p-6">
         <h2 className="mb-3 text-lg font-semibold text-red-900">Delete Guest</h2>
