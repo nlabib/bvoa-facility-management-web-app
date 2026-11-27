@@ -245,3 +245,20 @@ This exact sequence was tested on 2026-11-17 against a local stack with all
 migrations up to `20261031000000`: after the restore, the original account
 signed in with its original password, `list_guests` returned the backed-up
 guests, and new rows continued the ID numbering.
+
+### Verify current migrations and restore integrity
+
+For a repeatable check using only fictional data, run this from the repository
+root. It applies every current migration to a fresh local database, creates a
+linked facility/guest/room/program/reservation fixture, backs it up, restores
+it into a schema-only local database, and asserts the relationships and a
+post-restore ID sequence.
+
+```bash
+scripts/verify-migration-restore.sh
+```
+
+This resets the local database twice and retains the generated local backup in
+`backups/`. It requires Docker and the Supabase CLI; the local database
+container supplies `psql` when it is not installed on the host. It never
+connects to a hosted database or uses real guest data.
