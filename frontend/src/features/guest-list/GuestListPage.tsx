@@ -13,6 +13,7 @@ import { GuestListPrintTable, GuestListTable } from "./GuestListTable";
 import { currentServiceDate, displayDate, formatStatus, statusClearsBin, today } from "./workflow";
 import { useCreateGuest } from "../guests/useGuests";
 import { getActivitiesOn } from "../../api/activityApi";
+import { getSurveyPermissions } from "../../api/surveyApi";
 import "./guest-list.css";
 
 const GUEST_LIST_REFRESH_INTERVAL_MS = 5_000;
@@ -41,6 +42,7 @@ export default function GuestListPage() {
   const bins = useQuery({ queryKey: ["storage-bins"], queryFn: getStorageBins, refetchInterval: GUEST_LIST_REFRESH_INTERVAL_MS, refetchIntervalInBackground: true });
   const rooms = useQuery({ queryKey: ["rooms"], queryFn: getRooms });
   const access = useQuery({ queryKey: ["facility-admin-access"], queryFn: getAdminAccess, retry: false });
+  const surveyPermissions = useQuery({ queryKey: ["survey-permissions"], queryFn: getSurveyPermissions, retry: false });
   const refresh = () => queryClient.invalidateQueries({ queryKey });
   const refreshReservationsAndBins = () => Promise.all([
     queryClient.invalidateQueries({ queryKey }),
@@ -153,7 +155,7 @@ export default function GuestListPage() {
             <button type="button" onClick={() => setStatusFilters([])} disabled={statusFilters.length === 0} aria-hidden={statusFilters.length === 0} tabIndex={statusFilters.length === 0 ? -1 : undefined} className={`guest-list-clear-filters${statusFilters.length === 0 ? " guest-list-clear-filters--hidden" : ""}`}>Clear filters</button>
           </div>
         </div>}
-        <GuestListTable reservations={visibleReservations} bins={bins.data ?? []} rooms={rooms.data ?? []} canAssignRooms={access.data?.canConfigureFacility === true && serviceDate === latestDate} roomPending={room.isPending || rooms.isPending} roomsError={rooms.isError} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={changeBin} onRoomChange={(reservation, roomId) => room.mutate({ reservationId: reservation.reservationId, roomId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />
+        <GuestListTable reservations={visibleReservations} bins={bins.data ?? []} rooms={rooms.data ?? []} canAssignRooms={access.data?.canConfigureFacility === true && serviceDate === latestDate} canAdministerSurvey={surveyPermissions.data?.canAdminister === true} roomPending={room.isPending || rooms.isPending} roomsError={rooms.isError} expandedId={expanded} binPending={bin.isPending} onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)} onEdit={(reservation, input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: reservation.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} onBinChange={changeBin} onRoomChange={(reservation, roomId) => room.mutate({ reservationId: reservation.reservationId, roomId })} onStatusChange={changeStatus} onOpenNotes={(reservation) => { setNotesFor(reservation); setNoteDraft(reservation.notes ?? ""); }} onOpenAttendance={setAttendanceFor} onRequestRemoval={setRemovalCandidate} />
         {room.isError && <p role="alert" className="mt-2 text-sm text-red-600">Could not assign the guest to the selected room.</p>}
       </>}
       </section><aside className="guest-list-sidebar print:hidden"><GuestListSearch listedGuestIds={listedGuestIds} onAddExisting={async (id, name) => { await create.mutateAsync({ requestedName: name, guestProfileId: id }); }} onCreate={createAndAdd} />

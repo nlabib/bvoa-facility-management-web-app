@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft, Trash2 } from "lucide-react";
 
@@ -12,6 +13,7 @@ import GuestSurveyPanel from "./GuestSurveyPanel";
 import GuestStayHistory from "./GuestStayHistory";
 import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
 import EmergencyContactsPanel from "./EmergencyContactsPanel";
+import { getSurveyPermissions } from "../../api/surveyApi";
 import "./guest-profile.css";
 
 export default function GuestProfilePage() {
@@ -32,6 +34,8 @@ export default function GuestProfilePage() {
   const [activeTab, setActiveTab] = useState<string>(tab ?? "Profile");
   const deleteGuest = useDeleteGuest();
   const mergeGuest = useMergeGuest();
+  const surveyPermissions = useQuery({ queryKey: ["survey-permissions"], queryFn: getSurveyPermissions, retry: false });
+  const canUseSurvey = surveyPermissions.data?.canAdminister === true || surveyPermissions.data?.canRead === true;
 
   const {
     data: guest,
@@ -46,10 +50,11 @@ export default function GuestProfilePage() {
     "Suspension",
     "Third Party Verification Letter",
     "Emergency Contacts",
-    "Guest Survey",
+    ...(canUseSurvey ? ["Guest Survey"] : []),
     "Merge",
     "Delete",
   ];
+  const visibleTab = surveyPermissions.isSuccess && !canUseSurvey && activeTab === "Guest Survey" ? "Profile" : activeTab;
 
   function openDeleteConfirmation() {
     deleteGuest.reset();
@@ -129,14 +134,14 @@ export default function GuestProfilePage() {
             key={tab}
             type="button"
             onClick={() => setActiveTab(tab)}
-            className={`guest-profile-tab${activeTab === tab ? " guest-profile-tab--active" : ""}`}
+            className={`guest-profile-tab${visibleTab === tab ? " guest-profile-tab--active" : ""}`}
           >
             {tab}
           </button>
         ))}
       </div>
 
-      {activeTab === "Profile" && <div className="guest-profile-panel">
+      {visibleTab === "Profile" && <div className="guest-profile-panel">
         <h2 className="guest-profile-panel__title">Guest Information</h2>
 
         <div className="guest-profile-details">
@@ -148,23 +153,23 @@ export default function GuestProfilePage() {
         </div>
       </div>}
 
-      {activeTab === "Profile" && (
+      {visibleTab === "Profile" && (
         <GuestStayHistory guestId={guest.id} />
       )}
-      {activeTab === "Profile" && (
+      {visibleTab === "Profile" && (
         <div className="mt-6">
           <GuestAttendanceHistory guestId={guest.id} />
         </div>
       )}
-      {activeTab === "Profile" && (
+      {visibleTab === "Profile" && (
         <div className="mt-6">
           <GuestProgramsPanel guestId={guest.id} />
         </div>
       )}
 
-      {activeTab === "Emergency Contacts" && <EmergencyContactsPanel guestId={guest.id} contacts={emergencyContacts.data} isLoading={emergencyContacts.isLoading} isError={emergencyContacts.isError} />}
+      {visibleTab === "Emergency Contacts" && <EmergencyContactsPanel guestId={guest.id} contacts={emergencyContacts.data} isLoading={emergencyContacts.isLoading} isError={emergencyContacts.isError} />}
 
-      {activeTab === "Merge" && <div className="rounded-lg border border-gray-200 bg-white p-6">
+      {visibleTab === "Merge" && <div className="rounded-lg border border-gray-200 bg-white p-6">
         <h2 className="mb-2 text-lg font-semibold text-gray-900">Potential duplicate profiles</h2>
         <p className="mb-4 text-sm text-gray-600">Matches use first name, last name, and date of birth when recorded.</p>
         {potentialDuplicates.data?.length ? <ul className="space-y-3">
@@ -175,21 +180,21 @@ export default function GuestProfilePage() {
         </ul> : <p className="text-gray-500">No potential duplicates found.</p>}
       </div>}
 
-      {activeTab === "Suspension" && <GuestSuspensionsPanel guestId={guest.id} />}
+      {visibleTab === "Suspension" && <GuestSuspensionsPanel guestId={guest.id} />}
 
 
-      {activeTab === "Guest Survey" && (
+      {visibleTab === "Guest Survey" && canUseSurvey && (
         <GuestSurveyPanel key={`survey-${guest.id}`} guestId={guest.id} />
       )}
 
-      {activeTab === "Third Party Verification Letter" && (
+      {visibleTab === "Third Party Verification Letter" && (
         <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
           This section is reserved for the next approved workflow.
         </div>
       )}
 
 
-      {activeTab === "Delete" && <div className="rounded-lg border border-red-200 bg-red-50 p-6">
+      {visibleTab === "Delete" && <div className="rounded-lg border border-red-200 bg-red-50 p-6">
         <h2 className="mb-3 text-lg font-semibold text-red-900">Delete Guest</h2>
         <button type="button" onClick={openDeleteConfirmation} className="flex cursor-pointer items-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"><Trash2 size={18} />Delete Guest</button>
       </div>}

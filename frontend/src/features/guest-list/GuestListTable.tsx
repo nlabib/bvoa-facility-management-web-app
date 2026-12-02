@@ -15,6 +15,7 @@ interface Props {
   bins: StorageBinOption[];
   rooms: RoomListItem[];
   canAssignRooms: boolean;
+  canAdministerSurvey: boolean;
   roomPending: boolean;
   roomsError: boolean;
   expandedId: number | null;
@@ -78,7 +79,7 @@ export function GuestListPrintTable({ reservations, activities, title }: { reser
   </section>;
 }
 
-export function GuestListTable({ reservations, bins, rooms, canAssignRooms, roomPending, roomsError, expandedId, binPending, onToggleExpanded, onEdit, onBinChange, onRoomChange, onStatusChange, onOpenNotes, onOpenAttendance, onRequestRemoval }: Props) {
+export function GuestListTable({ reservations, bins, rooms, canAssignRooms, canAdministerSurvey, roomPending, roomsError, expandedId, binPending, onToggleExpanded, onEdit, onBinChange, onRoomChange, onStatusChange, onOpenNotes, onOpenAttendance, onRequestRemoval }: Props) {
   const [programsGuestId, setProgramsGuestId] = useState<number | null>(null);
   const activeGuestListDate = currentServiceDate();
   const guestIds = reservations.flatMap((reservation) => reservation.listedGuestId === null ? [] : [reservation.listedGuestId]);
@@ -119,7 +120,7 @@ export function GuestListTable({ reservations, bins, rooms, canAssignRooms, room
     </tr>
     {expandedId === reservation.reservationId && <tr className="guest-list-expanded-row"><td colSpan={8} className="guest-list-expanded-cell"><div className="guest-list-expanded-panel"><div className="flex flex-wrap gap-2">
       {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list" }} className="rounded border bg-white px-2 py-1">Guest Profile</Link> : <button disabled className="rounded border bg-white px-2 py-1 text-gray-400">Guest Profile</button>}
-      {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list", tab: "Suspension" }} className="rounded border bg-white px-2 py-1">Apply Suspension</Link> : <button disabled title="Suspensions need a linked guest profile" className="rounded border bg-white px-2 py-1 text-gray-400">Apply Suspension</button>}<button disabled title="Verification letters are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Third Party Verification</button><button disabled title="Emergency contacts are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Emergency Contacts</button><button disabled title="Intake surveys are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Intake Survey ✕</button><button disabled title="Profile merging is out of scope" className="rounded border bg-white px-2 py-1 text-gray-400">Merge</button>{reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list", tab: "Delete" }} className="rounded-md bg-red-600 px-2 py-1 text-white hover:bg-red-700">Delete Guest</Link> : <button disabled className="rounded-md bg-red-300 px-2 py-1 text-white">Delete Guest</button>}
+      {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list", tab: "Suspension" }} className="rounded border bg-white px-2 py-1">Apply Suspension</Link> : <button disabled title="Suspensions need a linked guest profile" className="rounded border bg-white px-2 py-1 text-gray-400">Apply Suspension</button>}<button disabled title="Verification letters are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Third Party Verification</button><button disabled title="Emergency contacts are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Emergency Contacts</button>{reservation.listedGuestId && canAdministerSurvey ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list", tab: "Guest Survey" }} className="rounded border bg-white px-2 py-1">Intake Survey</Link> : <button disabled title={reservation.listedGuestId === null ? "Intake surveys need a linked guest profile" : "You do not have permission to administer intake surveys"} className="rounded border bg-white px-2 py-1 text-gray-400">Intake Survey</button>}<button disabled title="Profile merging is out of scope" className="rounded border bg-white px-2 py-1 text-gray-400">Merge</button>{reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list", tab: "Delete" }} className="rounded-md bg-red-600 px-2 py-1 text-white hover:bg-red-700">Delete Guest</Link> : <button disabled className="rounded-md bg-red-300 px-2 py-1 text-white">Delete Guest</button>}
     </div><div className="guest-list-entry-editor"><GuestListEntryEditor reservation={reservation} onSubmit={(input) => onEdit(reservation, input)} trailingAction={reservation.listedGuestId !== null && <button
           type="button"
           onClick={() => setProgramsGuestId((guestId) => guestId === reservation.listedGuestId ? null : reservation.listedGuestId)}
