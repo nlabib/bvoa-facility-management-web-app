@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createGuest, deleteGuest, getEmergencyContacts, getGuest, getGuestPage, getGuests, getPotentialDuplicates, mergeGuest, searchGuests, updateGuest } from "./guestApi";
+import { createEmergencyContact, createGuest, deleteGuest, getEmergencyContacts, getGuest, getGuestPage, getGuests, getPotentialDuplicates, mergeGuest, searchGuests, updateGuest } from "./guestApi";
 
 export function useGuestSearch(name: string, enabled: boolean = true) {
   return useQuery({
@@ -89,6 +89,17 @@ export function useEmergencyContacts(id: number) {
     queryKey: ["guests", id, "emergency-contacts"],
     queryFn: () => getEmergencyContacts(id),
     enabled: Number.isInteger(id) && id > 0,
+  });
+}
+
+export function useCreateEmergencyContact() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ guestId, contact }: { guestId: number; contact: Parameters<typeof createEmergencyContact>[1] }) =>
+      createEmergencyContact(guestId, contact),
+    onSuccess: (_contact, { guestId }) =>
+      queryClient.invalidateQueries({ queryKey: ["guests", guestId, "emergency-contacts"] }),
   });
 }
 

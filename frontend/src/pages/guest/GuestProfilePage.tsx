@@ -11,6 +11,7 @@ import GuestProfileHeader from "./GuestProfileHeader";
 import GuestSurveyPanel from "./GuestSurveyPanel";
 import GuestStayHistory from "./GuestStayHistory";
 import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
+import EmergencyContactsPanel from "./EmergencyContactsPanel";
 import "./guest-profile.css";
 
 export default function GuestProfilePage() {
@@ -161,15 +162,7 @@ export default function GuestProfilePage() {
         </div>
       )}
 
-      {activeTab === "Emergency Contacts" && <div className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">Emergency Contacts</h2>
-        {emergencyContacts.data?.length ? <ul className="space-y-3">
-          {emergencyContacts.data.map((contact) => <li key={contact.id} className="rounded border p-3">
-            <p className="font-medium">{contact.name}{contact.primary ? " (Primary)" : ""}</p>
-            <p className="text-sm text-gray-600">{[contact.relationship, contact.phoneNumber, contact.email].filter(Boolean).join(" · ")}</p>
-          </li>)}
-        </ul> : <p className="text-gray-500">No emergency contacts recorded.</p>}
-      </div>}
+      {activeTab === "Emergency Contacts" && <EmergencyContactsPanel guestId={guest.id} contacts={emergencyContacts.data} isLoading={emergencyContacts.isLoading} isError={emergencyContacts.isError} />}
 
       {activeTab === "Merge" && <div className="rounded-lg border border-gray-200 bg-white p-6">
         <h2 className="mb-2 text-lg font-semibold text-gray-900">Potential duplicate profiles</h2>

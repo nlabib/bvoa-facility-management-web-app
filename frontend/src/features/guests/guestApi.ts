@@ -24,6 +24,14 @@ export interface EmergencyContact {
     primary: boolean;
 }
 
+export interface CreateEmergencyContactInput {
+    name: string;
+    relationship?: string | null;
+    phoneNumber?: string | null;
+    email?: string | null;
+    primary: boolean;
+}
+
 export interface CreateGuestInput {
     firstName: string;
     preferredName?: string | null;
@@ -100,6 +108,10 @@ export function getPotentialDuplicates(id: number): Promise<Guest[]> {
 
 export function getEmergencyContacts(id: number): Promise<EmergencyContact[]> {
     return rpc<EmergencyContact[]>("list_emergency_contacts", { p_guest_id: id });
+}
+
+export function createEmergencyContact(id: number, contact: CreateEmergencyContactInput): Promise<EmergencyContact> {
+    return rpc<EmergencyContact>("create_emergency_contact", { p_guest_id: id, p_contact: contact });
 }
 
 export function mergeGuest(sourceGuestId: number, targetGuestId: number): Promise<Guest> {

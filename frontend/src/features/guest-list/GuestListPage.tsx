@@ -15,6 +15,8 @@ import { useCreateGuest } from "../guests/useGuests";
 import { getActivitiesOn } from "../../api/activityApi";
 import "./guest-list.css";
 
+const GUEST_LIST_REFRESH_INTERVAL_MS = 5_000;
+
 export default function GuestListPage() {
   const [serviceDate, setServiceDate] = useState(today);
   const [requestedDate, setRequestedDate] = useState(today);
@@ -31,9 +33,12 @@ export default function GuestListPage() {
   const [statusFilters, setStatusFilters] = useState<string[]>([]);
   const queryClient = useQueryClient();
   const queryKey = ["reservations", serviceDate];
-  const list = useQuery({ queryKey, queryFn: () => getReservations(serviceDate) });
+  // Two staff members commonly check in and assign bins from separate screens.
+  // Poll while this page is open so the next staff member sees that first step
+  // without a manual refresh or navigation.
+  const list = useQuery({ queryKey, queryFn: () => getReservations(serviceDate), refetchInterval: GUEST_LIST_REFRESH_INTERVAL_MS, refetchIntervalInBackground: true });
   const activities = useQuery({ queryKey: ["activities", "day", serviceDate], queryFn: () => getActivitiesOn(serviceDate) });
-  const bins = useQuery({ queryKey: ["storage-bins"], queryFn: getStorageBins });
+  const bins = useQuery({ queryKey: ["storage-bins"], queryFn: getStorageBins, refetchInterval: GUEST_LIST_REFRESH_INTERVAL_MS, refetchIntervalInBackground: true });
   const rooms = useQuery({ queryKey: ["rooms"], queryFn: getRooms });
   const access = useQuery({ queryKey: ["facility-admin-access"], queryFn: getAdminAccess, retry: false });
   const refresh = () => queryClient.invalidateQueries({ queryKey });
