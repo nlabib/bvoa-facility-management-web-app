@@ -153,6 +153,9 @@ not replace or modify the deployed Supabase database.
 
 Spring Boot communicates with the database through Spring Data JPA and the PostgreSQL JDBC driver.
 
+For the current ERD, table reference, migration workflow, and backup/restore
+runbook, see [docs/DATABASE_SCHEMA_AND_OPERATIONS.md](docs/DATABASE_SCHEMA_AND_OPERATIONS.md).
+
 ## Authentication and authorization
 
 Staff sign in with Supabase Auth. The browser sends a Supabase access token with each request; protected API routes reject missing, expired, or forged tokens. New accounts have no facility roles until an administrator approves and assigns them.
