@@ -5,7 +5,7 @@ name: Supabase migrations
 # Supabase's GitHub integration, so this workflow needs no secrets.
 on:
   pull_request:
-    paths: ["supabase/**", ".github/workflows/supabase.yml"]
+    paths: ["supabase/**", "scripts/test-bin-concurrency.sh", "scripts/test-supabase-gateway.mjs", ".github/workflows/supabase.yml"]
   workflow_dispatch:
 
 jobs:
@@ -30,6 +30,33 @@ jobs:
             echo "== $f"
             psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f "$f"
           done
-      - name: Verify facility reporting totals
-        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/facility_reporting_totals.sql
+      - name: Run Supabase regression tests
+        run: |
+          for f in $(ls supabase/tests/*.sql | sort); do
+            echo "== $f"
+            psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Test concurrent bin assignment
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+        run: bash scripts/test-bin-concurrency.sh
+
+  gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Start local Supabase
+        run: supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor
+      - name: Test Auth and gateway
+        run: |
+          eval "$(supabase status -o env)"
+          export API_URL ANON_KEY SERVICE_ROLE_KEY JWT_SECRET
+          node scripts/test-supabase-gateway.mjs
 

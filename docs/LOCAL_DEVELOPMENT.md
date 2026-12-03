@@ -184,19 +184,3 @@ see [Auth email links in DEPLOYMENT.md](DEPLOYMENT.md#auth-email-links).
 | "Waiting for approval" as `admin@example.com` | The seed did not run. Run `npx supabase@2 db reset`, then sign up again. |
 | `You do not have permission to do that at this facility` | `VITE_FACILITY_ID` must be `1` (the facility the seed creates). |
 | Sign-up says the email is already registered | Sign in instead, or `db reset` to start over. |
-
-## Optional: the legacy Java backend
-
-`backend/` holds the former Spring Boot API. It is not deployed and the
-frontend no longer calls it; it is kept for reference and its tests still run in
-CI. You only need it if you change Java code. Install Java 21, then:
-
-```bash
-cd backend
-./mvnw verify          # Windows: .\mvnw.cmd verify
-```
-
-To run it as a server, start its own Postgres with `docker compose up -d
-postgres` (port 5432, separate from Supabase's 54322) and run
-`SPRING_PROFILES_ACTIVE=local LOCAL_ADMIN_PASSWORD=... ./mvnw spring-boot:run`
-from `backend/`. It listens on <http://localhost:8080>.

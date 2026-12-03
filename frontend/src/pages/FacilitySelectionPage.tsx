@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, ChevronRight, LoaderCircle } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { listAccessibleFacilities } from "../api/facilitySelectionApi";
+import { canCreateFacility, createFacility, listAccessibleFacilities } from "../api/facilitySelectionApi";
 import { FormError } from "../components/auth/AuthUi";
 import { signOut } from "../services/auth";
 import { clearSelectedFacility, selectFacility } from "../services/rpc";
@@ -12,7 +12,21 @@ export default function FacilitySelectionPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
   const facilities = useQuery({ queryKey: ["accessible-facilities"], queryFn: listAccessibleFacilities });
+  const canCreate = useQuery({ queryKey: ["can-create-facility"], queryFn: canCreateFacility });
+  const creation = useMutation({
+    mutationFn: () => createFacility(name.trim(), address.trim()),
+    onSuccess: async (facility) => {
+      setName("");
+      setAddress("");
+      await queryClient.invalidateQueries({ queryKey: ["accessible-facilities"] });
+      selectFacility(facility.id);
+      queryClient.clear();
+      await navigate({ to: "/dashboard" });
+    },
+  });
 
   const chooseFacility = async (id: number) => {
     selectFacility(id);
@@ -79,6 +93,17 @@ export default function FacilitySelectionPage() {
             </li>
           ))}
         </ul>
+      )}
+      {canCreate.data && (
+        <form className="facility-selector__create" onSubmit={(event) => { event.preventDefault(); creation.mutate(); }}>
+          <h2>Create a facility</h2>
+          <label htmlFor="new-facility-name">Name</label>
+          <input id="new-facility-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={255} />
+          <label htmlFor="new-facility-address">Address (optional)</label>
+          <input id="new-facility-address" value={address} onChange={(event) => setAddress(event.target.value)} maxLength={255} />
+          <button type="submit" disabled={creation.isPending || !name.trim()}>{creation.isPending ? "Creating…" : "Create facility"}</button>
+          {creation.isError && <FormError message="Could not create the facility. Please try again." />}
+        </form>
       )}
     </section>
   );

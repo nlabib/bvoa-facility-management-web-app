@@ -18,12 +18,7 @@ The signed **Service Level Agreement v1.1** dated October 30, 2026 is the author
 - TanStack Router
 
 ### Backend
-- Java 21
-- Spring Boot
-- Spring Data JPA
-- Spring Security
-- Spring Boot Actuator
-- Maven
+- Supabase PostgreSQL functions and authentication
 
 ### Database
 - Supabase (PostgreSQL)
@@ -35,8 +30,7 @@ The signed **Service Level Agreement v1.1** dated October 30, 2026 is the author
 - GitHub Actions
 
 ### Testing
-- JUnit
-- Mockito
+- Supabase SQL regression tests
 - Vitest (frontend unit tests)
 - ESLint and TypeScript/Vite production builds
 
@@ -48,11 +42,8 @@ The signed **Service Level Agreement v1.1** dated October 30, 2026 is the author
 ```text
 project/
 ├── frontend/          # React + TypeScript application
-├── backend/           # Spring Boot REST API
 ├── docs/              # Project, deployment, testing, and security documentation
 ├── supabase/          # PostgreSQL schema migrations
-├── setup.sh           # macOS environment setup
-├── setup.ps1          # Windows environment setup
 ├── .gitignore
 └── README.md
 ```
@@ -76,9 +67,6 @@ Open <http://localhost:5173>, choose **Create an account**, and sign up as
 `admin@example.com` (any 8+ character password); that account is already an
 administrator in the local database.
 
-The Java backend in `backend/` is no longer needed to run the app; see the
-guide's last section if you work on it.
-
 **How deployment works** (Vercel previews and production, environment
 variables, secrets, applying database migrations, rollback):
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Also see the
@@ -100,17 +88,6 @@ workflow, bin assignment, and two-station check-in are documented in
 | `npm test` | Run Vitest unit tests once |
 | `npm ci` | Install dependencies from lockfile |
 
-### Backend
-
-| Command | Description |
-|---|---|
-| `./mvnw clean compile` | Compile backend |
-| `./mvnw test` | Run backend tests |
-| `./mvnw spring-boot:run` | Start Spring Boot |
-| `./mvnw clean package` | Build application JAR |
-
-On Windows, replace `./mvnw` with `.\mvnw.cmd`.
-
 ## Continuous integration
 
 The [CI workflow](.github/workflows/ci.yml) runs on every pull request (any
@@ -121,18 +98,11 @@ progress. It needs no secrets and has two jobs:
 | Job | What it checks | Reproduce locally |
 |---|---|---|
 | `frontend` | ESLint, Vitest unit tests, TypeScript type-check and Vite production build (Node 22) | `cd frontend && npm ci && npm run lint && npm test && npm run build` |
-| `backend` | Applies the Flyway migrations to a disposable PostgreSQL 16 and validates the JPA mappings, then compiles, runs the JUnit tests (H2) and packages the JAR (Java 21) | `cd backend && ./mvnw -B verify` |
-
-The PostgreSQL schema check needs a database. To run it locally, start
-`docker compose up -d` and set `SCHEMA_VALIDATION_DB_URL`,
-`SCHEMA_VALIDATION_DB_USERNAME` and `SCHEMA_VALIDATION_DB_PASSWORD` to point at
-it before `./mvnw -B -Dtest=PostgresSchemaValidationTests test`; without them
-the test is skipped.
 
 Two other workflows also run on pull requests: [Supabase migrations](.github/workflows/supabase.yml)
-applies `supabase/migrations/*.sql` to a throwaway PostgreSQL when those files
-change, and [Vercel deploy](.github/workflows/vercel-deploy.yml) publishes a
-preview.
+applies `supabase/migrations/*.sql` and runs every `supabase/tests/*.sql`
+regression suite against a throwaway PostgreSQL when those files change, and
+[Vercel deploy](.github/workflows/vercel-deploy.yml) publishes a preview.
 
 **Where to see results:** the **Checks** tab of a pull request (and the status
 list above the merge button), or the repository's **Actions** tab for every run.
@@ -140,18 +110,14 @@ Click a failed job to read its log.
 
 **Make the checks required:** in **Settings → Branches**, add a branch
 protection rule (or ruleset) for `main`, enable **Require status checks to pass
-before merging**, and add `frontend` and `backend`. The check names are the
+before merging**, and add `frontend` and the Supabase validation check. The check names are the
 job names in `ci.yml`; they appear in the search box once the workflow has run
 at least once.
 
 ## Database
 
-The application uses PostgreSQL. For local development,
-`docker-compose.yml` provides a Dockerized PostgreSQL instance. Production can
-continue to use Supabase-hosted PostgreSQL; the local Compose database does
-not replace or modify the deployed Supabase database.
-
-Spring Boot communicates with the database through Spring Data JPA and the PostgreSQL JDBC driver.
+The application uses Supabase PostgreSQL. The local Supabase stack provides a
+separate development database; it does not modify the deployed database.
 
 ## Authentication and authorization
 
@@ -189,11 +155,9 @@ git push -u origin feature/login-page
 
 - Do not commit environment variables or credentials.
 - Keep frontend code inside `frontend/`.
-- Keep backend code inside `backend/`.
 - Run ESLint before opening a pull request.
-- Compile and test the backend before pushing changes.
 - Add versioned SQL migrations under `supabase/migrations/` for database schema
-  changes; Flyway applies them at local backend startup. Never edit a migration
+  changes. Never edit a migration
   that has already been applied.
 - Keep `package-lock.json` committed to ensure consistent frontend dependency versions.
 
