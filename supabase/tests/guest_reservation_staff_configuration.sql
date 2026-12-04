@@ -17,7 +17,7 @@ DO $$
 DECLARE
     g jsonb; r jsonb; a jsonb; room_result jsonb; role_result jsonb; suspended jsonb; target_guest jsonb;
     guest_id bigint; v_reservation_id bigint; bin_id bigint; staff_id bigint;
-    v_role_id bigint; failed boolean;
+    v_role_id bigint; v_other_role_id bigint; failed boolean;
 BEGIN
     -- Reservation, check-in, bin selection and activity keep the same guest.
     g := create_guest(93001, '{"firstName":"Flow","lastName":"Guest"}');
@@ -63,7 +63,8 @@ BEGIN
     SELECT id INTO v_role_id FROM roles WHERE code = 'WORKFLOW_WORKER';
     PERFORM create_staff_member(93001, ' Worker@Example.Test ', ARRAY['WORKFLOW_WORKER']);
     SELECT id INTO staff_id FROM staff_users WHERE email = 'worker@example.test';
-    INSERT INTO facility_staff_roles (staff_user_id, facility_id, role_id) VALUES (staff_id, 93002, v_role_id);
+    INSERT INTO roles (code, display_name, enabled) VALUES ('WORKFLOW_OTHER', 'Other facility role', true) RETURNING id INTO v_other_role_id;
+    INSERT INTO facility_staff_roles (staff_user_id, facility_id, role_id) VALUES (staff_id, 93002, v_other_role_id);
     PERFORM update_role_permissions(93001, 'workflow_worker', ARRAY['GUEST_UPDATE']);
     role_result := update_role_details(93001, 'workflow_worker', 'Updated Worker', 'Updated');
     IF role_result->'permissions' IS DISTINCT FROM '["GUEST_UPDATE"]'::jsonb THEN RAISE EXCEPTION 'Role permissions were not preserved: %', role_result; END IF;
@@ -74,6 +75,7 @@ BEGIN
     END IF;
     PERFORM delete_role(93001, 'workflow_worker');
     IF EXISTS (SELECT 1 FROM facility_staff_roles f WHERE f.role_id = v_role_id) THEN RAISE EXCEPTION 'Role assignments survived deletion'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM facility_staff_roles f WHERE f.role_id = v_other_role_id AND f.facility_id=93002) THEN RAISE EXCEPTION 'Role deletion changed another facility'; END IF;
     failed := false;
     BEGIN PERFORM update_role_permissions(93001, 'ADMIN', ARRAY['GUEST_READ']); EXCEPTION WHEN insufficient_privilege THEN failed := true; END;
     IF NOT failed THEN RAISE EXCEPTION 'ADMIN role permissions were mutable'; END IF;

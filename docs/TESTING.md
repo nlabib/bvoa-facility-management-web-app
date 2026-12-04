@@ -15,6 +15,8 @@ The SQL suites are grouped by the behaviors they exercise:
 | `guest_reservation_staff_configuration.sql` | Reservation and check-in flow, staff roles, facility and room configuration |
 | `guest_security_activity.sql` | Guest access, profile search, activity history and facility isolation |
 | `service_date.sql` | Eastern service-date boundaries |
+| `staff_delegation.sql` | Permission ceilings, scoped role edits and administrator continuity |
+| `staff_delegation_acl.sql` | Browser-role access to delegation RPCs and internal helpers |
 
 The SQL regression suite covers reporting totals, guest creation, activity
 deduplication, a cross-facility permission check, suspensions and storage-bin

@@ -12,6 +12,7 @@ let userId;
 let staffId;
 let seededAdminUserId;
 let createdFacilityId;
+let managerRoleCode;
 
 async function request(path, { key = ANON_KEY, token = key, method = 'GET', body, headers = {} } = {}) {
   const response = await fetch(new URL(path, url), {
@@ -82,6 +83,17 @@ try {
   expectStatus(res, 200, 'find created staff');
   assert.equal(res.data.length, 1);
   staffId = res.data[0].id;
+
+  managerRoleCode = `GATEWAY_${randomUUID().replaceAll('-', '').toUpperCase()}`;
+  res = await rpc('create_role', { p_facility_id: 1, p_code: managerRoleCode, p_display_name: 'Gateway manager', p_description: null, p_permission_codes: ['GUEST_READ', 'STAFF_ROLE_MANAGE'] }, seededAdminToken);
+  expectStatus(res, 200, 'create limited manager role');
+  res = await rpc('create_staff_member', { p_facility_id: 1, p_email: email, p_role_codes: [managerRoleCode] }, seededAdminToken);
+  expectStatus(res, 200, 'assign limited manager role');
+  res = await rpc('create_staff_member', { p_facility_id: 1, p_email: email, p_role_codes: ['ADMIN'] }, token);
+  expectStatus(res, 403, 'manager cannot assign administrator to self');
+  res = await rpc('update_facility_staff_access', { p_facility_id: 1, p_email: email, p_role_codes: [managerRoleCode], p_permission_overrides: { SURVEY_READ: true } }, token);
+  expectStatus(res, 403, 'manager cannot grant an unheld permission');
+
   res = await request('/rest/v1/roles?code=eq.ADMIN&select=id', service);
   expectStatus(res, 200, 'find seeded administrator role');
   assert.equal(res.data.length, 1, 'local seed must provide ADMIN');
@@ -91,8 +103,18 @@ try {
   res = await rpc('current_staff_member', {}, token);
   expectStatus(res, 200, 'approved staff account');
   assert.equal(res.data.approved, true);
+  res = await rpc('get_staff_management', { p_facility_id: 1 }, token);
+  expectStatus(res, 200, 'staff-management delegation metadata');
+  assert(Array.isArray(res.data.delegablePermissions), 'delegable permission metadata missing');
   res = await rpc('list_guests', { p_facility_id: 1 }, token);
   expectStatus(res, 200, 'approved staff can read facility');
+  for (const [name, body] of [
+    ['bvoa_delegate_update_staff', { p_facility_id: 1, p_email: email, p_role_codes: ['ADMIN'], p_permission_overrides: {} }],
+    ['bvoa_localize_role', { p_actor: staffId, p_facility: 1, p_code: 'ADMIN' }],
+  ]) {
+    res = await rpc(name, body, token);
+    assert([401, 403, 404].includes(res.status), `internal function ${name} is externally callable: HTTP ${res.status}`);
+  }
   res = await rpc('list_guests', { p_facility_id: 999999999 }, token);
   expectStatus(res, 403, 'role does not cross facilities');
   res = await request('/rest/v1/guests?select=id', { token });
@@ -133,6 +155,10 @@ try {
   if (staffId) {
     const deleted = await request(`/rest/v1/staff_users?id=eq.${staffId}`, { ...service, method: 'DELETE' });
     if (![200, 204].includes(deleted.status)) cleanupErrors.push(`staff: HTTP ${deleted.status}`);
+  }
+  if (managerRoleCode) {
+    const deleted = await request(`/rest/v1/roles?code=eq.${managerRoleCode}`, { ...service, method: 'DELETE' });
+    if (![200, 204].includes(deleted.status)) cleanupErrors.push(`manager role: HTTP ${deleted.status}`);
   }
   if (userId) {
     const deleted = await request(`/auth/v1/admin/users/${userId}`, { ...service, method: 'DELETE' });

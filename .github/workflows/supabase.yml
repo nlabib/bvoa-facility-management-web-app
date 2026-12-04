@@ -58,5 +58,6 @@ jobs:
         run: |
           eval "$(supabase status -o env)"
           export API_URL ANON_KEY SERVICE_ROLE_KEY JWT_SECRET
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/staff_delegation_acl.sql
           node scripts/test-supabase-gateway.mjs
 
