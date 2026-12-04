@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Printer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { getFacilityReportingSummary } from "../api/reportingApi";
 import type { FacilityReportingSummary, Statistics } from "../api/reportingApi";
@@ -13,6 +14,10 @@ function Comparison({ current, previous }: { current: FacilityReportingSummary; 
   return <section className="rounded-lg border bg-white p-4 shadow-sm"><h2 className="font-semibold text-slate-900">Period Comparison</h2><p className="mt-1 text-sm text-slate-600">Current period compared with the optional second period.</p><dl className="mt-3 divide-y text-sm">{rows.map(([label, now, then]) => <div key={label} className="flex justify-between gap-3 py-2"><dt>{label}</dt><dd>{number(now)} vs {number(then)} <span className={now === then ? "text-slate-500" : now > then ? "text-emerald-700" : "text-red-700"}>({now - then >= 0 ? "+" : ""}{number(now - then)})</span></dd></div>)}</dl></section>;
 }
 
+function displayDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
 function ReportingPage() {
   const initialRange = useMemo(() => { const end = new Date(); const start = new Date(end); start.setDate(start.getDate() - 6); return { start: isoDate(start), end: isoDate(end) }; }, []);
   const [startDate, setStartDate] = useState(initialRange.start); const [endDate, setEndDate] = useState(initialRange.end);
@@ -24,16 +29,20 @@ function ReportingPage() {
   const data = report.data;
   const cards = [["Days in range", data?.daysInRange], ["Unique guests", data?.uniqueGuestCount], ["Stays", data?.stayCount], ["New guests", data?.newGuestCount], ["Accepted call-ins", data?.acceptedCallInCount], ["Activities", data?.activityCount]];
   const stayDistributionTotal = data?.stayDistribution.reduce((total, row) => total + row.guestCount, 0);
-  return <main className="mx-auto max-w-6xl space-y-6 p-6">
-    <div><h1 className="text-2xl font-semibold text-slate-900">Facility Reporting</h1><p className="mt-1 text-sm text-slate-600">Selected-period service, guest, demographic, and return-history measures.</p></div>
-    <form onSubmit={loadReport} className="flex flex-wrap items-end gap-3 rounded-lg border bg-white p-4 shadow-sm">
+  return <main className="report-print-root mx-auto max-w-6xl space-y-6 p-6">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div><h1 className="text-2xl font-semibold text-slate-900">Facility Reporting</h1><p className="mt-1 text-sm text-slate-600">Selected-period service, guest, demographic, and return-history measures.</p>
+        {data && activeRange && <p className="mt-1 hidden text-sm text-slate-700 print:block">Report period: {displayDate(activeRange.start)} – {displayDate(activeRange.end)}{activeCompare && comparison.data ? `, compared with ${displayDate(activeCompare.start)} – ${displayDate(activeCompare.end)}` : ""}</p>}</div>
+      <button type="button" onClick={() => window.print()} disabled={!data || report.isFetching || comparison.isFetching} title={data ? "Print this report" : "Run a report first, then print it"} className="inline-flex items-center gap-2 rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 print:hidden"><Printer aria-hidden="true" className="h-4 w-4" />Print Report</button>
+    </div>
+    <form onSubmit={loadReport} className="flex flex-wrap items-end gap-3 rounded-lg border bg-white p-4 shadow-sm print:hidden">
       <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">Start Date<input className="rounded border px-3 py-2" type="date" value={startDate} max={endDate} onChange={e => setStartDate(e.target.value)} /></label><label className="flex flex-col gap-1 text-sm font-medium text-slate-700">End Date<input className="rounded border px-3 py-2" type="date" value={endDate} min={startDate} onChange={e => setEndDate(e.target.value)} /></label>
       <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">Compare From (Optional)<input className="rounded border px-3 py-2" type="date" value={compareStart} max={compareEnd || undefined} onChange={e => setCompareStart(e.target.value)} /></label><label className="flex flex-col gap-1 text-sm font-medium text-slate-700">Compare To (Optional)<input className="rounded border px-3 py-2" type="date" value={compareEnd} min={compareStart || undefined} onChange={e => setCompareEnd(e.target.value)} /></label>
       <button className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50" disabled={startDate > endDate || (!!compareStart && (!compareEnd || compareStart > compareEnd)) || report.isFetching} type="submit">{report.isFetching ? "Loading…" : "Run Report"}</button>
     </form>
-    {(report.isError || comparison.isError) && <p role="alert" className="rounded border border-red-200 bg-red-50 p-4 text-red-700">Unable to load the report. Confirm that your role has the REPORT_VIEW permission.</p>}
+    {(report.isError || comparison.isError) && <p role="alert" className="print:hidden rounded border border-red-200 bg-red-50 p-4 text-red-700">Unable to load the report. Confirm that your role has the REPORT_VIEW permission.</p>}
     <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cards.map(([label, value]) => <article key={String(label)} className="rounded-lg border bg-white p-4 shadow-sm"><p className="text-sm text-slate-600">{label}</p><p className="mt-1 text-2xl font-semibold text-slate-900">{number(typeof value === "number" ? value : null)}</p></article>)}</section>
-    {!data && !report.isFetching && <p className="text-sm text-slate-600">Choose a date range and select Run report to load reporting data.</p>}
+    {!data && !report.isFetching && <p className="print:hidden text-sm text-slate-600">Choose a date range and select Run report to load reporting data.</p>}
     {data && <>
       <Comparison current={data} previous={comparison.data} />
       <section className="grid gap-6 lg:grid-cols-2"><article className="rounded-lg border bg-white p-4 shadow-sm"><h2 className="font-semibold text-slate-900">Stays and Ages</h2><dl className="mt-3 space-y-3 text-sm"><Statistic label="Stays per Guest" value={data.stayStatistics} /><Statistic label="Guest Age" value={data.ageStatistics} /></dl></article><article className="rounded-lg border bg-white p-4 shadow-sm"><h2 className="font-semibold text-slate-900">Service Participation</h2><dl className="mt-3 divide-y text-sm">{Object.entries(data.activityCountsByType).map(([type, count]) => { const nights = data.activityNightsByType[type] ?? 0; return <div key={type} className="flex justify-between py-2"><dt>{type}</dt><dd>{number(count)} attendance · {number(nights)} recorded nights · {nights ? number(count / nights) : "—"} per recorded night</dd></div>; })}{!Object.keys(data.activityCountsByType).length && <p>No activity attendance was recorded.</p>}</dl></article></section>
