@@ -32,4 +32,24 @@
     padding: 0.4rem;
     vertical-align: top;
   }
+
+  /* Reports page: print only the report, not the navigation or date form. */
+  .report-print-root,
+  .report-print-root * {
+    visibility: visible;
+  }
+
+  .report-print-root {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    padding: 0 !important;
+  }
+
+  .report-print-root section,
+  .report-print-root article {
+    box-shadow: none;
+    break-inside: avoid;
+  }
 }
