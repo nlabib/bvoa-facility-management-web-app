@@ -24,12 +24,19 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
+      - name: Create the Supabase API roles (anon, authenticated)
+        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/ci/supabase_api_roles.sql
       - name: Apply migrations in order
         run: |
           for f in $(ls supabase/migrations/*.sql | sort); do
             echo "== $f"
             psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f "$f"
           done
-      - name: Verify facility reporting totals
-        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/tests/facility_reporting_totals.sql
-
+      - name: Run database tests
+        # Every file in supabase/tests runs against the migrated database, in
+        # name order. Test files roll back their own fixtures.
+        run: |
+          for f in $(ls supabase/tests/*.sql | sort); do
+            echo "== $f"
+            psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f "$f"
+          done
