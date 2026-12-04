@@ -82,7 +82,7 @@ export default function FacilitySelectionPage() {
         >
           <LoaderCircle
             aria-hidden="true"
-            className="h-5 w-5 animate-spin"
+            className="facility-selector__spinner"
           />{" "}
           Loading facilities…
         </div>

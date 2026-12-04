@@ -120,7 +120,7 @@ export default function GuestProfilePage() {
         <button
           type="button"
           onClick={() => navigate({ to: backTo })}
-          className="mt-4 cursor-pointer text-blue-600 hover:underline"
+          className="guest-profile-return"
         >
           {backLabel}
         </button>
@@ -187,7 +187,7 @@ export default function GuestProfilePage() {
                 {guest.disabilityAffectsMovement ? "Yes" : "No"}
               </p>
               {guest.disabilityAffectsMovement && (
-                <p className="mt-1 text-sm text-gray-700">
+                <p className="guest-profile-details__note">
                   {guest.mobilityDisabilityDetails ?? "No disability note recorded."}
                 </p>
               )}
@@ -218,17 +218,17 @@ export default function GuestProfilePage() {
       )}
 
       {visibleTab === "Merge" && (
-        <div className="rounded-lg border border-gray-200 bg-white p-6">
-          <h2 className="mb-2 text-lg font-semibold text-gray-900">Potential duplicate profiles</h2>
-          <p className="mb-4 text-sm text-gray-600">
+        <div className="ui-panel">
+          <h2 className="guest-merge__title">Potential duplicate profiles</h2>
+          <p className="guest-merge__description">
             Matches use first name, last name, and date of birth when recorded.
           </p>
           {potentialDuplicates.data?.length ? (
-            <ul className="space-y-3">
+            <ul className="guest-merge__list">
               {potentialDuplicates.data.map((candidate) => (
                 <li
                   key={candidate.id}
-                  className="flex items-center justify-between rounded border p-3"
+                  className="guest-merge__candidate"
                 >
                   <span>
                     {candidate.name} · ID {candidate.id}
@@ -237,7 +237,7 @@ export default function GuestProfilePage() {
                     type="button"
                     onClick={() => handleMerge(candidate.id)}
                     disabled={mergeGuest.isPending}
-                    className="cursor-pointer rounded bg-blue-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+                    className="guest-merge__button"
                   >
                     Merge into this profile
                   </button>
@@ -260,18 +260,18 @@ export default function GuestProfilePage() {
       )}
 
       {visibleTab === "Third Party Verification Letter" && (
-        <div className="rounded-lg border border-gray-200 bg-white p-6 text-gray-600">
+        <div className="ui-panel guest-profile-placeholder">
           This section is reserved for the next approved workflow.
         </div>
       )}
 
       {visibleTab === "Delete" && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6">
-          <h2 className="mb-3 text-lg font-semibold text-red-900">Delete Guest</h2>
+        <div className="guest-profile-delete">
+          <h2>Delete Guest</h2>
           <button
             type="button"
             onClick={openDeleteConfirmation}
-            className="flex cursor-pointer items-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"
+            className="guest-profile-delete__button"
           >
             <Trash2 size={18} />
             Delete Guest

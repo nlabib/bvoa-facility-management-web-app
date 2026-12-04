@@ -1,4 +1,5 @@
 import { useState } from "react";
+import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createReservation,
@@ -33,6 +34,7 @@ export default function GuestListPage() {
   const requestedFuture = requestedDate > latestDate;
   const [expanded, setExpanded] = useState<number | null>(null);
   const [attendanceFor, setAttendanceFor] = useState<Reservation | null>(null);
+  const [suspendedGuest, setSuspendedGuest] = useState<string | null>(null);
   const [removalCandidate, setRemovalCandidate] = useState<Reservation | null>(null);
   const [statusChangeCandidate, setStatusChangeCandidate] = useState<{
     reservation: Reservation;
@@ -226,7 +228,7 @@ export default function GuestListPage() {
   }
 
   return (
-    <main className="guest-list-print-root w-full p-6">
+    <main className="guest-list-print-root">
       <GuestListPrintTable
         reservations={visibleReservations}
         activities={activities.data ?? []}
@@ -234,17 +236,17 @@ export default function GuestListPage() {
       />
       <div className="guest-list-screen guest-list-grid">
         <div className="guest-list-toolbar">
-          <h1 className="text-2xl font-semibold">Guest List for {displayDate(serviceDate)}</h1>
+          <h1 className="guest-list-toolbar__title">Guest List for {displayDate(serviceDate)}</h1>
           <button
             type="button"
             disabled={activities.isLoading}
             onClick={() => window.print()}
-            className="guest-list-print-button print:hidden disabled:cursor-not-allowed disabled:opacity-50"
+            className="guest-list-print-button"
           >
             {activities.isLoading ? "Loading event details…" : "Print list"}
           </button>
-          <div className="print:hidden ml-auto flex items-center gap-2">
-            <label className="flex items-center gap-2 text-sm">
+          <div className="guest-list-date-controls">
+            <label>
               Date
               <input
                 aria-label="Guest list date"
@@ -264,21 +266,21 @@ export default function GuestListPage() {
                   : undefined
               }
               onClick={() => setServiceDate(requestedDate)}
-              className="guest-list-date-button disabled:cursor-not-allowed disabled:opacity-50"
+              className="guest-list-date-button"
             >
               Go
             </button>
           </div>
         </div>
-        <section className="guest-list-table-section min-w-0">
+        <section className="guest-list-table-section">
           {list.isLoading && <p>Loading guest list…</p>}
-          {list.isError && <p className="text-red-600">Could not load the guest list.</p>}
+          {list.isError && <p className="guest-list-error">Could not load the guest list.</p>}
           {!list.isLoading && !list.isError && (
             <>
               {rooms.isError && access.data?.canConfigureFacility && (
                 <p
                   role="alert"
-                  className="mb-2 text-sm text-red-600"
+                  className="guest-list-error guest-list-error--before-table"
                 >
                   Could not load rooms for assignment.
                 </p>
@@ -384,7 +386,7 @@ export default function GuestListPage() {
               {room.isError && (
                 <p
                   role="alert"
-                  className="mt-2 text-sm text-red-600"
+                  className="guest-list-error guest-list-error--after-control"
                 >
                   Could not assign the guest to the selected room.
                 </p>
@@ -396,15 +398,65 @@ export default function GuestListPage() {
           <GuestListSearch
             listedGuestIds={listedGuestIds}
             onAddExisting={async (id, name) => {
-              await create.mutateAsync({ requestedName: name, guestProfileId: id });
+              try {
+                await create.mutateAsync({ requestedName: name, guestProfileId: id });
+              } catch (error) {
+                if (
+                  axios.isAxiosError<{ message?: string }>(error) &&
+                  error.response?.status === 409 &&
+                  error.response.data?.message ===
+                    "This guest is suspended for the selected service date"
+                ) {
+                  setSuspendedGuest(name);
+                  create.reset();
+                }
+                throw error;
+              }
             }}
             onCreate={createAndAdd}
           />
           {create.isError && (
-            <p className="mt-2 text-sm text-red-600">Could not add this guest to the list.</p>
+            <p className="guest-list-error guest-list-error--after-control">
+              Could not add this guest to the list.
+            </p>
           )}
         </aside>
       </div>
+      {suspendedGuest && (
+        <div
+          className="guest-list-dialog-overlay"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="suspended-guest-title"
+          aria-describedby="suspended-guest-copy"
+        >
+          <section className="guest-list-dialog">
+            <h2
+              id="suspended-guest-title"
+              className="guest-list-dialog-title"
+            >
+              Guest is suspended
+            </h2>
+            <p
+              id="suspended-guest-copy"
+              className="guest-list-dialog-copy"
+            >
+              {suspendedGuest} has an active suspension for {displayDate(serviceDate)} and cannot be
+              added to this Guest List.
+            </p>
+            <div className="guest-list-dialog-actions">
+              <button
+                type="button"
+                autoFocus
+                className="guest-list-cancel-button"
+                onClick={() => setSuspendedGuest(null)}
+              >
+                Close
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       {attendanceFor && (
         <div
           className="guest-list-dialog-overlay"

@@ -498,3 +498,124 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.admin-staff__permission-checkbox {
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+  accent-color: #2563eb;
+}
+.admin-staff__permission-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.admin-staff__permission-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid currentColor;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.admin-staff__permission-row:last-child {
+  border-bottom: 0;
+}
+.admin-staff__permission-select {
+  height: 2.25rem;
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+  padding: 0 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.admin-staff__permissions-dialog {
+  max-height: 90vh;
+  max-width: 42rem;
+  overflow-y: auto;
+}
+.admin-staff__role-name {
+  display: block;
+  font-weight: 600;
+}
+.admin-staff__role-code,
+.admin-staff__permission-description {
+  display: block;
+  margin-top: 0.25rem;
+  color: #6b7280;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
+}
+.admin-staff__permission-description {
+  max-width: 20rem;
+}
+.admin-staff__role-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.admin-staff__permission-list {
+  max-height: 16rem;
+  overflow-y: auto;
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+}
+.admin-staff__dialog-grid,
+.admin-staff__permission-options {
+  display: grid;
+}
+.admin-staff__dialog-grid {
+  gap: 1rem;
+}
+.admin-staff__permission-options {
+  gap: 0.5rem;
+}
+.admin-staff__permission-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+@media (min-width: 640px) {
+  .admin-staff__permission-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) {
+  .admin-staff__dialog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.admin-staff__dialog-legend {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+.admin-staff__role-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+.admin-staff__override-hint {
+  margin-bottom: 0.5rem;
+  color: #4b5563;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.admin-staff__permission-hint {
+  display: block;
+  color: #6b7280;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.admin-staff__dialog-legend--compact {
+  margin-bottom: 0.25rem;
+}

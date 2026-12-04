@@ -9,6 +9,7 @@ import {
   type CreateSuspensionInput,
   type Suspension,
 } from "../../api/suspensionApi";
+import "./guest-suspensions.css";
 
 function todayIsoDate(): string {
   return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -124,7 +125,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
       {activeSuspension && (
         <div
           role="status"
-          className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-900"
+          className="suspension-active-notice"
         >
           <p className="font-semibold">
             {activeSuspension.returnsOn === null
@@ -140,14 +141,14 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
         </div>
       )}
 
-      <section className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">Apply Suspension</h2>
+      <section className="ui-panel">
+        <h2 className="suspension-section-title">Apply Suspension</h2>
         <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="suspension-form-grid">
             <div>
               <label
                 htmlFor="suspension-rule"
-                className="block text-sm font-medium"
+                className="ui-label"
               >
                 Standard rule
               </label>
@@ -155,7 +156,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 id="suspension-rule"
                 value={ruleIndex}
                 onChange={(e) => handleRuleChange(e.target.value)}
-                className="mt-1 h-10 w-full rounded-md border px-3"
+                className="ui-field"
               >
                 <option value="">Custom Reason</option>
                 {rules?.map((rule, index) => (
@@ -175,7 +176,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
             <div>
               <label
                 htmlFor="suspension-reason"
-                className="block text-sm font-medium"
+                className="ui-label"
               >
                 Reason
               </label>
@@ -189,12 +190,12 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                   create.reset();
                   setReason(e.target.value);
                 }}
-                className="mt-1 h-10 w-full rounded-md border px-3"
+                className="ui-field"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium">Length</label>
-              <div className="mt-1 grid grid-cols-3 gap-2">
+              <label className="ui-label">Length</label>
+              <div className="suspension-duration">
                 {(
                   [
                     ["suspension-years", "Years", years, setYears, 100],
@@ -219,12 +220,12 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                         create.reset();
                         setter(e.target.value);
                       }}
-                      className="mt-1 h-10 w-full rounded-md border px-3"
+                      className="ui-field"
                     />
                   </label>
                 ))}
               </div>
-              <label className="mt-2 flex items-center gap-2 text-sm">
+              <label className="suspension-indefinite">
                 <input
                   type="checkbox"
                   checked={indefinite}
@@ -239,7 +240,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
             <div>
               <label
                 htmlFor="suspension-start"
-                className="block text-sm font-medium"
+                className="ui-label"
               >
                 Starts on
               </label>
@@ -251,14 +252,14 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                   create.reset();
                   setStartsOn(e.target.value);
                 }}
-                className="mt-1 h-10 w-full rounded-md border px-3"
+                className="ui-field"
               />
-              <p className="mt-1 text-xs text-gray-500">Leave blank to start today.</p>
+              <p className="suspension-date-hint">Leave blank to start today.</p>
             </div>
             <div className="md:col-span-2">
               <label
                 htmlFor="suspension-notes"
-                className="block text-sm font-medium"
+                className="ui-label"
               >
                 Notes
               </label>
@@ -270,7 +271,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                   create.reset();
                   setNotes(e.target.value);
                 }}
-                className="mt-1 w-full rounded-md border px-3 py-2"
+                className="suspension-notes"
               />
             </div>
           </div>
@@ -283,7 +284,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 !reason.trim() ||
                 (!indefinite && Number(years) + Number(months) + Number(days) < 1)
               }
-              className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
+              className="ui-button-danger"
             >
               {create.isPending ? "Applying…" : "Apply Suspension"}
             </button>
@@ -308,8 +309,8 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
         </form>
       </section>
 
-      <section className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-semibold">Suspension History</h2>
+      <section className="ui-panel">
+        <h2 className="suspension-section-title">Suspension History</h2>
 
         {isPending && <p>Loading suspensions…</p>}
         {isError && (
@@ -323,14 +324,14 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
         {suspensions && suspensions.length === 0 && <p>No suspensions recorded.</p>}
 
         {suspensions && suspensions.length > 0 && (
-          <table className="w-full text-left text-sm">
+          <table className="ui-table-plain suspension-history">
             <thead>
               <tr>
-                <th className="pb-2 font-medium">Reason</th>
-                <th className="pb-2 font-medium">From</th>
-                <th className="pb-2 font-medium">Until</th>
-                <th className="pb-2 font-medium">Status</th>
-                <th className="pb-2" />
+                <th>Reason</th>
+                <th>From</th>
+                <th>Until</th>
+                <th>Status</th>
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
@@ -339,13 +340,13 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 const showLift = !s.liftedAt && (status === "active" || status === "scheduled");
                 return (
                   <tr key={s.id}>
-                    <td className="py-2 pr-2">
+                    <td>
                       <span>{s.reason}</span>
                       {s.notes && <p className="text-xs text-gray-500">{s.notes}</p>}
                     </td>
-                    <td className="py-2 pr-2">{formatSuspensionDate(s.startsOn)}</td>
-                    <td className="py-2 pr-2">{formatSuspensionDate(s.returnsOn)}</td>
-                    <td className="py-2 pr-2">
+                    <td>{formatSuspensionDate(s.startsOn)}</td>
+                    <td>{formatSuspensionDate(s.returnsOn)}</td>
+                    <td>
                       {status === "active" && (
                         <span className="font-medium text-red-700">Active</span>
                       )}
@@ -357,13 +358,13 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                       {status === "ended" && <span>Ended</span>}
                       {status === "scheduled" && <span>Scheduled</span>}
                     </td>
-                    <td className="py-2 text-right">
+                    <td className="suspension-history__actions">
                       {showLift && (
                         <button
                           type="button"
                           disabled={lift.isPending}
                           onClick={() => setSuspensionToLift(s.id)}
-                          className="inline-flex min-h-10 items-center rounded-md border border-blue-700 bg-blue-700 px-3 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="suspension-lift-button"
                         >
                           Lift Suspension
                         </button>
@@ -388,27 +389,27 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
 
       {suspensionToLift !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="ui-dialog-backdrop ui-dialog-backdrop--subtle"
           role="dialog"
           aria-modal="true"
           aria-labelledby="lift-suspension-title"
         >
-          <section className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+          <section className="ui-dialog">
             <h2
               id="lift-suspension-title"
               className="text-lg font-semibold"
             >
               Lift Suspension?
             </h2>
-            <p className="mt-3 text-sm text-gray-700">
+            <p className="suspension-dialog-copy">
               This will end the suspension, allowing the guest to call in again.
             </p>
-            <div className="mt-5 flex justify-end gap-3">
+            <div className="ui-dialog-actions">
               <button
                 type="button"
                 onClick={() => setSuspensionToLift(null)}
                 disabled={lift.isPending}
-                className="min-h-10 rounded border border-gray-300 px-3 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+                className="suspension-dialog-button"
               >
                 Cancel
               </button>
@@ -416,7 +417,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 type="button"
                 onClick={() => lift.mutate(suspensionToLift)}
                 disabled={lift.isPending}
-                className="min-h-10 rounded bg-blue-700 px-3 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+                className="suspension-dialog-button suspension-dialog-button--primary"
               >
                 {lift.isPending ? "Lifting…" : "Lift Suspension"}
               </button>
@@ -427,29 +428,29 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
 
       {isApplyConfirmationOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="ui-dialog-backdrop ui-dialog-backdrop--subtle"
           role="dialog"
           aria-modal="true"
           aria-labelledby="apply-suspension-title"
         >
-          <section className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+          <section className="ui-dialog">
             <h2
               id="apply-suspension-title"
               className="text-lg font-semibold"
             >
               Apply Suspension?
             </h2>
-            <p className="mt-3 text-sm text-gray-700">
+            <p className="suspension-dialog-copy">
               {indefinite
                 ? "This will prevent the guest from calling in or staying until the suspension is lifted."
                 : "This will prevent the guest from calling in or staying until the selected duration ends."}
             </p>
-            <div className="mt-5 flex justify-end gap-3">
+            <div className="ui-dialog-actions">
               <button
                 type="button"
                 onClick={() => setIsApplyConfirmationOpen(false)}
                 disabled={create.isPending}
-                className="min-h-10 rounded border border-gray-300 px-3 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+                className="suspension-dialog-button"
               >
                 Cancel
               </button>
@@ -457,7 +458,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 type="button"
                 onClick={applySuspension}
                 disabled={create.isPending}
-                className="min-h-10 rounded bg-red-700 px-3 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50"
+                className="suspension-dialog-button suspension-dialog-button--danger"
               >
                 {create.isPending ? "Applying…" : "Apply Suspension"}
               </button>

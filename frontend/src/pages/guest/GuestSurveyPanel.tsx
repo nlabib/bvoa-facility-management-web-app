@@ -8,6 +8,7 @@ import {
 } from "../../api/surveyApi";
 import { surveySections } from "./surveyQuestions";
 import { validateSurvey, type SurveyResponses } from "./surveyValidation";
+import "./guest-survey.css";
 
 type Props = {
   guestId: number;
@@ -189,7 +190,7 @@ export default function GuestSurveyPanel({ guestId }: Props) {
     }
   }
 
-  const inputClass = "w-full rounded-md border border-gray-300 px-3 py-2 text-sm";
+  const inputClass = "guest-survey__input";
 
   if (loading) {
     return <p role="status">Loading survey...</p>;
@@ -220,19 +221,19 @@ export default function GuestSurveyPanel({ guestId }: Props) {
     <div className="guest-profile-panel">
       <h2 className="guest-profile-panel__title">Guest Intake Survey</h2>
 
-      <p className="mb-4 text-sm text-gray-600">
+      <p className="guest-survey__description">
         Record the guest's survey responses below. Questions may be left unanswered.
       </p>
 
       {!permissions.canRead && (
-        <p className="mb-4 text-sm text-gray-600">
+        <p className="guest-survey__description">
           You may enter responses, but you do not have permission to review previously submitted
           answers. Submitted answers may update existing responses.
         </p>
       )}
 
       {!permissions.canAdminister && (
-        <p className="mb-4 text-sm text-gray-600">You have read-only access to this survey.</p>
+        <p className="guest-survey__description">You have read-only access to this survey.</p>
       )}
 
       <form
@@ -243,11 +244,11 @@ export default function GuestSurveyPanel({ guestId }: Props) {
           <fieldset
             key={section.title}
             disabled={!permissions.canAdminister || saving}
-            className="mb-6 rounded-lg border border-gray-200 p-4"
+            className="guest-survey__section"
           >
-            <legend className="px-2 font-semibold text-gray-900">{section.title}</legend>
+            <legend>{section.title}</legend>
 
-            <div className="grid gap-4">
+            <div className="guest-survey__questions">
               {section.questions.map((question) => {
                 if (
                   (question.id === "genderOther" &&
@@ -268,7 +269,7 @@ export default function GuestSurveyPanel({ guestId }: Props) {
                   <div key={question.id}>
                     <label
                       htmlFor={question.id}
-                      className="mb-1 block text-sm font-medium text-gray-900"
+                      className="guest-survey__label"
                     >
                       {question.label}
                     </label>
@@ -295,7 +296,7 @@ export default function GuestSurveyPanel({ guestId }: Props) {
                       </select>
                     ) : question.type === "checkboxes" ? (
                       <div
-                        className="grid gap-2"
+                        className="guest-survey__options"
                         role="group"
                         aria-label={question.label}
                       >
@@ -306,7 +307,7 @@ export default function GuestSurveyPanel({ guestId }: Props) {
                           return (
                             <label
                               key={option}
-                              className="flex items-center gap-2 text-sm text-gray-800"
+                              className="guest-survey__option"
                             >
                               <input
                                 type="checkbox"
@@ -357,7 +358,7 @@ export default function GuestSurveyPanel({ guestId }: Props) {
                     {errors[question.id] && (
                       <p
                         id={`${question.id}-error`}
-                        className="mt-1 text-sm text-red-600"
+                        className="guest-survey__error"
                       >
                         {errors[question.id]}
                       </p>
@@ -372,7 +373,7 @@ export default function GuestSurveyPanel({ guestId }: Props) {
         {message && (
           <p
             role="status"
-            className="mb-4 text-sm font-medium"
+            className="guest-survey__message"
           >
             {message}
           </p>
@@ -382,7 +383,7 @@ export default function GuestSurveyPanel({ guestId }: Props) {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+            className="guest-survey__submit"
           >
             {saving ? "Saving..." : "Finish Survey"}
           </button>
@@ -403,15 +404,15 @@ export default function GuestSurveyPanel({ guestId }: Props) {
             >
               Finish intake survey?
             </h3>
-            <p className="mb-3 text-sm text-gray-700">
+            <p className="guest-survey__confirmation-copy">
               Are the answers ready to save? Submitted answers are confidential and only staff with
               survey-review access can view them later.
             </p>
-            <p className="mb-2 text-sm font-medium text-gray-900">
+            <p className="guest-survey__confirmation-question">
               Update the guest profile with name, date of birth, gender, and movement-impacting
               disability information?
             </p>
-            <div className="mb-5 flex gap-3">
+            <div className="guest-survey__confirmation-options">
               <button
                 type="button"
                 onClick={() => setUpdateProfile(true)}

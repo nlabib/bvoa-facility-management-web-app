@@ -34,7 +34,9 @@ export function GuestListSearch({ listedGuestIds, onAddExisting, onCreate }: Pro
           <button
             type="button"
             onClick={() => {
-              void onCreate(cleanName).then(() => setTerm(""));
+              void onCreate(cleanName)
+                .then(() => setTerm(""))
+                .catch(() => {});
             }}
             className="guest-list-search-create"
           >
@@ -55,7 +57,9 @@ export function GuestListSearch({ listedGuestIds, onAddExisting, onCreate }: Pro
                   disabled={alreadyListed}
                   title={alreadyListed ? "Already on list" : "Add to guest list"}
                   onClick={() => {
-                    void onAddExisting(guest.id, guest.name).then(() => setTerm(""));
+                    void onAddExisting(guest.id, guest.name)
+                      .then(() => setTerm(""))
+                      .catch(() => {});
                   }}
                   className="guest-list-add-button"
                   aria-label={

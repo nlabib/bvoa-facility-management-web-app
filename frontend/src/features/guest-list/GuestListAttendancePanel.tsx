@@ -61,22 +61,24 @@ export function GuestListAttendancePanel({
   if (guestId === null)
     return (
       <section className="guest-list-notes">
-        <div className="flex items-center justify-between gap-2">
+        <div className="guest-list-panel-header">
           <h2
             id="event-attendance-title"
-            className="font-semibold"
+            className="guest-list-panel-title"
           >
             Event Attendance: {reservation.requestedName}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-10 rounded px-3 text-sm text-gray-600 hover:bg-gray-100 hover:underline"
+            className="guest-list-panel-close"
           >
             Close
           </button>
         </div>
-        <p className="mt-3 text-sm text-gray-500">No guest is linked to this reservation.</p>
+        <p className="attendance-message attendance-message--muted">
+          No guest is linked to this reservation.
+        </p>
       </section>
     );
 
@@ -107,30 +109,32 @@ export function GuestListAttendancePanel({
 
   return (
     <section className="guest-list-notes">
-      <div className="flex items-center justify-between gap-2">
+      <div className="guest-list-panel-header">
         <h2
           id="event-attendance-title"
-          className="font-semibold"
+          className="guest-list-panel-title"
         >
           Event Attendance: {reservation.requestedName}
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="min-h-10 rounded px-3 text-sm text-gray-600 hover:bg-gray-100 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-700"
+          className="guest-list-panel-close"
         >
           Close
         </button>
       </div>
-      <p className="mt-3 text-sm text-gray-700">
+      <p className="attendance-message">
         {canLog
           ? `Choose attendance for ${displayDate(serviceDate)}:`
           : "Attendance can only be edited on today's Guest List."}
       </p>
       {attendanceEvents.data?.length === 0 && (
-        <p className="mt-2 text-sm text-gray-500">No events are scheduled for this date.</p>
+        <p className="attendance-message attendance-message--compact attendance-message--muted">
+          No events are scheduled for this date.
+        </p>
       )}
-      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="attendance-events">
         {(attendanceEvents.data ?? []).map((event) => {
           const attended = isAttended(event.name);
           return (
@@ -139,7 +143,7 @@ export function GuestListAttendancePanel({
               type="button"
               disabled={!canLog || save.isPending}
               onClick={() => toggleAttendance(event.name)}
-              className={`min-h-10 w-full rounded border px-2 text-sm font-medium disabled:opacity-50 ${attended ? "border-green-600 bg-green-50 text-green-800" : "border-gray-300 bg-white text-gray-600 hover:bg-gray-50"}`}
+              className={`attendance-event${attended ? " attendance-event--attended" : ""}`}
               title={
                 attended
                   ? "Marked attended; click to unmark"
@@ -151,26 +155,24 @@ export function GuestListAttendancePanel({
           );
         })}
       </div>
-      {isLoading && <p className="mt-3 text-sm text-gray-500">Loading…</p>}
-      {isError && <p className="mt-3 text-sm text-red-600">Could not load attendance.</p>}
+      {isLoading && <p className="attendance-message attendance-message--muted">Loading…</p>}
+      {isError && <p className="ui-feedback-error">Could not load attendance.</p>}
       {save.isError && (
-        <p className="mt-3 text-sm text-red-600">
-          Could not save attendance changes. Please try again.
-        </p>
+        <p className="ui-feedback-error">Could not save attendance changes. Please try again.</p>
       )}
-      <div className="mt-4 min-h-32">
+      <div className="attendance-confirmation-space">
         {confirmUnmarks && (
           <section
-            className="rounded border border-red-200 bg-red-50 p-3"
+            className="attendance-confirmation"
             aria-live="polite"
           >
-            <p className="text-sm text-red-900">
+            <p>
               Unmark {reservation.requestedName} from {unmarkedLabels.join(", ")}?
             </p>
-            <p className="mt-1 text-sm text-red-800">
+            <p className="attendance-confirmation__detail">
               This removes the selected attendance record{unmarkedTypes.length === 1 ? "" : "s"}.
             </p>
-            <div className="mt-3 flex justify-end gap-2">
+            <div className="attendance-confirmation__actions">
               <button
                 type="button"
                 disabled={save.isPending}
@@ -183,7 +185,7 @@ export function GuestListAttendancePanel({
                 type="button"
                 disabled={save.isPending}
                 onClick={() => save.mutate()}
-                className="guest-list-danger-button disabled:opacity-50"
+                className="guest-list-danger-button"
               >
                 {save.isPending ? "Saving…" : "Unmark and save"}
               </button>
@@ -191,12 +193,12 @@ export function GuestListAttendancePanel({
           </section>
         )}
       </div>
-      <div className="mt-4 flex justify-end">
+      <div className="attendance-save">
         <button
           type="button"
           disabled={!hasChanges || save.isPending || confirmUnmarks}
           onClick={requestSave}
-          className="guest-list-primary-button rounded px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          className="guest-list-primary-button"
         >
           {save.isPending ? "Saving…" : "Save Changes"}
         </button>

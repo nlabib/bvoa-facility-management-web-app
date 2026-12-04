@@ -6,7 +6,7 @@ import {
   createPartnerProgram,
   deletePartnerProgram,
   listShelterPrograms,
-  updatePartnerProgram,
+  savePartnerProgramWithBins,
   type ShelterProgram,
 } from "./programApi";
 import { getAdminAccess } from "../../api/adminAccessApi";
@@ -64,15 +64,18 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
     mutationFn: async () => {
       const targetCount = Number(allocatedBins);
       if (program) {
-        await setPartnerProgramBinAllocation(program.id, selectedBinIds, targetCount);
-        await updatePartnerProgram(program.id, {
-          displayName: displayName.trim(),
-          description: description.trim(),
-          programType,
-          allocatedBins: targetCount,
-          enabled,
-          checkInDeadline: hasCheckInDeadline ? checkInDeadline : null,
-        });
+        await savePartnerProgramWithBins(
+          program.id,
+          {
+            displayName: displayName.trim(),
+            description: description.trim(),
+            programType,
+            allocatedBins: targetCount,
+            enabled,
+            checkInDeadline: hasCheckInDeadline ? checkInDeadline : null,
+          },
+          selectedBinIds,
+        );
         return;
       }
       const created = await createPartnerProgram({
@@ -502,37 +505,37 @@ export default function PartnerProgramsPage() {
       )}
       {isCreateOpen && <ProgramFormModal onClose={() => setIsCreateOpen(false)} />}
       {programToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="ui-dialog-backdrop">
           <section
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-program-title"
-            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+            className="ui-dialog"
           >
             <h2
               id="delete-program-title"
-              className="text-xl font-semibold"
+              className="ui-dialog-title"
             >
               Delete {programToDelete.displayName}?
             </h2>
-            <p className="mt-3 text-sm text-gray-600">
+            <p className="ui-dialog-copy">
               This will permanently delete the program, its bin allocations, participant records,
               and guest-list history. Do you want to continue?
             </p>
             {remove.isError && (
               <p
                 role="alert"
-                className="mt-3 text-sm text-red-600"
+                className="ui-feedback-error"
               >
                 {getErrorMessage(remove.error, "Could not delete the program.")}
               </p>
             )}
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="ui-dialog-actions--spaced">
               <button
                 type="button"
                 disabled={remove.isPending}
                 onClick={() => setProgramToDelete(null)}
-                className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+                className="ui-button-secondary"
               >
                 No, keep program
               </button>
@@ -540,7 +543,7 @@ export default function PartnerProgramsPage() {
                 type="button"
                 disabled={remove.isPending}
                 onClick={() => remove.mutate(programToDelete.id)}
-                className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
+                className="ui-button-danger"
               >
                 {remove.isPending ? "Deleting…" : "Yes, delete program"}
               </button>

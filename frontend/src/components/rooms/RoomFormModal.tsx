@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { createRoom, updateRoom } from "../../api/roomApi";
 import type { CreateRoomInput, Room } from "../../api/roomApi";
 import { genderOptions, otherGenderOption, splitGender, submittedGender } from "../../lib/gender";
+import "./room-form.css";
 
 export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -44,17 +45,17 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
     : `Could not ${room ? "update" : "create"} the room. Please check the details and try again.`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="ui-dialog-backdrop">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="room-form-title"
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className="ui-dialog"
       >
-        <div className="mb-6 flex items-center justify-between">
+        <div className="ui-dialog-header">
           <h2
             id="room-form-title"
-            className="text-xl font-semibold"
+            className="room-form__title"
           >
             {room ? "Edit Room" : "Create Room"}
           </h2>
@@ -62,7 +63,7 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="cursor-pointer rounded p-1 hover:bg-gray-100"
+            className="room-form__close"
           >
             <X size={20} />
           </button>
@@ -70,12 +71,12 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-4"
+          className="room-form"
         >
           <div>
             <label
               htmlFor="room-name"
-              className="block text-sm font-medium"
+              className="ui-label"
             >
               Room Name
             </label>
@@ -87,14 +88,14 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
               maxLength={255}
               required
               autoFocus
-              className="mt-1 h-10 w-full rounded-md border px-3"
+              className="ui-field"
             />
           </div>
 
           <div>
             <label
               htmlFor="room-gender"
-              className="block text-sm font-medium"
+              className="ui-label"
             >
               Room Gender
             </label>
@@ -102,7 +103,7 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
               id="room-gender"
               value={gender}
               onChange={(event) => setGender(event.target.value)}
-              className="mt-1 h-10 w-full rounded-md border bg-white px-3"
+              className="ui-field room-form__select"
             >
               <option value="">Unspecified</option>
               {genderOptions.map((option) => (
@@ -121,7 +122,7 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
             <div>
               <label
                 htmlFor="room-custom-gender"
-                className="block text-sm font-medium"
+                className="ui-label"
               >
                 Another Identity Not Listed
               </label>
@@ -131,7 +132,7 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
                 onChange={(event) => setCustomGender(event.target.value)}
                 required
                 maxLength={50}
-                className="mt-1 h-10 w-full rounded-md border px-3"
+                className="ui-field"
               />
             </div>
           )}
@@ -139,9 +140,9 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
           <div>
             <label
               htmlFor="room-capacity"
-              className="block text-sm font-medium"
+              className="ui-label"
             >
-              Capacity <span className="font-normal text-gray-500">(optional)</span>
+              Capacity <span className="room-form__optional">(optional)</span>
             </label>
             <input
               id="room-capacity"
@@ -150,31 +151,31 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
               step={1}
               value={capacity}
               onChange={(event) => setCapacity(event.target.value)}
-              className="mt-1 h-10 w-full rounded-md border px-3"
+              className="ui-field"
             />
           </div>
 
           {save.isError && (
             <p
               role="alert"
-              className="text-sm text-red-600"
+              className="room-form__error"
             >
               {errorMessage}
             </p>
           )}
 
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="room-form__actions">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border px-4 py-2 text-sm"
+              className="ui-button-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={save.isPending}
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+              className="ui-button-primary"
             >
               {save.isPending ? "Saving…" : room ? "Save changes" : "Create Room"}
             </button>

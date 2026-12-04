@@ -42,3 +42,7 @@ export function getActivitiesOn(date: string): Promise<ActivityRecord[]> {
 export function getGuestActivities(guestId: number): Promise<ActivityRecord[]> {
   return rpc<ActivityRecord[]>("list_guest_activities", { p_guest_id: guestId });
 }
+
+export function guestHasAttendancePresence(guestId: number, date: string): Promise<boolean> {
+  return rpc<boolean>("guest_has_attendance_presence", { p_guest_id: guestId, p_date: date });
+}

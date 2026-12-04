@@ -430,12 +430,10 @@ export default function StaffRoleManagement() {
                           scope="col"
                           className="admin-staff__role-header"
                         >
-                          <span className="block font-semibold">{role.displayName}</span>
-                          <span className="mt-1 block text-xs font-normal text-gray-500">
-                            {role.code}
-                          </span>
+                          <span className="admin-staff__role-name">{role.displayName}</span>
+                          <span className="admin-staff__role-code">{role.code}</span>
                           {role.code !== "ADMIN" && (
-                            <span className="mt-2 flex justify-center gap-2">
+                            <span className="admin-staff__role-actions">
                               <button
                                 type="button"
                                 onClick={() => openRoleEditor(role)}
@@ -466,7 +464,7 @@ export default function StaffRoleManagement() {
                         >
                           <span className="block">{permission.code}</span>
                           {permission.description && (
-                            <span className="mt-1 block max-w-xs text-xs font-normal text-gray-500">
+                            <span className="admin-staff__permission-description">
                               {permission.description}
                             </span>
                           )}
@@ -488,7 +486,7 @@ export default function StaffRoleManagement() {
                               onChange={(event) =>
                                 setRolePermission(role.code, permission.code, event.target.checked)
                               }
-                              className="size-4 cursor-pointer accent-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="admin-staff__permission-checkbox"
                             />
                           </td>
                         ))}
@@ -577,28 +575,28 @@ export default function StaffRoleManagement() {
         </>
       )}
       {editingRole && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="ui-dialog-backdrop">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-role-title"
-            className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl"
+            className="ui-dialog ui-dialog--wide"
           >
-            <div className="mb-6 flex items-center justify-between">
+            <div className="ui-dialog-header">
               <div>
                 <h2
                   id="edit-role-title"
-                  className="text-xl font-semibold"
+                  className="ui-dialog-title"
                 >
                   Edit role
                 </h2>
-                <p className="mt-1 text-sm text-gray-600">{editingRole.code}</p>
+                <p className="ui-dialog-subtitle">{editingRole.code}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingRole(null)}
                 aria-label="Close"
-                className="rounded p-1 text-gray-600 hover:bg-gray-100"
+                className="ui-dialog-close"
               >
                 <X size={20} />
               </button>
@@ -608,24 +606,24 @@ export default function StaffRoleManagement() {
               onSubmit={submitEditedRole}
               className="space-y-4"
             >
-              <label className="block text-sm font-medium">
+              <label className="ui-label">
                 Role name
                 <input
                   name="displayName"
                   required
                   maxLength={100}
                   defaultValue={editingRole.displayName}
-                  className="mt-1 h-10 w-full rounded-md border px-3 font-normal"
+                  className="ui-field ui-field--normal"
                 />
               </label>
-              <label className="block text-sm font-medium">
+              <label className="ui-label">
                 Description
                 <textarea
                   name="description"
                   maxLength={2000}
                   rows={3}
                   defaultValue={editingRole.description ?? ""}
-                  className="mt-1 w-full rounded-md border px-3 py-2 font-normal"
+                  className="ui-textarea"
                 />
               </label>
               {updateRoleDetailsMutation.isError && (
@@ -636,18 +634,18 @@ export default function StaffRoleManagement() {
                   {errorText(updateRoleDetailsMutation.error, "Could not update the role.")}
                 </p>
               )}
-              <div className="flex justify-end gap-3">
+              <div className="ui-dialog-footer">
                 <button
                   type="button"
                   onClick={() => setEditingRole(null)}
-                  className="rounded-md border px-4 py-2 text-sm"
+                  className="ui-button-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={updateRoleDetailsMutation.isPending}
-                  className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="ui-button-primary"
                 >
                   {updateRoleDetailsMutation.isPending ? "Saving…" : "Save role"}
                 </button>
@@ -657,28 +655,28 @@ export default function StaffRoleManagement() {
         </div>
       )}
       {editingStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="ui-dialog-backdrop">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-staff-roles-title"
-            className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl"
+            className="ui-dialog ui-dialog--wide"
           >
-            <div className="mb-6 flex items-center justify-between">
+            <div className="ui-dialog-header">
               <div>
                 <h2
                   id="edit-staff-roles-title"
-                  className="text-xl font-semibold"
+                  className="ui-dialog-title"
                 >
                   Edit Facility Access
                 </h2>
-                <p className="mt-1 text-sm text-gray-600">{editingStaff.email}</p>
+                <p className="ui-dialog-subtitle">{editingStaff.email}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingStaff(null)}
                 aria-label="Close"
-                className="rounded p-1 text-gray-600 hover:bg-gray-100"
+                className="ui-dialog-close"
               >
                 <X size={20} />
               </button>
@@ -688,12 +686,12 @@ export default function StaffRoleManagement() {
               className="space-y-4"
             >
               <fieldset>
-                <legend className="mb-2 text-sm font-medium">Roles at This Facility</legend>
+                <legend className="admin-staff__dialog-legend">Roles at This Facility</legend>
                 <div className="space-y-2">
                   {management.data?.roles.map((role) => (
                     <label
                       key={role.code}
-                      className="flex cursor-pointer items-center gap-2 text-sm"
+                      className="admin-staff__role-option"
                     >
                       <input
                         type="checkbox"
@@ -709,23 +707,23 @@ export default function StaffRoleManagement() {
                 </div>
               </fieldset>
               <fieldset>
-                <legend className="mb-1 text-sm font-medium">
+                <legend className="admin-staff__dialog-legend admin-staff__dialog-legend--compact">
                   Individual Permission Overrides
                 </legend>
-                <p className="mb-2 text-xs text-gray-600">
+                <p className="admin-staff__override-hint">
                   Inherit uses the selected roles. Grant or deny affects only this person at this
                   facility.
                 </p>
-                <div className="max-h-64 overflow-y-auto rounded-md border">
+                <div className="admin-staff__permission-list">
                   {management.data?.permissions.map((permission) => (
                     <label
                       key={permission.code}
-                      className="grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0"
+                      className="admin-staff__permission-row"
                     >
                       <span>
                         <span className="font-medium">{permission.code}</span>
                         {permission.description && (
-                          <span className="block text-xs text-gray-500">
+                          <span className="admin-staff__permission-hint">
                             {permission.description}
                           </span>
                         )}
@@ -742,7 +740,7 @@ export default function StaffRoleManagement() {
                         onChange={(event) =>
                           setPermissionOverride(permission.code, event.target.value)
                         }
-                        className="h-9 rounded-md border px-2 text-sm"
+                        className="admin-staff__permission-select"
                       >
                         <option value="inherit">Inherit</option>
                         <option
@@ -765,11 +763,11 @@ export default function StaffRoleManagement() {
                   {errorText(updateStaffAccessMutation.error, "Could not update staff access.")}
                 </p>
               )}
-              <div className="flex justify-end gap-3">
+              <div className="ui-dialog-footer">
                 <button
                   type="button"
                   onClick={() => setEditingStaff(null)}
-                  className="rounded-md border px-4 py-2 text-sm"
+                  className="ui-button-secondary"
                 >
                   Cancel
                 </button>
@@ -779,7 +777,7 @@ export default function StaffRoleManagement() {
                     updateStaffAccessMutation.isPending ||
                     (editingStaffRoleCodes.length === 0 && !hasDirectGrant)
                   }
-                  className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="ui-button-primary ui-button-primary--disabled-cursor"
                 >
                   {updateStaffAccessMutation.isPending ? "Saving…" : "Save Access"}
                 </button>
@@ -789,22 +787,22 @@ export default function StaffRoleManagement() {
         </div>
       )}
       {isCreateRoleOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="ui-dialog-backdrop">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-role-title"
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl"
+            className="ui-dialog admin-staff__permissions-dialog"
           >
-            <div className="mb-6 flex items-center justify-between">
+            <div className="ui-dialog-header">
               <div>
                 <h2
                   id="create-role-title"
-                  className="text-xl font-semibold"
+                  className="ui-dialog-title"
                 >
                   Create role
                 </h2>
-                <p className="mt-1 text-sm text-gray-600">
+                <p className="ui-dialog-subtitle">
                   Role codes must be unique. This role applies only at this facility.
                 </p>
               </div>
@@ -812,7 +810,7 @@ export default function StaffRoleManagement() {
                 type="button"
                 onClick={() => setIsCreateRoleOpen(false)}
                 aria-label="Close"
-                className="rounded p-1 text-gray-600 hover:bg-gray-100"
+                className="ui-dialog-close"
               >
                 <X size={20} />
               </button>
@@ -822,7 +820,7 @@ export default function StaffRoleManagement() {
               onSubmit={submitRole}
               className="space-y-4"
             >
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="admin-staff__dialog-grid">
                 <label className="text-sm font-medium">
                   Role code
                   <input
@@ -831,7 +829,7 @@ export default function StaffRoleManagement() {
                     maxLength={100}
                     pattern="[A-Za-z][A-Za-z0-9_ ]{1,99}"
                     placeholder="PROGRAM_MANAGER"
-                    className="mt-1 h-10 w-full rounded-md border px-3 font-normal"
+                    className="ui-field ui-field--normal"
                   />
                 </label>
                 <label className="text-sm font-medium">
@@ -840,28 +838,28 @@ export default function StaffRoleManagement() {
                     name="displayName"
                     required
                     maxLength={100}
-                    className="mt-1 h-10 w-full rounded-md border px-3 font-normal"
+                    className="ui-field ui-field--normal"
                   />
                 </label>
               </div>
-              <label className="block text-sm font-medium">
+              <label className="ui-label">
                 Description
                 <textarea
                   name="description"
                   maxLength={2000}
                   rows={2}
-                  className="mt-1 w-full rounded-md border px-3 py-2 font-normal"
+                  className="ui-textarea"
                 />
               </label>
               <fieldset>
-                <legend className="mb-2 text-sm font-medium">
+                <legend className="admin-staff__dialog-legend">
                   Activities this role can perform
                 </legend>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="admin-staff__permission-options">
                   {management.data?.permissions.map((permission) => (
                     <label
                       key={permission.code}
-                      className="flex cursor-pointer items-start gap-2 text-sm"
+                      className="admin-staff__permission-option"
                     >
                       <input
                         type="checkbox"
@@ -875,7 +873,7 @@ export default function StaffRoleManagement() {
                       <span>
                         <span className="font-medium">{permission.code}</span>
                         {permission.description && (
-                          <span className="block text-xs text-gray-500">
+                          <span className="admin-staff__permission-hint">
                             {permission.description}
                           </span>
                         )}
@@ -892,18 +890,18 @@ export default function StaffRoleManagement() {
                   {errorText(createRoleMutation.error, "Could not create role.")}
                 </p>
               )}
-              <div className="flex justify-end gap-3">
+              <div className="ui-dialog-footer">
                 <button
                   type="button"
                   onClick={() => setIsCreateRoleOpen(false)}
-                  className="rounded-md border px-4 py-2 text-sm"
+                  className="ui-button-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createRoleMutation.isPending || selectedPermissions.length === 0}
-                  className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="ui-button-primary ui-button-primary--disabled-cursor"
                 >
                   {createRoleMutation.isPending ? "Creating…" : "Create role"}
                 </button>

@@ -174,3 +174,66 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 }
+.activity-attendance-wrap {
+  overflow-x: auto;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  background: #fff;
+}
+.activity-attendance-table thead {
+  background: #f3f4f6;
+  color: #374151;
+}
+.activity-attendance-table th,
+.activity-attendance-table td {
+  padding: 0.75rem;
+}
+.activity-attendance-table th {
+  font-weight: 500;
+}
+.activity-attendance-table td {
+  vertical-align: middle;
+}
+.activity-attendance-table tbody tr {
+  border-top: 1px solid #e5e7eb;
+}
+.activity-attendance-table tbody tr:hover {
+  background: #f9fafb;
+}
+.activity-attendance-actions {
+  text-align: right;
+}
+.activity-attendance-link,
+.activity-attendance-unmark {
+  min-height: 2.5rem;
+  border-radius: 0.25rem;
+}
+.activity-attendance-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  color: #2563eb;
+}
+.activity-attendance-link:hover {
+  background: #eff6ff;
+  text-decoration: underline;
+}
+.activity-attendance-unmark {
+  padding: 0 0.75rem;
+  color: #b91c1c;
+}
+.activity-attendance-unmark:hover {
+  background: #fef2f2;
+  text-decoration: underline;
+}
+.activity-attendance-link:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.activity-attendance-unmark:focus-visible {
+  outline: 2px solid #b91c1c;
+  outline-offset: 2px;
+}
+.activity-attendance-unmark:disabled {
+  opacity: 0.5;
+}

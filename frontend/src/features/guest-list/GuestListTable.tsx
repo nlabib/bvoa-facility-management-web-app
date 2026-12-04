@@ -105,8 +105,8 @@ export function GuestListPrintTable({
 }) {
   return (
     <section className="hidden print:block">
-      <h1 className="mb-4 text-2xl font-semibold">{title}</h1>
-      <table className="w-full border-collapse text-left text-sm">
+      <h1 className="guest-list-print-title">{title}</h1>
+      <table className="ui-table">
         <thead>
           <tr>
             <th>Name</th>
@@ -462,20 +462,20 @@ export function GuestListTable({
                     className="guest-list-expanded-cell"
                   >
                     <div className="guest-list-expanded-panel">
-                      <div className="flex flex-wrap gap-2">
+                      <div className="guest-list-profile-actions">
                         {reservation.listedGuestId ? (
                           <Link
                             to="/guests/$guestId"
                             params={{ guestId: String(reservation.listedGuestId) }}
                             search={{ from: "guest-list" }}
-                            className="rounded border bg-white px-2 py-1"
+                            className="ui-compact-button"
                           >
                             Guest Profile
                           </Link>
                         ) : (
                           <button
                             disabled
-                            className="rounded border bg-white px-2 py-1 text-gray-400"
+                            className="ui-compact-button ui-compact-button--muted"
                           >
                             Guest Profile
                           </button>
@@ -485,7 +485,7 @@ export function GuestListTable({
                             to="/guests/$guestId"
                             params={{ guestId: String(reservation.listedGuestId) }}
                             search={{ from: "guest-list", tab: "Suspension" }}
-                            className="rounded border bg-white px-2 py-1"
+                            className="ui-compact-button"
                           >
                             Apply Suspension
                           </Link>
@@ -493,7 +493,7 @@ export function GuestListTable({
                           <button
                             disabled
                             title="Suspensions need a linked guest profile"
-                            className="rounded border bg-white px-2 py-1 text-gray-400"
+                            className="ui-compact-button ui-compact-button--muted"
                           >
                             Apply Suspension
                           </button>
@@ -501,23 +501,34 @@ export function GuestListTable({
                         <button
                           disabled
                           title="Verification letters are not implemented"
-                          className="rounded border bg-white px-2 py-1 text-gray-400"
+                          className="ui-compact-button ui-compact-button--muted"
                         >
                           Third Party Verification
                         </button>
-                        <button
-                          disabled
-                          title="Emergency contacts are not implemented"
-                          className="rounded border bg-white px-2 py-1 text-gray-400"
-                        >
-                          Emergency Contacts
-                        </button>
+                        {reservation.listedGuestId ? (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(reservation.listedGuestId) }}
+                            search={{ from: "guest-list", tab: "Emergency Contacts" }}
+                            className="ui-compact-button"
+                          >
+                            Emergency Contacts
+                          </Link>
+                        ) : (
+                          <button
+                            disabled
+                            title="Emergency contacts need a linked guest profile"
+                            className="ui-compact-button ui-compact-button--muted"
+                          >
+                            Emergency Contacts
+                          </button>
+                        )}
                         {reservation.listedGuestId && canAdministerSurvey ? (
                           <Link
                             to="/guests/$guestId"
                             params={{ guestId: String(reservation.listedGuestId) }}
                             search={{ from: "guest-list", tab: "Guest Survey" }}
-                            className="rounded border bg-white px-2 py-1"
+                            className="ui-compact-button"
                           >
                             Intake Survey
                           </Link>
@@ -529,7 +540,7 @@ export function GuestListTable({
                                 ? "Intake surveys need a linked guest profile"
                                 : "You do not have permission to administer intake surveys"
                             }
-                            className="rounded border bg-white px-2 py-1 text-gray-400"
+                            className="ui-compact-button ui-compact-button--muted"
                           >
                             Intake Survey
                           </button>
@@ -537,7 +548,7 @@ export function GuestListTable({
                         <button
                           disabled
                           title="Profile merging is out of scope"
-                          className="rounded border bg-white px-2 py-1 text-gray-400"
+                          className="ui-compact-button ui-compact-button--muted"
                         >
                           Merge
                         </button>
@@ -546,14 +557,14 @@ export function GuestListTable({
                             to="/guests/$guestId"
                             params={{ guestId: String(reservation.listedGuestId) }}
                             search={{ from: "guest-list", tab: "Delete" }}
-                            className="rounded-md bg-red-600 px-2 py-1 text-white hover:bg-red-700"
+                            className="guest-list-delete-profile"
                           >
                             Delete Guest
                           </Link>
                         ) : (
                           <button
                             disabled
-                            className="rounded-md bg-red-300 px-2 py-1 text-white"
+                            className="guest-list-delete-profile guest-list-delete-profile--disabled"
                           >
                             Delete Guest
                           </button>

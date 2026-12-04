@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   displayActivityType,
   getActivitiesOn,
+  guestHasAttendancePresence,
   recordActivity,
   removeActivity,
   type ActivityRecord,
@@ -27,6 +28,12 @@ export default function ActivityLogPage() {
   const [selectedGuest, setSelectedGuest] = useState<{ id: number; name: string } | null>(null);
   const [attendanceRemovalCandidate, setAttendanceRemovalCandidate] =
     useState<ActivityRecord | null>(null);
+  const [attendanceConfirmation, setAttendanceConfirmation] = useState<{
+    guestId: number;
+    guestName: string;
+    activity: string;
+    date: string;
+  } | null>(null);
   const [activityFilters, setActivityFilters] = useState<string[]>([]);
   const latestAvailableDate = currentServiceDate();
 
@@ -39,6 +46,12 @@ export default function ActivityLogPage() {
     queryFn: () => getActiveAttendanceEvents(date),
   });
   const availableEvents = attendanceEvents.data ?? [];
+  const presence = useQuery({
+    queryKey: ["attendance-presence", selectedGuest?.id, date],
+    queryFn: () => guestHasAttendancePresence(selectedGuest!.id, date),
+    enabled: selectedGuest !== null && !!date,
+    staleTime: 0,
+  });
   const selectedActivityType = availableEvents.some((event) => event.name === activityType)
     ? activityType
     : (availableEvents[0]?.name ?? "");
@@ -59,11 +72,13 @@ export default function ActivityLogPage() {
   );
 
   const record = useMutation({
-    mutationFn: () => recordActivity(selectedGuest!.id, selectedActivityType, date),
+    mutationFn: (input: { guestId: number; activity: string; date: string }) =>
+      recordActivity(input.guestId, input.activity, input.date),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities"] });
       setSelectedGuest(null);
       setGuestTerm("");
+      setAttendanceConfirmation(null);
     },
   });
 
@@ -75,9 +90,19 @@ export default function ActivityLogPage() {
     },
   });
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    record.mutate();
+    if (!selectedGuest || !selectedActivityType) return;
+    const input = {
+      guestId: selectedGuest.id,
+      guestName: selectedGuest.name,
+      activity: selectedActivityType,
+      date,
+    };
+    const result = await presence.refetch();
+    if (result.isError || result.data === undefined) return;
+    if (result.data) record.mutate(input);
+    else setAttendanceConfirmation(input);
   }
 
   function handleUnmark(entry: ActivityRecord) {
@@ -236,7 +261,8 @@ export default function ActivityLogPage() {
                 !selectedGuest ||
                 !selectedActivityType ||
                 selectedActivityAlreadyRecorded ||
-                record.isPending
+                record.isPending ||
+                presence.isFetching
               }
               className="activities-submit"
             >
@@ -257,6 +283,14 @@ export default function ActivityLogPage() {
                 className="activities-page__error"
               >
                 Unable to record attendance.
+              </p>
+            )}
+            {presence.isError && (
+              <p
+                role="alert"
+                className="activities-page__error"
+              >
+                Unable to check the guest's record for this date. Please try again.
               </p>
             )}
           </form>
@@ -338,6 +372,59 @@ export default function ActivityLogPage() {
           onCancel={() => setAttendanceRemovalCandidate(null)}
           onConfirm={() => unrecord.mutate(attendanceRemovalCandidate.id)}
         />
+      )}
+      {attendanceConfirmation && (
+        <div
+          className="guest-list-dialog-overlay"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="attendance-confirm-title"
+          aria-describedby="attendance-confirm-copy"
+        >
+          <section className="guest-list-dialog">
+            <h2
+              id="attendance-confirm-title"
+              className="guest-list-dialog-title"
+            >
+              Confirm attendance
+            </h2>
+            <p
+              id="attendance-confirm-copy"
+              className="guest-list-dialog-copy"
+            >
+              {attendanceConfirmation.guestName} is not recorded on the Guest List or as checked in
+              for {attendanceConfirmation.date}. Record attendance for{" "}
+              {attendanceConfirmation.activity} anyway?
+            </p>
+            {record.isError && (
+              <p
+                role="alert"
+                className="guest-list-dialog-error"
+              >
+                Unable to record attendance. Please try again.
+              </p>
+            )}
+            <div className="guest-list-dialog-actions">
+              <button
+                type="button"
+                className="guest-list-cancel-button"
+                disabled={record.isPending}
+                onClick={() => setAttendanceConfirmation(null)}
+                autoFocus
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="guest-list-primary-button"
+                disabled={record.isPending}
+                onClick={() => record.mutate(attendanceConfirmation)}
+              >
+                {record.isPending ? "Saving…" : "Record attendance"}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </main>
   );

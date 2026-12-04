@@ -3,6 +3,7 @@ import { Printer } from "lucide-react";
 import { useMemo, useState, type SubmitEvent } from "react";
 import { getFacilityReportingSummary } from "../api/reportingApi";
 import type { FacilityReportingSummary, Statistics } from "../api/reportingApi";
+import "./reporting.css";
 
 function isoDate(date: Date) {
   return date.toISOString().slice(0, 10);
@@ -38,23 +39,25 @@ function Comparison({
     ["Accepted call-ins", current.acceptedCallInCount, previous.acceptedCallInCount],
   ];
   return (
-    <section className="rounded-lg border bg-white p-4 shadow-sm">
+    <section className="ui-card">
       <h2 className="font-semibold text-slate-900">Period Comparison</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Current period compared with the optional second period.
-      </p>
-      <dl className="mt-3 divide-y text-sm">
+      <p className="report-description">Current period compared with the optional second period.</p>
+      <dl className="report-list">
         {rows.map(([label, now, then]) => (
           <div
             key={label}
-            className="flex justify-between gap-3 py-2"
+            className="report-list__row report-list__row--comparison"
           >
             <dt>{label}</dt>
             <dd>
               {number(now)} vs {number(then)}{" "}
               <span
                 className={
-                  now === then ? "text-slate-500" : now > then ? "text-emerald-700" : "text-red-700"
+                  now === then
+                    ? "report-change--equal"
+                    : now > then
+                      ? "report-change--increase"
+                      : "report-change--decrease"
                 }
               >
                 ({now - then >= 0 ? "+" : ""}
@@ -122,15 +125,15 @@ function ReportingPage() {
     0,
   );
   return (
-    <main className="report-print-root mx-auto max-w-6xl space-y-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <main className="report-print-root report-layout">
+      <div className="report-header">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Facility Reporting</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="report-title">Facility Reporting</h1>
+          <p className="report-description">
             Selected-period service, guest, demographic, and return-history measures.
           </p>
           {data && activeRange && (
-            <p className="mt-1 hidden text-sm text-slate-700 print:block">
+            <p className="report-print-period">
               Report period: {displayDate(activeRange.start)} – {displayDate(activeRange.end)}
               {activeCompare && comparison.data
                 ? `, compared with ${displayDate(activeCompare.start)} – ${displayDate(activeCompare.end)}`
@@ -143,53 +146,53 @@ function ReportingPage() {
           onClick={() => window.print()}
           disabled={!data || report.isFetching || comparison.isFetching}
           title={data ? "Print this report" : "Run a report first, then print it"}
-          className="inline-flex items-center gap-2 rounded border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 print:hidden"
+          className="report-print-button"
         >
           <Printer
             aria-hidden="true"
-            className="h-4 w-4"
+            className="report-print-button__icon"
           />
           Print Report
         </button>
       </div>
       <form
         onSubmit={loadReport}
-        className="flex flex-wrap items-end gap-3 rounded-lg border bg-white p-4 shadow-sm print:hidden"
+        className="report-filters"
       >
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        <label className="ui-form-label">
           Start Date
           <input
-            className="rounded border px-3 py-2"
+            className="ui-input"
             type="date"
             value={startDate}
             max={endDate}
             onChange={(e) => setStartDate(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        <label className="ui-form-label">
           End Date
           <input
-            className="rounded border px-3 py-2"
+            className="ui-input"
             type="date"
             value={endDate}
             min={startDate}
             onChange={(e) => setEndDate(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        <label className="ui-form-label">
           Compare From (Optional)
           <input
-            className="rounded border px-3 py-2"
+            className="ui-input"
             type="date"
             value={compareStart}
             max={compareEnd || undefined}
             onChange={(e) => setCompareStart(e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+        <label className="ui-form-label">
           Compare To (Optional)
           <input
-            className="rounded border px-3 py-2"
+            className="ui-input"
             type="date"
             value={compareEnd}
             min={compareStart || undefined}
@@ -197,7 +200,7 @@ function ReportingPage() {
           />
         </label>
         <button
-          className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="report-submit"
           disabled={
             startDate > endDate ||
             (!!compareStart && (!compareEnd || compareStart > compareEnd)) ||
@@ -211,26 +214,26 @@ function ReportingPage() {
       {(report.isError || comparison.isError) && (
         <p
           role="alert"
-          className="print:hidden rounded border border-red-200 bg-red-50 p-4 text-red-700"
+          className="report-error"
         >
           Unable to load the report. Confirm that your role has the REPORT_VIEW permission.
         </p>
       )}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="report-metrics">
         {cards.map(([label, value]) => (
           <article
             key={String(label)}
-            className="rounded-lg border bg-white p-4 shadow-sm"
+            className="ui-card"
           >
             <p className="text-sm text-slate-600">{label}</p>
-            <p className="mt-1 text-2xl font-semibold text-slate-900">
+            <p className="report-metric-value">
               {number(typeof value === "number" ? value : null)}
             </p>
           </article>
         ))}
       </section>
       {!data && !report.isFetching && (
-        <p className="print:hidden text-sm text-slate-600">
+        <p className="report-empty">
           Choose a date range and select Run report to load reporting data.
         </p>
       )}
@@ -240,10 +243,10 @@ function ReportingPage() {
             current={data}
             previous={comparison.data}
           />
-          <section className="grid gap-6 lg:grid-cols-2">
-            <article className="rounded-lg border bg-white p-4 shadow-sm">
+          <section className="report-grid">
+            <article className="ui-card">
               <h2 className="font-semibold text-slate-900">Stays and Ages</h2>
-              <dl className="mt-3 space-y-3 text-sm">
+              <dl className="report-statistics">
                 <Statistic
                   label="Stays per Guest"
                   value={data.stayStatistics}
@@ -254,15 +257,15 @@ function ReportingPage() {
                 />
               </dl>
             </article>
-            <article className="rounded-lg border bg-white p-4 shadow-sm">
+            <article className="ui-card">
               <h2 className="font-semibold text-slate-900">Service Participation</h2>
-              <dl className="mt-3 divide-y text-sm">
+              <dl className="report-list">
                 {Object.entries(data.activityCountsByType).map(([type, count]) => {
                   const nights = data.activityNightsByType[type] ?? 0;
                   return (
                     <div
                       key={type}
-                      className="flex justify-between py-2"
+                      className="report-list__row"
                     >
                       <dt>{type}</dt>
                       <dd>
@@ -278,14 +281,14 @@ function ReportingPage() {
               </dl>
             </article>
           </section>
-          <section className="grid gap-6 lg:grid-cols-2">
-            <article className="rounded-lg border bg-white p-4 shadow-sm">
+          <section className="report-grid">
+            <article className="ui-card">
               <h2 className="font-semibold text-slate-900">Stay Distribution</h2>
-              <dl className="mt-3 divide-y text-sm">
+              <dl className="report-list">
                 {data.stayDistribution.map((row) => (
                   <div
                     key={row.bucket}
-                    className="flex justify-between py-2"
+                    className="report-list__row"
                   >
                     <dt>{row.bucket} nights</dt>
                     <dd>
@@ -293,39 +296,39 @@ function ReportingPage() {
                     </dd>
                   </div>
                 ))}
-                <div className="flex justify-between py-2 font-semibold text-slate-900">
+                <div className="report-list__row report-list__total">
                   <dt>Total Guests</dt>
                   <dd>{number(stayDistributionTotal)}</dd>
                 </div>
               </dl>
             </article>
-            <article className="rounded-lg border bg-white p-4 shadow-sm">
+            <article className="ui-card">
               <h2 className="font-semibold text-slate-900">
                 Returning Guests by Earlier Stay Year
               </h2>
-              <dl className="mt-3 divide-y text-sm">
+              <dl className="report-list">
                 {data.returningGuestCohorts.map((row) => (
                   <div
                     key={row.year}
-                    className="flex justify-between py-2"
+                    className="report-list__row"
                   >
                     <dt>{row.year}</dt>
                     <dd>{number(row.guestCount)}</dd>
                   </div>
                 ))}
                 {!data.returningGuestCohorts.length && (
-                  <p className="py-2 text-sm text-slate-600">
+                  <p className="report-list__empty">
                     No earlier stay history for guests in this range.
                   </p>
                 )}
               </dl>
             </article>
           </section>
-          <section className="grid gap-6 lg:grid-cols-2">
-            <article className="rounded-lg border bg-white p-4 shadow-sm">
+          <section className="report-grid">
+            <article className="ui-card">
               <h2 className="font-semibold text-slate-900">Gender Breakdown</h2>
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="ui-table-plain">
                   <thead>
                     <tr className="border-b text-slate-600">
                       <th>Gender</th>
@@ -367,28 +370,28 @@ function ReportingPage() {
                 </table>
               </div>
             </article>
-            <article className="rounded-lg border bg-white p-4 shadow-sm">
+            <article className="ui-card">
               <h2 className="font-semibold text-slate-900">Suspension Follow-Up</h2>
-              <p className="mt-3 text-sm text-slate-700">
+              <p className="report-follow-up">
                 <strong>{number(data.suspensionFollowUp.guestsWhoseSuspensionEndedInRange)}</strong>{" "}
                 guests had a suspension end in this range.{" "}
                 <strong>{number(data.suspensionFollowUp.guestsWithNoLaterStayByPeriodEnd)}</strong>{" "}
                 had no later recorded stay by the end of the period.
               </p>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="report-follow-up__note">
                 This is an observational indicator, not proof that a suspension caused a guest to
                 stop staying.
               </p>
             </article>
           </section>
-          <section className="rounded-lg border bg-white p-4 shadow-sm">
+          <section className="ui-card">
             <h2 className="font-semibold text-slate-900">Survey Origins</h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="report-description">
               Last permanent residence recorded in intake surveys for guests who stayed during this
               period.
             </p>
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="ui-table-plain">
                 <thead>
                   <tr className="border-b text-slate-600">
                     <th className="py-2">County</th>

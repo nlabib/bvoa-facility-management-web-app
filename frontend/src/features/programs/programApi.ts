@@ -80,6 +80,25 @@ export const updatePartnerProgram = (
     p_check_in_deadline: input.checkInDeadline,
   });
 
+export const savePartnerProgramWithBins = (
+  programId: number,
+  input: Pick<
+    ShelterProgram,
+    "displayName" | "description" | "programType" | "allocatedBins" | "enabled" | "checkInDeadline"
+  >,
+  binIds: number[],
+) =>
+  rpc<void>("save_partner_program_with_bins", {
+    p_program_id: programId,
+    p_display_name: input.displayName,
+    p_description: input.description,
+    p_program_type: input.programType,
+    p_allocated_bins: input.allocatedBins,
+    p_enabled: input.enabled,
+    p_check_in_deadline: input.checkInDeadline,
+    p_bin_ids: binIds,
+  });
+
 export const createPartnerProgram = (
   input: Pick<
     ShelterProgram,

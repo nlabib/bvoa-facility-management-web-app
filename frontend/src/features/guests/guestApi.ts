@@ -142,6 +142,25 @@ export function createEmergencyContact(
   return rpc<EmergencyContact>("create_emergency_contact", { p_guest_id: id, p_contact: contact });
 }
 
+export function updateEmergencyContact(
+  guestId: number,
+  contactId: number,
+  contact: CreateEmergencyContactInput,
+): Promise<EmergencyContact> {
+  return rpc<EmergencyContact>("update_emergency_contact", {
+    p_guest_id: guestId,
+    p_contact_id: contactId,
+    p_contact: contact,
+  });
+}
+
+export function deleteEmergencyContact(guestId: number, contactId: number): Promise<void> {
+  return rpc<void>("delete_emergency_contact", {
+    p_guest_id: guestId,
+    p_contact_id: contactId,
+  }).then(() => undefined);
+}
+
 export function mergeGuest(sourceGuestId: number, targetGuestId: number): Promise<Guest> {
   return rpc<Guest>("merge_guest", {
     p_source_guest_id: sourceGuestId,

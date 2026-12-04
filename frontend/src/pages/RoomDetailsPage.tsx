@@ -70,22 +70,22 @@ function AssignGuestModal({
   const filteredCandidates = matchingCandidates.slice(0, GUEST_SEARCH_RESULT_LIMIT);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="ui-dialog-backdrop">
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="assign-room-title"
-        className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl"
+        className="ui-dialog ui-dialog--wide"
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="room-modal__header">
           <div>
             <h2
               id="assign-room-title"
-              className="text-xl font-semibold"
+              className="room-modal__title"
             >
               Assign a Guest
             </h2>
-            <p className="mt-1 text-sm text-gray-600">
+            <p className="room-modal__subtitle">
               Choose a checked-in guest. You can move them from another room.
             </p>
           </div>
@@ -93,26 +93,24 @@ function AssignGuestModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="cursor-pointer rounded p-1 hover:bg-gray-100"
+            className="room-modal__close"
           >
             <X size={20} />
           </button>
         </div>
 
-        {candidates.isPending && (
-          <p className="py-4 text-sm text-gray-500">Loading checked-in guests…</p>
-        )}
+        {candidates.isPending && <p className="room-modal__loading">Loading checked-in guests…</p>}
         {candidates.isError && (
           <p
             role="alert"
-            className="py-4 text-sm text-red-600"
+            className="room-modal__loading room-modal__error"
           >
             {getErrorMessage(candidates.error, "Could not load checked-in guests.")}
           </p>
         )}
         {candidates.isSuccess && candidates.data.length > 0 && (
           <label
-            className="mb-3 block text-sm font-medium text-gray-700"
+            className="room-modal__search-label"
             htmlFor="room-guest-search"
           >
             Search checked-in guests
@@ -122,31 +120,29 @@ function AssignGuestModal({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by guest name"
-              className="mt-1 h-10 w-full rounded-md border px-3 font-normal"
+              className="ui-field ui-field--normal"
               autoFocus
             />
           </label>
         )}
         {candidates.isSuccess && candidates.data.length === 0 && (
-          <p className="rounded border bg-gray-50 p-4 text-sm text-gray-600">
+          <p className="room-modal__notice">
             There are no checked-in guests for the current service date.
           </p>
         )}
         {candidates.isSuccess && filteredCandidates.length === 0 && candidates.data.length > 0 && (
-          <p className="rounded border bg-gray-50 p-4 text-sm text-gray-600">
-            No checked-in guests match “{search}”.
-          </p>
+          <p className="room-modal__notice">No checked-in guests match “{search}”.</p>
         )}
         {candidates.isSuccess && filteredCandidates.length > 0 && (
-          <ul className="max-h-80 divide-y overflow-y-auto rounded border">
+          <ul className="room-modal__list">
             {filteredCandidates.map((guest) => (
               <li
                 key={guest.reservationId}
-                className="flex items-center justify-between gap-3 p-3"
+                className="room-modal__item"
               >
                 <div>
-                  <p className="font-medium text-gray-900">{guest.name}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="room-modal__name">{guest.name}</p>
+                  <p className="room-modal__status">
                     {guest.currentRoomName
                       ? `Currently in ${guest.currentRoomName}`
                       : formatStatus(guest.status)}
@@ -156,7 +152,7 @@ function AssignGuestModal({
                   type="button"
                   disabled={assign.isPending || guest.currentRoomId === roomId}
                   onClick={() => assign.mutate(guest)}
-                  className="shrink-0 rounded bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="room-modal__assign"
                 >
                   {guest.currentRoomId === roomId
                     ? "Assigned here"
@@ -169,7 +165,7 @@ function AssignGuestModal({
           </ul>
         )}
         {candidates.isSuccess && matchingCandidates.length > GUEST_SEARCH_RESULT_LIMIT && (
-          <p className="mt-2 text-xs text-gray-500">
+          <p className="room-modal__hint">
             Showing {GUEST_SEARCH_RESULT_LIMIT} of {matchingCandidates.length} guests. Type more of
             the name to narrow the list.
           </p>
@@ -177,16 +173,16 @@ function AssignGuestModal({
         {assign.isError && (
           <p
             role="alert"
-            className="mt-3 text-sm text-red-600"
+            className="ui-feedback-error"
           >
             {getErrorMessage(assign.error, "Could not assign the guest to this room.")}
           </p>
         )}
-        <div className="mt-5 flex justify-end">
+        <div className="room-modal__footer">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border px-4 py-2 text-sm hover:bg-gray-50"
+            className="room-modal__close-action"
           >
             Close
           </button>

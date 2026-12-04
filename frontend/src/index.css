@@ -1,5 +1,219 @@
 @import "tailwindcss";
 
+/* Repeated interface patterns shared across pages. */
+.ui-panel {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 1.5rem;
+}
+
+.ui-button-secondary {
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.ui-button-secondary:disabled {
+  opacity: 0.5;
+}
+
+.ui-card {
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 1rem;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+.ui-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.5);
+  padding: 1rem;
+}
+
+.ui-dialog {
+  width: 100%;
+  max-width: 28rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 1.5rem;
+  box-shadow:
+    0 20px 25px -5px rgb(0 0 0 / 0.1),
+    0 8px 10px -6px rgb(0 0 0 / 0.1);
+}
+
+.ui-dialog-title {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+.ui-dialog-subtitle {
+  margin-top: 0.25rem;
+  color: #4b5563;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.ui-dialog-copy {
+  margin-top: 0.75rem;
+  color: #4b5563;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.ui-dialog-actions--spaced {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.ui-field {
+  width: 100%;
+  height: 2.5rem;
+  margin-top: 0.25rem;
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+  padding: 0 0.75rem;
+}
+
+.ui-field--normal {
+  font-weight: 400;
+}
+
+.ui-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.ui-feedback-error {
+  margin-top: 0.75rem;
+  color: #dc2626;
+  font-size: 0.875rem;
+}
+.ui-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+.ui-dialog-close {
+  border-radius: 0.25rem;
+  padding: 0.25rem;
+  color: #4b5563;
+}
+.ui-dialog-close:hover {
+  background: #f3f4f6;
+}
+.ui-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+.ui-textarea {
+  width: 100%;
+  margin-top: 0.25rem;
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  font-weight: 400;
+}
+.ui-button-primary {
+  border-radius: 0.375rem;
+  background: #2563eb;
+  padding: 0.5rem 1rem;
+  color: #fff;
+  font-size: 0.875rem;
+}
+.ui-button-primary:hover {
+  background: #1d4ed8;
+}
+.ui-button-primary:disabled {
+  opacity: 0.5;
+}
+.ui-button-primary--disabled-cursor:disabled {
+  cursor: not-allowed;
+}
+.ui-table-plain {
+  width: 100%;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.ui-dialog-backdrop--subtle {
+  background: rgb(0 0 0 / 0.4);
+}
+.ui-dialog--wide {
+  max-width: 32rem;
+}
+.ui-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.ui-form-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: #334155;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.ui-input {
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  padding: 0.5rem 0.75rem;
+}
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.ui-button-danger {
+  border-radius: 0.375rem;
+  background: #dc2626;
+  padding: 0.5rem 1rem;
+  color: #fff;
+  font-size: 0.875rem;
+}
+.ui-button-danger:hover {
+  background: #b91c1c;
+}
+.ui-button-danger:disabled {
+  opacity: 0.5;
+}
+
+.ui-compact-button {
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  background: #fff;
+  padding: 0.25rem 0.5rem;
+}
+
+.ui-compact-button--muted {
+  color: #9ca3af;
+}
+
+.ui-icon-placeholder {
+  display: inline-flex;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  background: #fff;
+  padding: 0 0.75rem;
+  text-align: center;
+  line-height: 1;
+  color: #9ca3af;
+}
+
 @media print {
   body * {
     visibility: hidden;
