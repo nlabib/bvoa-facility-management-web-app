@@ -79,8 +79,12 @@ for f in $(ls supabase/tests/*.sql | sort); do psql "$DB" -v ON_ERROR_STOP=1 -f 
 | `StaffManagementTests` | `staff_management.sql` | Ported |
 | `StorageBinManagementTests` | `storage_bins.sql` | Ported |
 | `FacilityScopedAuthorizationContractTests` | `security_baseline.sql` (#116) | Replaced: checks every callable function's permission and the Java endpoint permission codes |
-| `GuestSuspensionTests`, `ActivityHistoryTests`, `FacilityConfigurationTests`, `ReservationStatusTests`, `GuestListServiceDateTests`, `CoreFlowRegressionTests`, `ReservationBinAssignmentConcurrencyIT` | | To do (part 2 of #87) |
-| `FacilityManagementTests` | | Partly obsolete: there is no create-facility function. Room checks move with part 2. |
+| `GuestSuspensionTests` | `guest_suspensions.sql` | Ported |
+| `ActivityHistoryTests` | `activity_history.sql` | Ported |
+| `FacilityConfigurationTests` | `facility_configuration.sql` | Ported. Rules may now last up to 100 years, and an unknown facility gets 403 because the permission check runs first. |
+| `GuestListServiceDateTests` | `guest_list_service_date.sql` | Ported. Uses `bvoa_service_date_at(timestamp)`. |
+| `CoreFlowRegressionTests`, `ReservationStatusTests`, `ReservationBinAssignmentConcurrencyIT` | `reservations_core_flow.sql` | Ported. Check-in is a guest-list status change in the Supabase app. The bin test checks that a second claim is refused (row lock plus unique index), not two live sessions. |
+| `FacilityManagementTests` | `rooms.sql` | Room checks ported. Creating a facility is not: there is no create-facility function. |
 | `ManagementApiApplicationTests`, `PostgresSchemaValidationTests`, `LocalAdminInitializerTests` | | Not needed without the Java app (Spring context, JPA mapping and the Java-only local admin seeder) |
 
 ## 5. Reusable acceptance test checklist
