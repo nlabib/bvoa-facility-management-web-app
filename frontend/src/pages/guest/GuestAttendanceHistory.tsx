@@ -7,9 +7,10 @@ export default function GuestAttendanceHistory({ guestId }: { guestId: number })
     queryFn: () => getGuestActivities(guestId),
   });
 
+  const recentActivities = activities?.slice(0, 5) ?? [];
   const counts = new Map<string, number>();
   if (activities) {
-    for (const a of activities) {
+    for (const a of recentActivities) {
       const type = displayActivityType(a.activityType);
       counts.set(type, (counts.get(type) ?? 0) + 1);
     }
@@ -28,7 +29,7 @@ export default function GuestAttendanceHistory({ guestId }: { guestId: number })
         <>
           {activities && activities.length > 0 ? (
             <>
-              <p className="mb-3 text-sm text-gray-600">{summary}</p>
+              <p className="mb-3 text-sm text-gray-600">Last {recentActivities.length} events: {summary}</p>
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-gray-200">
@@ -38,7 +39,7 @@ export default function GuestAttendanceHistory({ guestId }: { guestId: number })
                   </tr>
                 </thead>
                 <tbody>
-                  {activities.map((a) => (
+                  {recentActivities.map((a) => (
                     <tr key={a.id} className="border-b border-gray-100">
                       <td className="py-2 pr-4">{a.recordedAt.slice(0, 10)}</td>
                       <td className="py-2 pr-4">{a.recordedAt.slice(11, 16)}</td>

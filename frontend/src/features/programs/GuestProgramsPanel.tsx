@@ -61,6 +61,19 @@ export default function GuestProgramsPanel({ guestId }: { guestId: number }) {
   const activeProgramIds = new Set(
     (participations.data ?? []).filter((item) => item.endedOn === null).map((item) => item.programId),
   );
+  const byProgram = new Map<number, ProgramParticipation[]>();
+  for (const item of participations.data ?? []) {
+    const records = byProgram.get(item.programId) ?? [];
+    records.push(item);
+    byProgram.set(item.programId, records);
+  }
+  const visibleParticipations = [...byProgram.values()].flatMap((records) => {
+    const current = records.filter((item) => item.active || item.endedOn === null)
+      .sort((a, b) => b.startedOn.localeCompare(a.startedOn) || b.id - a.id)[0];
+    const previous = records.filter((item) => item.id !== current?.id && item.endedOn !== null && !item.active)
+      .sort((a, b) => b.endedOn!.localeCompare(a.endedOn!) || b.startedOn.localeCompare(a.startedOn) || b.id - a.id)[0];
+    return [current, previous].filter((item): item is ProgramParticipation => item !== undefined);
+  });
   const availablePrograms = (options.data ?? []).filter((program) =>
     !activeProgramIds.has(program.id) && program.enrolledParticipants < program.allocatedBins);
   const canManageMemberships = access.data?.canManageProgramParticipation === true;
@@ -81,7 +94,7 @@ export default function GuestProgramsPanel({ guestId }: { guestId: number }) {
       )}
       {participations.isSuccess && participations.data.length > 0 && (
         <ul className="divide-y divide-gray-200">
-          {participations.data.map((participation) => (
+          {visibleParticipations.map((participation) => (
             <li key={participation.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
               <div>
                 <p className="font-medium text-gray-900">{participation.programName}</p>
