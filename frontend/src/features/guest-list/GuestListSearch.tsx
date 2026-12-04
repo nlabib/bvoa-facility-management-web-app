@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useGuestSearch } from "../guests/useGuests";
+import { GUEST_SEARCH_RESULT_LIMIT } from "../guests/guestApi";
 import { formatGuestSearchName } from "../../api/guestDisplay";
 
 interface Props {
@@ -35,6 +36,7 @@ export function GuestListSearch({ listedGuestIds, onAddExisting, onCreate }: Pro
         </div>;
       })}
       {!result.isLoading && result.data?.length === 0 && <p className="guest-list-search-message">No matching profiles.</p>}
+      {result.data?.length === GUEST_SEARCH_RESULT_LIMIT && <p className="guest-list-search-message">Showing the first {GUEST_SEARCH_RESULT_LIMIT} matches. Type more of the name to narrow the list.</p>}
     </div>}
   </section>;
 }

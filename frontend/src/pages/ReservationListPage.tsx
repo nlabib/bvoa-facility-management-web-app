@@ -14,7 +14,7 @@ import {
   updateReservationStatus,
 } from "../api/reservationApi";
 import type { Reservation, ReservationInput } from "../api/reservationApi";
-import { createGuest } from "../features/guests/guestApi";
+import { createGuest, GUEST_SEARCH_RESULT_LIMIT } from "../features/guests/guestApi";
 import { useGuestSearch } from "../features/guests/useGuests";
 
 const today = new Date().toISOString().slice(0, 10);
@@ -79,6 +79,7 @@ function SearchAndAdd({ onAddExisting, onCreate, listedGuestIds }: {
         </div>;
       })}
       {!result.isLoading && result.data?.length === 0 && <p className="px-3 py-2 text-sm text-gray-500">No matching profiles.</p>}
+      {result.data?.length === GUEST_SEARCH_RESULT_LIMIT && <p className="px-3 py-2 text-sm text-gray-500">Showing the first {GUEST_SEARCH_RESULT_LIMIT} matches. Type more of the name to narrow the list.</p>}
     </div>}
   </section>;
 }

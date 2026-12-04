@@ -76,8 +76,16 @@ export function getGuestPage(name: string | null, page: number, size: number): P
     return call.then((response) => toGuestPage(response));
 }
 
+/**
+ * Most screens search guests to pick one (call-in, guest list, attendance), so they
+ * show at most this many matches. The Guest Profile search page pages through every
+ * match with getGuestPage instead and is not limited.
+ */
+export const GUEST_SEARCH_RESULT_LIMIT = 15;
+
+/** The first GUEST_SEARCH_RESULT_LIMIT guests whose names match. */
 export function searchGuests(name: string): Promise<Guest[]> {
-    return rpc<PageResponse<Guest>>("search_guests", { p_facility_id: facilityId, p_name: name, p_page: 0, p_size: 100 })
+    return rpc<PageResponse<Guest>>("search_guests", { p_facility_id: facilityId, p_name: name, p_page: 0, p_size: GUEST_SEARCH_RESULT_LIMIT })
         .then((response) => response.content);
 }
 
