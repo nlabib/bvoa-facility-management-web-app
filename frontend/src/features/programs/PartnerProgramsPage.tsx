@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { ChevronDown, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import {
   createPartnerProgram,
   deletePartnerProgram,
@@ -281,16 +281,12 @@ export default function PartnerProgramsPage() {
       setProgramToDelete(null);
     },
   });
-  const filteredPrograms = useMemo(() => {
+  const searchedPrograms = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    return (programs.data ?? []).filter((program) => {
-      const matchesSearch = !term
-        || program.displayName.toLocaleLowerCase().includes(term);
-      const matchesStatus = statusFilter === "ALL"
-        || (statusFilter === "ACTIVE" ? program.enabled : !program.enabled);
-      return matchesSearch && matchesStatus;
-    });
-  }, [programs.data, search, statusFilter]);
+    return (programs.data ?? []).filter((program) => !term || program.displayName.toLocaleLowerCase().includes(term));
+  }, [programs.data, search]);
+  const activeCount = searchedPrograms.filter((program) => program.enabled).length;
+  const filteredPrograms = searchedPrograms.filter((program) => statusFilter === "ALL" || (statusFilter === "ACTIVE" ? program.enabled : !program.enabled));
   const canManagePrograms = access.data?.canManagePrograms === true;
 
   return (
@@ -323,26 +319,13 @@ export default function PartnerProgramsPage() {
             className="programs-filters__input"
           />
         </label>
-        <label className="programs-filters__label programs-filters__label--status">
-          Status
-          <span className="relative mt-1 block">
-            <select
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
-            className="programs-filters__select"
-            >
-              <option value="ALL">All statuses</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              size={16}
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
-            />
-          </span>
-        </label>
       </section>
+      <div className="programs-status-filters" role="group" aria-label="Filter programs by status">
+        <p className="programs-status-filters__copy">Filter programs by status.</p>
+        <div className="programs-status-filters__list">
+          {([ ["ALL", "All", searchedPrograms.length], ["ACTIVE", "Active", activeCount], ["INACTIVE", "Inactive", searchedPrograms.length - activeCount] ] as [StatusFilter, string, number][]).map(([status, label, count]) => <button key={status} type="button" onClick={() => setStatusFilter(status)} aria-pressed={statusFilter === status} className={`programs-status-filter${statusFilter === status ? " programs-status-filter--active" : ""}`}>{label} · {count}</button>)}
+        </div>
+      </div>
 
       {programs.isPending && <p className="programs-page__loading">Loading programs…</p>}
       {programs.isError && (

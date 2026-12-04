@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { Reservation, ReservationInput, StorageBinOption } from "../../api/reservationApi";
@@ -25,7 +25,7 @@ interface Props {
   onBinChange: (reservation: Reservation, storageBinId: number | null) => void;
   onRoomChange: (reservation: Reservation, roomId: number | null) => void;
   onStatusChange: (reservation: Reservation, status: string) => void;
-  onOpenNotes: (reservation: Reservation) => void;
+  onSaveNotes: (reservation: Reservation, notes: string) => Promise<void>;
   onOpenAttendance: (reservation: Reservation) => void;
   onRequestRemoval: (reservation: Reservation) => void;
 }
@@ -79,7 +79,41 @@ export function GuestListPrintTable({ reservations, activities, title }: { reser
   </section>;
 }
 
-export function GuestListTable({ reservations, bins, rooms, canAssignRooms, canAdministerSurvey, roomPending, roomsError, expandedId, binPending, onToggleExpanded, onEdit, onBinChange, onRoomChange, onStatusChange, onOpenNotes, onOpenAttendance, onRequestRemoval }: Props) {
+function NotesInput({ reservation, onSave }: { reservation: Reservation; onSave: Props["onSaveNotes"] }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+  const value = draft ?? reservation.notes ?? "";
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const resize = () => {
+      textarea.style.height = "auto";
+      textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`;
+    };
+    resize();
+    let width = textarea.getBoundingClientRect().width;
+    const observer = new ResizeObserver(() => {
+      const nextWidth = textarea.getBoundingClientRect().width;
+      if (nextWidth !== width) { width = nextWidth; resize(); }
+    });
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, [value]);
+  async function save() {
+    setPending(true);
+    setError(false);
+    try { await onSave(reservation, value); setDraft(null); }
+    catch { setError(true); }
+    finally { setPending(false); }
+  }
+  return <div><textarea ref={textareaRef} aria-label={`Notes for ${reservation.requestedName}`} value={value} onChange={(event) => setDraft(event.target.value)} disabled={pending} className="guest-list-inline-note" rows={2} placeholder="Add note" />
+    {draft !== null && <button type="button" onClick={() => void save()} disabled={pending} className="guest-list-action-button">{pending ? "Saving…" : "Save"}</button>}
+    {error && <p role="alert" className="guest-list-panel-error">Could not save note. Try again.</p>}</div>;
+}
+
+export function GuestListTable({ reservations, bins, rooms, canAssignRooms, canAdministerSurvey, roomPending, roomsError, expandedId, binPending, onToggleExpanded, onEdit, onBinChange, onRoomChange, onStatusChange, onSaveNotes, onOpenAttendance, onRequestRemoval }: Props) {
   const [programsGuestId, setProgramsGuestId] = useState<number | null>(null);
   const activeGuestListDate = currentServiceDate();
   const guestIds = reservations.flatMap((reservation) => reservation.listedGuestId === null ? [] : [reservation.listedGuestId]);
@@ -116,7 +150,7 @@ export function GuestListTable({ reservations, bins, rooms, canAssignRooms, canA
         ) : <span>{reservation.assignedRoomName ?? "—"}</span>}
       </td>
       <td><select value={reservation.status} onChange={(event) => onStatusChange(reservation, event.target.value)} className="guest-list-select"><option value={reservation.status}>{formatStatus(reservation.status)}</option>{selectableStatuses.filter((value) => value !== reservation.status).map((value) => <option key={value} value={value}>{formatStatus(value)}</option>)}</select></td>
-      <td><button type="button" disabled={reservation.listedGuestId === null} title={reservation.listedGuestId === null ? "Attendance needs a linked guest profile" : undefined} onClick={() => onOpenAttendance(reservation)} className="guest-list-action-button">Log / View</button></td><td><button type="button" onClick={() => onOpenNotes(reservation)} className="guest-list-action-button">{reservation.notes ? "View" : "Add"}</button></td><td><button type="button" onClick={() => onRequestRemoval(reservation)} className="guest-list-remove-button">Remove</button></td>
+      <td><button type="button" disabled={reservation.listedGuestId === null} title={reservation.listedGuestId === null ? "Attendance needs a linked guest profile" : undefined} onClick={() => onOpenAttendance(reservation)} className="guest-list-action-button">Log / View</button></td><td><NotesInput reservation={reservation} onSave={onSaveNotes} /></td><td><button type="button" onClick={() => onRequestRemoval(reservation)} className="guest-list-remove-button">Remove</button></td>
     </tr>
     {expandedId === reservation.reservationId && <tr className="guest-list-expanded-row"><td colSpan={8} className="guest-list-expanded-cell"><div className="guest-list-expanded-panel"><div className="flex flex-wrap gap-2">
       {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list" }} className="rounded border bg-white px-2 py-1">Guest Profile</Link> : <button disabled className="rounded border bg-white px-2 py-1 text-gray-400">Guest Profile</button>}

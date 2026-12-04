@@ -39,7 +39,7 @@ export type RoomAssignmentCandidate = Pick<
 };
 
 export function getRooms(): Promise<RoomListItem[]> {
-  return rpc<RoomListItem[]>("list_rooms");
+  return rpc<RoomListItem[]>("list_rooms").then((rooms) => rooms.sort((a, b) => a.id - b.id));
 }
 
 export function getRoomDetails(roomId: number): Promise<RoomDetails> {
