@@ -134,8 +134,8 @@ export function GuestListTable({ reservations, bins, rooms, canAssignRooms, canA
       </button></td>
       <td className="guest-list-cell--muted">{displayGuestListInfo(reservation)}</td>
       <td><select value={reservation.assignedBinId ?? (reservation.serviceDate < activeGuestListDate ? "" : reservation.binSelectionMade ? "unassigned" : "")} disabled={binPending || !canSelectBin(reservation.status)} onChange={(event) => onBinChange(reservation, event.target.value === "unassigned" ? null : Number(event.target.value))} className="guest-list-select guest-list-bin-select" aria-label={`Bin for ${reservation.requestedName}`}>
-        <option value="" disabled>Select an option</option><option value="unassigned">Unassigned</option>
-        {bins.filter((storageBin) => !binIsReservedForAnotherProgram(storageBin, reservation) || storageBin.id === reservation.assignedBinId).sort(compareBinOptions).map((storageBin) => <option key={storageBin.id} value={storageBin.id} disabled={!storageBin.available && storageBin.id !== reservation.assignedBinId}>Bin {storageBin.label}{storageBin.programName ? ` · ${storageBin.programName}` : ""}{storageBin.available || storageBin.id === reservation.assignedBinId ? "" : " (unavailable)"}</option>)}
+        <option value="" disabled>Select</option><option value="unassigned">Unassigned</option>
+        {bins.filter((storageBin) => !binIsReservedForAnotherProgram(storageBin, reservation) || storageBin.id === reservation.assignedBinId).sort(compareBinOptions).map((storageBin) => <option key={storageBin.id} value={storageBin.id} disabled={!storageBin.available && storageBin.id !== reservation.assignedBinId}>Bin {storageBin.label}{storageBin.programCode ? ` · ${storageBin.programCode}` : ""}{storageBin.available || storageBin.id === reservation.assignedBinId ? "" : " (unavailable)"}</option>)}
       </select>
       {!reservation.assignedBinId && (reservation.lastBinWasUnassigned
         ? <span className="guest-list-last-bin">Last assigned: Unassigned</span>
