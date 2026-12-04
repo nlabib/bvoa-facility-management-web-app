@@ -5,6 +5,7 @@ import { getActiveAttendanceEvents } from "../api/eventApi";
 import { formatGuestSearchName } from "../api/guestDisplay";
 import { getActiveSuspensions } from "../api/suspensionApi";
 import { useGuestSearch } from "../features/guests/useGuests";
+import { GUEST_SEARCH_RESULT_LIMIT } from "../features/guests/guestApi";
 import { UnmarkAttendanceDialog } from "../features/guest-list/GuestListDialogs";
 import "../features/guest-list/guest-list.css";
 import { currentServiceDate } from "../features/guest-list/workflow";
@@ -134,7 +135,7 @@ export default function ActivityLogPage() {
                   />
                   {guestTerm.trim().length > 0 && (
                     <ul className="activities-search-results">
-                      {searchedGuests.slice(0, 8).map((guest) => (
+                      {searchedGuests.map((guest) => (
                         <li key={guest.id}>
                           <button
                             type="button"
@@ -148,6 +149,11 @@ export default function ActivityLogPage() {
                       {guestSearch.isLoading && <li className="activities-search-message">Searching…</li>}
                       {guestSearch.data?.length === 0 && (
                         <li className="activities-search-message">No matching guests.</li>
+                      )}
+                      {guestSearch.data?.length === GUEST_SEARCH_RESULT_LIMIT && (
+                        <li className="activities-search-message">
+                          Showing the first {GUEST_SEARCH_RESULT_LIMIT} matches. Type more of the name to narrow the list.
+                        </li>
                       )}
                     </ul>
                   )}

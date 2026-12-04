@@ -14,6 +14,7 @@ import { getAdminAccess } from "../api/adminAccessApi";
 import { updateRoomAssignmentCache } from "../hooks/roomAssignmentCache";
 import { RoomFormModal } from "../components/rooms/RoomFormModal";
 import { formatStatus } from "../features/guest-list/workflow";
+import { GUEST_SEARCH_RESULT_LIMIT } from "../features/guests/guestApi";
 import "./rooms.css";
 
 function getErrorMessage(error: unknown, fallback: string): string {
@@ -63,8 +64,9 @@ function AssignGuestModal({
     },
   });
   const searchTerm = search.trim().toLocaleLowerCase();
-  const filteredCandidates = (candidates.data ?? []).filter((guest) =>
+  const matchingCandidates = (candidates.data ?? []).filter((guest) =>
     guest.name.toLocaleLowerCase().includes(searchTerm));
+  const filteredCandidates = matchingCandidates.slice(0, GUEST_SEARCH_RESULT_LIMIT);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -142,6 +144,11 @@ function AssignGuestModal({
               </li>
             ))}
           </ul>
+        )}
+        {candidates.isSuccess && matchingCandidates.length > GUEST_SEARCH_RESULT_LIMIT && (
+          <p className="mt-2 text-xs text-gray-500">
+            Showing {GUEST_SEARCH_RESULT_LIMIT} of {matchingCandidates.length} guests. Type more of the name to narrow the list.
+          </p>
         )}
         {assign.isError && (
           <p role="alert" className="mt-3 text-sm text-red-600">
