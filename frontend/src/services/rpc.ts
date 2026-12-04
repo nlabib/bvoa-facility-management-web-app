@@ -36,11 +36,15 @@ export async function rpc<T>(name: string, params: Record<string, unknown> = {})
 }
 
 /** Calls a database function as-is, mapping its errors like rpc(). */
-export async function callFunction<T>(name: string, params: Record<string, unknown> = {}): Promise<T> {
+export async function callFunction<T>(
+  name: string,
+  params: Record<string, unknown> = {},
+): Promise<T> {
   const { data, error } = await supabase.rpc(name, params);
   if (error) {
-    const status = Number(/status=(\d{3})/.exec(error.details ?? "")?.[1])
-      || (error.code === "42501" ? 403 : error.code === "PGRST301" ? 401 : 500);
+    const status =
+      Number(/status=(\d{3})/.exec(error.details ?? "")?.[1]) ||
+      (error.code === "42501" ? 403 : error.code === "PGRST301" ? 401 : 500);
     const headers = new AxiosHeaders();
     throw new AxiosError(error.message, String(status), undefined, undefined, {
       status,

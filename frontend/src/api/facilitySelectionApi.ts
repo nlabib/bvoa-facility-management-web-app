@@ -16,5 +16,8 @@ export function canCreateFacility(): Promise<boolean> {
 }
 
 export function createFacility(name: string, address: string): Promise<AccessibleFacility> {
-  return callFunction<AccessibleFacility>("create_facility", { p_name: name, p_address: address || null });
+  return callFunction<AccessibleFacility>("create_facility", {
+    p_name: name,
+    p_address: address || null,
+  });
 }

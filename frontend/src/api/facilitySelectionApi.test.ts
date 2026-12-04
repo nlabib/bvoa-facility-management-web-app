@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../services/rpc", () => ({ callFunction: vi.fn() }));
 import { callFunction } from "../services/rpc";
-import { canCreateFacility, createFacility, listAccessibleFacilities } from "./facilitySelectionApi";
+import {
+  canCreateFacility,
+  createFacility,
+  listAccessibleFacilities,
+} from "./facilitySelectionApi";
 
 describe("facility selection RPCs", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -18,6 +22,9 @@ describe("facility selection RPCs", () => {
   it("passes facility creation inputs to the RPC", async () => {
     vi.mocked(callFunction).mockResolvedValue({ id: 12, name: "Shelter", address: null });
     expect(await createFacility("Shelter", "")).toEqual({ id: 12, name: "Shelter", address: null });
-    expect(callFunction).toHaveBeenCalledWith("create_facility", { p_name: "Shelter", p_address: null });
+    expect(callFunction).toHaveBeenCalledWith("create_facility", {
+      p_name: "Shelter",
+      p_address: null,
+    });
   });
 });

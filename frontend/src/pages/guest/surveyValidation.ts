@@ -1,11 +1,8 @@
-
 import { surveySections } from "./surveyQuestions";
 
 export type SurveyResponses = Record<string, string>;
 
-export function validateSurvey(
-  responses: SurveyResponses
-): Record<string, string> {
+export function validateSurvey(responses: SurveyResponses): Record<string, string> {
   const errors: Record<string, string> = {};
 
   for (const section of surveySections) {
@@ -26,22 +23,17 @@ export function validateSurvey(
         }
 
         if (question.min !== undefined && number < question.min) {
-          errors[question.id] =
-            `Value must be at least ${question.min}.`;
+          errors[question.id] = `Value must be at least ${question.min}.`;
           continue;
         }
 
         if (question.max !== undefined && number > question.max) {
-          errors[question.id] =
-            `Value must not exceed ${question.max}.`;
+          errors[question.id] = `Value must not exceed ${question.max}.`;
           continue;
         }
       }
 
-      if (
-        question.type === "select" &&
-        !question.options?.includes(value)
-      ) {
+      if (question.type === "select" && !question.options?.includes(value)) {
         errors[question.id] = "Please select a valid option.";
       }
 

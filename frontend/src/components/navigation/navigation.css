@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: rgb(0 0 0 / .4);
+  background: rgb(0 0 0 / 0.4);
 }
 
 .app-sidebar {
@@ -20,16 +20,59 @@
   transition: transform 150ms ease;
 }
 
-.app-sidebar--open { transform: translateX(0); }
-.app-sidebar__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
-.app-sidebar__title { font-size: 1.125rem; font-weight: 700; }
-.app-sidebar-close { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border: 0; border-radius: .25rem; background: transparent; color: inherit; cursor: pointer; }
-.app-sidebar-close:hover { background: #374151; }
-.app-sidebar__menu { font-size: .875rem; }
-.app-sidebar__item { margin-bottom: .5rem; }
-.app-sidebar__link { display: flex; width: 100%; min-height: 2.75rem; align-items: center; border-radius: .25rem; padding: .5rem; color: inherit; cursor: pointer; }
-.app-sidebar__link:hover { background: #4b5563; }
-.app-sidebar__admin { margin-top: auto; border-top: 1px solid #374151; padding-top: 1rem; font-size: .875rem; }
+.app-sidebar--open {
+  transform: translateX(0);
+}
+.app-sidebar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.app-sidebar__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.app-sidebar-close {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.app-sidebar-close:hover {
+  background: #374151;
+}
+.app-sidebar__menu {
+  font-size: 0.875rem;
+}
+.app-sidebar__item {
+  margin-bottom: 0.5rem;
+}
+.app-sidebar__link {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  border-radius: 0.25rem;
+  padding: 0.5rem;
+  color: inherit;
+  cursor: pointer;
+}
+.app-sidebar__link:hover {
+  background: #4b5563;
+}
+.app-sidebar__admin {
+  margin-top: auto;
+  border-top: 1px solid #374151;
+  padding-top: 1rem;
+  font-size: 0.875rem;
+}
 
 @media (min-width: 1201px) and (min-height: 801px) {
   .app-nav-toggle,

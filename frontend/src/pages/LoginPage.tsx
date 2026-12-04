@@ -79,7 +79,8 @@ export default function LoginPage() {
           intro={
             isReset ? (
               <>
-                If <Strong>{email}</Strong> has an account, we sent it a link to reset your password.
+                If <Strong>{email}</Strong> has an account, we sent it a link to reset your
+                password.
               </>
             ) : (
               <>
@@ -122,9 +123,16 @@ export default function LoginPage() {
     return (
       <div>
         <AuthHeader />
-        <form onSubmit={handleReset} aria-labelledby={`${ids}-forgot-heading`} className="auth-form">
+        <form
+          onSubmit={handleReset}
+          aria-labelledby={`${ids}-forgot-heading`}
+          className="auth-form"
+        >
           <div>
-            <h1 id={`${ids}-forgot-heading`} className="auth-form__heading">
+            <h1
+              id={`${ids}-forgot-heading`}
+              className="auth-form__heading"
+            >
               Reset your password
             </h1>
             <p className="auth-form__copy">
@@ -133,12 +141,19 @@ export default function LoginPage() {
           </div>
           <FormError message={error} />
           {emailField}
-          <SubmitButton busy={isSubmitting} busyText="Sending link…">
+          <SubmitButton
+            busy={isSubmitting}
+            busyText="Sending link…"
+          >
             Send reset link
           </SubmitButton>
           <p className="auth-footer">
             Remembered it?{" "}
-            <button type="button" onClick={() => switchTo("signIn")} className={linkButtonClass}>
+            <button
+              type="button"
+              onClick={() => switchTo("signIn")}
+              className={linkButtonClass}
+            >
               Back to sign in
             </button>
           </p>
@@ -192,25 +207,35 @@ export default function LoginPage() {
     <div>
       <AuthHeader />
 
-      <div role="group" aria-label="Sign in or create an account" className="auth-mode-tabs">
+      <div
+        role="group"
+        aria-label="Sign in or create an account"
+        className="auth-mode-tabs"
+      >
         {(["signIn", "signUp"] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             aria-pressed={mode === tab}
             onClick={() => switchTo(tab)}
-            className={
-              `auth-mode-tab${mode === tab ? " auth-mode-tab--active" : ""}`
-            }
+            className={`auth-mode-tab${mode === tab ? " auth-mode-tab--active" : ""}`}
           >
             {tab === "signIn" ? "Sign in" : "Create account"}
           </button>
         ))}
       </div>
 
-      <form key={mode} aria-labelledby={`${ids}-heading`} onSubmit={handleSubmit} className="auth-form">
+      <form
+        key={mode}
+        aria-labelledby={`${ids}-heading`}
+        onSubmit={handleSubmit}
+        className="auth-form"
+      >
         <div>
-          <h1 id={`${ids}-heading`} className="auth-form__heading">
+          <h1
+            id={`${ids}-heading`}
+            className="auth-form__heading"
+          >
             {mode === "signIn" ? "Welcome back" : "Create your staff account"}
           </h1>
           <p className="auth-form__copy">
@@ -221,8 +246,14 @@ export default function LoginPage() {
         </div>
 
         {notice && !error && (
-          <div role="status" className="auth-alert auth-alert--success">
-            <CircleCheck aria-hidden="true" className="auth-alert__icon" />
+          <div
+            role="status"
+            className="auth-alert auth-alert--success"
+          >
+            <CircleCheck
+              aria-hidden="true"
+              className="auth-alert__icon"
+            />
             <span>Your password was changed. Sign in with your new password.</span>
           </div>
         )}
@@ -235,7 +266,11 @@ export default function LoginPage() {
           <div className="auth-label-row">
             <FieldLabel htmlFor={`${ids}-password`}>Password</FieldLabel>
             {mode === "signIn" && (
-              <button type="button" onClick={() => switchTo("forgot")} className={linkButtonClass}>
+              <button
+                type="button"
+                onClick={() => switchTo("forgot")}
+                className={linkButtonClass}
+              >
                 Forgot password?
               </button>
             )}
@@ -253,7 +288,10 @@ export default function LoginPage() {
             aria-describedby={mode === "signUp" ? `${ids}-password-hint` : undefined}
           />
           {mode === "signUp" && (
-            <p id={`${ids}-password-hint`} className="auth-hint">
+            <p
+              id={`${ids}-password-hint`}
+              className="auth-hint"
+            >
               At least {MIN_PASSWORD_LENGTH} characters.
             </p>
           )}
@@ -276,7 +314,10 @@ export default function LoginPage() {
           </div>
         )}
 
-        <SubmitButton busy={isSubmitting} busyText={mode === "signIn" ? "Signing in…" : "Creating account…"}>
+        <SubmitButton
+          busy={isSubmitting}
+          busyText={mode === "signIn" ? "Signing in…" : "Creating account…"}
+        >
           {mode === "signIn" ? "Sign in" : "Create account"}
         </SubmitButton>
 
@@ -299,14 +340,29 @@ function Strong({ children }: { children: ReactNode }) {
   return <span className="auth-strong">{children}</span>;
 }
 
-function CheckEmail({ intro, steps, onBack }: { intro: ReactNode; steps: string[]; onBack: () => void }) {
+function CheckEmail({
+  intro,
+  steps,
+  onBack,
+}: {
+  intro: ReactNode;
+  steps: string[];
+  onBack: () => void;
+}) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
 
   return (
-    <section role="status" aria-labelledby="check-email-heading" className="auth-centered">
+    <section
+      role="status"
+      aria-labelledby="check-email-heading"
+      className="auth-centered"
+    >
       <div className="auth-status-icon">
-        <MailCheck aria-hidden="true" size={28} />
+        <MailCheck
+          aria-hidden="true"
+          size={28}
+        />
       </div>
       <h1
         id="check-email-heading"
@@ -319,7 +375,10 @@ function CheckEmail({ intro, steps, onBack }: { intro: ReactNode; steps: string[
       <p className="auth-centered__copy">{intro}</p>
       <ol className="auth-steps">
         {steps.map((step, i) => (
-          <li key={step} className="auth-step">
+          <li
+            key={step}
+            className="auth-step"
+          >
             <span
               aria-hidden="true"
               className="auth-step__number"
@@ -330,7 +389,11 @@ function CheckEmail({ intro, steps, onBack }: { intro: ReactNode; steps: string[
           </li>
         ))}
       </ol>
-      <button type="button" onClick={onBack} className={`${primaryButtonClass} auth-primary-button--spaced`}>
+      <button
+        type="button"
+        onClick={onBack}
+        className={`${primaryButtonClass} auth-primary-button--spaced`}
+      >
         Back to sign in
       </button>
     </section>

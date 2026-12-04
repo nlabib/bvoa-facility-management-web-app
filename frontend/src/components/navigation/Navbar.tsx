@@ -64,9 +64,13 @@ function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
             <div>
               <div className="text-lg">
                 <span className="font-bold">BVoA Facility Management</span>
-                {facility?.name && <span className="font-normal text-gray-200"> — {facility.name}</span>}
+                {facility?.name && (
+                  <span className="font-normal text-gray-200"> — {facility.name}</span>
+                )}
               </div>
-              {facility?.address && <div className="text-xs font-normal text-gray-300">{facility.address}</div>}
+              {facility?.address && (
+                <div className="text-xs font-normal text-gray-300">{facility.address}</div>
+              )}
             </div>
           </div>
         </div>

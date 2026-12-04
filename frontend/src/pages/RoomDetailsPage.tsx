@@ -65,7 +65,8 @@ function AssignGuestModal({
   });
   const searchTerm = search.trim().toLocaleLowerCase();
   const matchingCandidates = (candidates.data ?? []).filter((guest) =>
-    guest.name.toLocaleLowerCase().includes(searchTerm));
+    guest.name.toLocaleLowerCase().includes(searchTerm),
+  );
   const filteredCandidates = matchingCandidates.slice(0, GUEST_SEARCH_RESULT_LIMIT);
 
   return (
@@ -78,8 +79,15 @@ function AssignGuestModal({
       >
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 id="assign-room-title" className="text-xl font-semibold">Assign a Guest</h2>
-            <p className="mt-1 text-sm text-gray-600">Choose a checked-in guest. You can move them from another room.</p>
+            <h2
+              id="assign-room-title"
+              className="text-xl font-semibold"
+            >
+              Assign a Guest
+            </h2>
+            <p className="mt-1 text-sm text-gray-600">
+              Choose a checked-in guest. You can move them from another room.
+            </p>
           </div>
           <button
             type="button"
@@ -91,14 +99,22 @@ function AssignGuestModal({
           </button>
         </div>
 
-        {candidates.isPending && <p className="py-4 text-sm text-gray-500">Loading checked-in guests…</p>}
+        {candidates.isPending && (
+          <p className="py-4 text-sm text-gray-500">Loading checked-in guests…</p>
+        )}
         {candidates.isError && (
-          <p role="alert" className="py-4 text-sm text-red-600">
+          <p
+            role="alert"
+            className="py-4 text-sm text-red-600"
+          >
             {getErrorMessage(candidates.error, "Could not load checked-in guests.")}
           </p>
         )}
         {candidates.isSuccess && candidates.data.length > 0 && (
-          <label className="mb-3 block text-sm font-medium text-gray-700" htmlFor="room-guest-search">
+          <label
+            className="mb-3 block text-sm font-medium text-gray-700"
+            htmlFor="room-guest-search"
+          >
             Search checked-in guests
             <input
               id="room-guest-search"
@@ -124,7 +140,10 @@ function AssignGuestModal({
         {candidates.isSuccess && filteredCandidates.length > 0 && (
           <ul className="max-h-80 divide-y overflow-y-auto rounded border">
             {filteredCandidates.map((guest) => (
-              <li key={guest.reservationId} className="flex items-center justify-between gap-3 p-3">
+              <li
+                key={guest.reservationId}
+                className="flex items-center justify-between gap-3 p-3"
+              >
                 <div>
                   <p className="font-medium text-gray-900">{guest.name}</p>
                   <p className="text-xs text-gray-500">
@@ -139,7 +158,11 @@ function AssignGuestModal({
                   onClick={() => assign.mutate(guest)}
                   className="shrink-0 rounded bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {guest.currentRoomId === roomId ? "Assigned here" : guest.currentRoomId ? "Move here" : "Assign"}
+                  {guest.currentRoomId === roomId
+                    ? "Assigned here"
+                    : guest.currentRoomId
+                      ? "Move here"
+                      : "Assign"}
                 </button>
               </li>
             ))}
@@ -147,11 +170,15 @@ function AssignGuestModal({
         )}
         {candidates.isSuccess && matchingCandidates.length > GUEST_SEARCH_RESULT_LIMIT && (
           <p className="mt-2 text-xs text-gray-500">
-            Showing {GUEST_SEARCH_RESULT_LIMIT} of {matchingCandidates.length} guests. Type more of the name to narrow the list.
+            Showing {GUEST_SEARCH_RESULT_LIMIT} of {matchingCandidates.length} guests. Type more of
+            the name to narrow the list.
           </p>
         )}
         {assign.isError && (
-          <p role="alert" className="mt-3 text-sm text-red-600">
+          <p
+            role="alert"
+            className="mt-3 text-sm text-red-600"
+          >
             {getErrorMessage(assign.error, "Could not assign the guest to this room.")}
           </p>
         )}
@@ -225,14 +252,27 @@ export default function RoomDetailsPage() {
 
   return (
     <main className="rooms-page">
-      <Link to="/rooms" className="room-details__back-link">
+      <Link
+        to="/rooms"
+        className="room-details__back-link"
+      >
         ← Back to rooms
       </Link>
 
       {room.isPending && <p className="rooms-page__status">Loading room…</p>}
-      {!validRoomId && <p role="alert" className="rooms-page__error">Invalid room ID.</p>}
+      {!validRoomId && (
+        <p
+          role="alert"
+          className="rooms-page__error"
+        >
+          Invalid room ID.
+        </p>
+      )}
       {room.isError && (
-        <p role="alert" className="rooms-page__error">
+        <p
+          role="alert"
+          className="rooms-page__error"
+        >
           {getErrorMessage(room.error, "Could not load this room.")}
         </p>
       )}
@@ -277,15 +317,21 @@ export default function RoomDetailsPage() {
             </div>
           </header>
 
-          <section aria-label="Room information" className="room-details__info">
+          <section
+            aria-label="Room information"
+            className="room-details__info"
+          >
             <div>
-              <h2 className="room-details__metric-label">Room ID</h2><p className="room-details__metric-value">{room.data.id}</p>
+              <h2 className="room-details__metric-label">Room ID</h2>
+              <p className="room-details__metric-value">{room.data.id}</p>
             </div>
             <div>
-              <h2 className="room-details__metric-label">Gender</h2><p className="room-details__metric-value">{room.data.gender ?? "Unspecified"}</p>
+              <h2 className="room-details__metric-label">Gender</h2>
+              <p className="room-details__metric-value">{room.data.gender ?? "Unspecified"}</p>
             </div>
             <div>
-              <h2 className="room-details__metric-label">Capacity</h2><p className="room-details__metric-value">
+              <h2 className="room-details__metric-label">Capacity</h2>
+              <p className="room-details__metric-value">
                 {room.data.guests.length} / {room.data.capacity ?? "Not set"}
               </p>
             </div>
@@ -302,10 +348,10 @@ export default function RoomDetailsPage() {
                 <table className="rooms-table">
                   <thead>
                     <tr>
-                      <th scope="col">Guest</th><th scope="col">Gender</th><th scope="col">Stay Status</th>
-                      {access.data?.canConfigureFacility && (
-                        <th scope="col">Actions</th>
-                      )}
+                      <th scope="col">Guest</th>
+                      <th scope="col">Gender</th>
+                      <th scope="col">Stay Status</th>
+                      {access.data?.canConfigureFacility && <th scope="col">Actions</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -348,9 +394,18 @@ export default function RoomDetailsPage() {
         </>
       )}
 
-      {isAssignOpen && room.data && <AssignGuestModal roomId={roomId} roomName={room.data.name} onClose={() => setIsAssignOpen(false)} />}
+      {isAssignOpen && room.data && (
+        <AssignGuestModal
+          roomId={roomId}
+          roomName={room.data.name}
+          onClose={() => setIsAssignOpen(false)}
+        />
+      )}
       {isEditOpen && room.data && (
-        <RoomFormModal room={room.data} onClose={() => setIsEditOpen(false)} />
+        <RoomFormModal
+          room={room.data}
+          onClose={() => setIsEditOpen(false)}
+        />
       )}
       {guestToUnassign && (
         <div className="room-dialog-overlay">
@@ -360,12 +415,21 @@ export default function RoomDetailsPage() {
             aria-labelledby="remove-from-room-title"
             className="room-dialog"
           >
-            <h2 id="remove-from-room-title" className="room-dialog__title">Remove {guestToUnassign.name} from this room?</h2>
+            <h2
+              id="remove-from-room-title"
+              className="room-dialog__title"
+            >
+              Remove {guestToUnassign.name} from this room?
+            </h2>
             <p className="room-dialog__copy">
-              This removes their current room assignment. It does not remove them from the guest list or change their stay status.
+              This removes their current room assignment. It does not remove them from the guest
+              list or change their stay status.
             </p>
             {unassign.isError && (
-              <p role="alert" className="room-dialog__copy room-modal__error">
+              <p
+                role="alert"
+                className="room-dialog__copy room-modal__error"
+              >
                 {getErrorMessage(unassign.error, "Could not remove the guest from this room.")}
               </p>
             )}
@@ -398,12 +462,21 @@ export default function RoomDetailsPage() {
             aria-labelledby="delete-room-title"
             className="room-dialog"
           >
-            <h2 id="delete-room-title" className="room-dialog__title">Delete {room.data.name}?</h2>
+            <h2
+              id="delete-room-title"
+              className="room-dialog__title"
+            >
+              Delete {room.data.name}?
+            </h2>
             <p className="room-dialog__copy">
-              This permanently deletes the room. Rooms with linked beds or guest stays cannot be deleted.
+              This permanently deletes the room. Rooms with linked beds or guest stays cannot be
+              deleted.
             </p>
             {removeRoom.isError && (
-              <p role="alert" className="room-dialog__copy room-modal__error">
+              <p
+                role="alert"
+                className="room-dialog__copy room-modal__error"
+              >
                 {getErrorMessage(removeRoom.error, "Could not delete the room.")}
               </p>
             )}

@@ -1,5 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createEmergencyContact, createGuest, deleteGuest, getEmergencyContacts, getGuest, getGuestPage, getGuests, getPotentialDuplicates, mergeGuest, searchGuests, updateGuest } from "./guestApi";
+import {
+  createEmergencyContact,
+  createGuest,
+  deleteGuest,
+  getEmergencyContacts,
+  getGuest,
+  getGuestPage,
+  getGuests,
+  getPotentialDuplicates,
+  mergeGuest,
+  searchGuests,
+  updateGuest,
+} from "./guestApi";
 
 export function useGuestSearch(name: string, enabled: boolean = true) {
   return useQuery({
@@ -68,7 +80,8 @@ export function useUpdateGuest() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, guest }: { id: number; guest: Parameters<typeof updateGuest>[1] }) => updateGuest(id, guest),
+    mutationFn: ({ id, guest }: { id: number; guest: Parameters<typeof updateGuest>[1] }) =>
+      updateGuest(id, guest),
     onSuccess: (guest) => {
       queryClient.setQueryData(["guests", guest.id], guest);
       queryClient.invalidateQueries({ queryKey: ["guests"] });
@@ -96,8 +109,13 @@ export function useCreateEmergencyContact() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ guestId, contact }: { guestId: number; contact: Parameters<typeof createEmergencyContact>[1] }) =>
-      createEmergencyContact(guestId, contact),
+    mutationFn: ({
+      guestId,
+      contact,
+    }: {
+      guestId: number;
+      contact: Parameters<typeof createEmergencyContact>[1];
+    }) => createEmergencyContact(guestId, contact),
     onSuccess: (_contact, { guestId }) =>
       queryClient.invalidateQueries({ queryKey: ["guests", guestId, "emergency-contacts"] }),
   });
@@ -107,8 +125,13 @@ export function useMergeGuest() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ sourceGuestId, targetGuestId }: { sourceGuestId: number; targetGuestId: number }) =>
-      mergeGuest(sourceGuestId, targetGuestId),
+    mutationFn: ({
+      sourceGuestId,
+      targetGuestId,
+    }: {
+      sourceGuestId: number;
+      targetGuestId: number;
+    }) => mergeGuest(sourceGuestId, targetGuestId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["guests"] });
     },

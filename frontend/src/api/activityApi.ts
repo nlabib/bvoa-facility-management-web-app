@@ -17,8 +17,16 @@ export interface ActivityRecord {
   recordedAt: string;
 }
 
-export function recordActivity(guestId: number, activityType: string, attendanceDate?: string): Promise<ActivityRecord> {
-  return rpc<ActivityRecord>("record_activity", { p_guest_id: guestId, p_activity_type: activityType, p_attendance_date: attendanceDate ?? null });
+export function recordActivity(
+  guestId: number,
+  activityType: string,
+  attendanceDate?: string,
+): Promise<ActivityRecord> {
+  return rpc<ActivityRecord>("record_activity", {
+    p_guest_id: guestId,
+    p_activity_type: activityType,
+    p_attendance_date: attendanceDate ?? null,
+  });
 }
 
 export function removeActivity(activityId: number): Promise<void> {

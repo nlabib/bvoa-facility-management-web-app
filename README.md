@@ -85,8 +85,28 @@ workflow, bin assignment, and two-station check-in are documented in
 | `npm run dev` | Start development server |
 | `npm run build` | Type-check and build frontend for production |
 | `npm run lint` | Run ESLint |
+| `npm run format` | Format frontend TypeScript, JSX, and CSS with Prettier |
+| `npm run format:check` | Check frontend formatting without changing files |
 | `npm test` | Run Vitest unit tests once |
 | `npm ci` | Install dependencies from lockfile |
+
+### Frontend formatting
+
+Run these commands from `frontend/`. Prettier formats the `.ts`, `.tsx`, and
+`.css` files under `src/`; the source was reformatted using this configuration.
+The settings live in [frontend/.prettierrc.json](frontend/.prettierrc.json):
+
+- `printWidth: 100` gives Prettier a target line width, not a strict maximum.
+- `singleAttributePerLine: true` puts JSX attributes on separate lines when a
+  tag has multiple attributes.
+- All other formatting uses the installed Prettier version's defaults, including
+  two-space indentation, double quotes in JavaScript and TypeScript, semicolons,
+  and trailing commas where supported.
+
+Prettier formats whitespace and syntax layout; it does not extract inline
+`className` values into CSS or enforce code quality rules. ESLint is a separate
+check. The formatting commands do not cover HTML or SQL migrations, and the
+format check is not currently part of CI.
 
 ## Continuous integration
 

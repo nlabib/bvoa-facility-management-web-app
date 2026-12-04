@@ -9,7 +9,11 @@ export const linkButtonClass = "auth-link-button";
 export function AuthHeader() {
   return (
     <header className="auth-header">
-      <img src="/bvoa-logo.png" alt="" className="auth-header__logo" />
+      <img
+        src="/bvoa-logo.png"
+        alt=""
+        className="auth-header__logo"
+      />
       <p className="auth-header__product-name">BVoA Facility Management</p>
     </header>
   );
@@ -29,16 +33,37 @@ export function FormError({ message }: { message: string | null }) {
       role="alert"
       className="auth-alert"
     >
-      <CircleAlert aria-hidden="true" className="auth-alert__icon" />
+      <CircleAlert
+        aria-hidden="true"
+        className="auth-alert__icon"
+      />
       <span>{message}</span>
     </div>
   );
 }
 
-export function SubmitButton({ busy, children, busyText }: { busy: boolean; children: ReactNode; busyText: string }) {
+export function SubmitButton({
+  busy,
+  children,
+  busyText,
+}: {
+  busy: boolean;
+  children: ReactNode;
+  busyText: string;
+}) {
   return (
-    <button type="submit" disabled={busy} aria-busy={busy} className={primaryButtonClass}>
-      {busy && <LoaderCircle aria-hidden="true" className="auth-spinner" />}
+    <button
+      type="submit"
+      disabled={busy}
+      aria-busy={busy}
+      className={primaryButtonClass}
+    >
+      {busy && (
+        <LoaderCircle
+          aria-hidden="true"
+          className="auth-spinner"
+        />
+      )}
       {busy ? busyText : children}
     </button>
   );
@@ -54,7 +79,12 @@ type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "
 export function PasswordInput({ id, visible, onToggleVisible, ...props }: PasswordInputProps) {
   return (
     <div className="auth-password">
-      <input id={id} type={visible ? "text" : "password"} className={`${inputClass} auth-input--password`} {...props} />
+      <input
+        id={id}
+        type={visible ? "text" : "password"}
+        className={`${inputClass} auth-input--password`}
+        {...props}
+      />
       <button
         type="button"
         onClick={onToggleVisible}
@@ -63,7 +93,17 @@ export function PasswordInput({ id, visible, onToggleVisible, ...props }: Passwo
         aria-controls={id}
         className="auth-password-toggle"
       >
-        {visible ? <EyeOff aria-hidden="true" size={22} /> : <Eye aria-hidden="true" size={22} />}
+        {visible ? (
+          <EyeOff
+            aria-hidden="true"
+            size={22}
+          />
+        ) : (
+          <Eye
+            aria-hidden="true"
+            size={22}
+          />
+        )}
       </button>
     </div>
   );
@@ -71,7 +111,10 @@ export function PasswordInput({ id, visible, onToggleVisible, ...props }: Passwo
 
 export function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="auth-label">
+    <label
+      htmlFor={htmlFor}
+      className="auth-label"
+    >
       {children}
     </label>
   );

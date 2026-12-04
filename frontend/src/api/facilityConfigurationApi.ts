@@ -23,6 +23,10 @@ export function getFacilityConfiguration(): Promise<FacilityConfiguration> {
 }
 
 /** Saves the whole configuration; the suspension rule list replaces the stored one. */
-export function updateFacilityConfiguration(configuration: FacilityConfiguration): Promise<FacilityConfiguration> {
-  return rpc<FacilityConfiguration>("update_facility_configuration", { p_configuration: configuration });
+export function updateFacilityConfiguration(
+  configuration: FacilityConfiguration,
+): Promise<FacilityConfiguration> {
+  return rpc<FacilityConfiguration>("update_facility_configuration", {
+    p_configuration: configuration,
+  });
 }

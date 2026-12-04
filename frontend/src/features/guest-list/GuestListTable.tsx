@@ -6,7 +6,14 @@ import type { RoomListItem } from "../../api/roomApi";
 import { getActiveSuspensions } from "../../api/suspensionApi";
 import type { ActivityRecord } from "../../api/activityApi";
 import { GuestListEntryEditor } from "./GuestListEntryEditor";
-import { canSelectBin, currentServiceDate, formatLateArrivalReason, formatStatus, selectableStatuses, showsCheckInConfirmation } from "./workflow";
+import {
+  canSelectBin,
+  currentServiceDate,
+  formatLateArrivalReason,
+  formatStatus,
+  selectableStatuses,
+  showsCheckInConfirmation,
+} from "./workflow";
 import GuestProgramsPanel from "../programs/GuestProgramsPanel";
 import { roomGenderAllows } from "../../lib/gender";
 
@@ -39,7 +46,8 @@ function displayGuestListName(reservation: Reservation) {
 
 function displayGuestListInfo(reservation: Reservation) {
   const parts = [formatLateArrivalReason(reservation.lateArrivalReason)];
-  if (reservation.activeProgramNames?.length) parts.push(`Programs: ${reservation.activeProgramNames.join(", ")}`);
+  if (reservation.activeProgramNames?.length)
+    parts.push(`Programs: ${reservation.activeProgramNames.join(", ")}`);
   return parts.filter((part) => part !== "—").join(" · ") || "—";
 }
 
@@ -49,7 +57,12 @@ function binIsReservedForAnotherProgram(bin: StorageBinOption, reservation: Rese
   // reserved until the deadline rather than exposing it.
   if (!bin.programId || reservation.activeProgramIds?.includes(bin.programId)) return false;
   if (!bin.checkInDeadline) return true;
-  const now = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  const now = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
   return now < bin.checkInDeadline.slice(0, 5);
 }
 
@@ -58,8 +71,12 @@ function compareBinOptions(first: StorageBinOption, second: StorageBinOption) {
   if (freshnessOrder !== 0) return freshnessOrder;
 
   // A bin which has never been used belongs at the top of its freshness group.
-  const firstLastUsed = first.lastUsedDate ? Date.parse(`${first.lastUsedDate}T00:00:00Z`) : Number.NEGATIVE_INFINITY;
-  const secondLastUsed = second.lastUsedDate ? Date.parse(`${second.lastUsedDate}T00:00:00Z`) : Number.NEGATIVE_INFINITY;
+  const firstLastUsed = first.lastUsedDate
+    ? Date.parse(`${first.lastUsedDate}T00:00:00Z`)
+    : Number.NEGATIVE_INFINITY;
+  const secondLastUsed = second.lastUsedDate
+    ? Date.parse(`${second.lastUsedDate}T00:00:00Z`)
+    : Number.NEGATIVE_INFINITY;
   if (firstLastUsed !== secondLastUsed) return firstLastUsed - secondLastUsed;
 
   return first.label - second.label;
@@ -67,19 +84,70 @@ function compareBinOptions(first: StorageBinOption, second: StorageBinOption) {
 
 function displayEventAttendance(reservation: Reservation, activities: ActivityRecord[]) {
   if (reservation.listedGuestId === null) return "—";
-  const attendedEvents = [...new Set(activities
-    .filter((activity) => activity.guestId === reservation.listedGuestId)
-    .map((activity) => activity.activityType))];
+  const attendedEvents = [
+    ...new Set(
+      activities
+        .filter((activity) => activity.guestId === reservation.listedGuestId)
+        .map((activity) => activity.activityType),
+    ),
+  ];
   return attendedEvents.join(", ") || "—";
 }
 
-export function GuestListPrintTable({ reservations, activities, title }: { reservations: Reservation[]; activities: ActivityRecord[]; title: string }) {
-  return <section className="hidden print:block"><h1 className="mb-4 text-2xl font-semibold">{title}</h1>
-    <table className="w-full border-collapse text-left text-sm"><thead><tr><th>Name</th><th>Info</th><th>Bin</th><th>Room</th><th>Status</th><th>Event Attendance</th><th>Notes</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservationId}><td>{displayGuestListName(reservation)}</td><td>{displayGuestListInfo(reservation)}</td><td>{reservation.assignedBinLabel ?? (reservation.lastAssignedBinLabel ? `Unassigned (last assigned: Bin ${reservation.lastAssignedBinLabel})` : "Unassigned")}</td><td>{reservation.assignedRoomName ?? "Unassigned"}</td><td>{formatStatus(reservation.status)}</td><td>{displayEventAttendance(reservation, activities)}</td><td>{reservation.notes || "—"}</td></tr>)}</tbody></table>
-  </section>;
+export function GuestListPrintTable({
+  reservations,
+  activities,
+  title,
+}: {
+  reservations: Reservation[];
+  activities: ActivityRecord[];
+  title: string;
+}) {
+  return (
+    <section className="hidden print:block">
+      <h1 className="mb-4 text-2xl font-semibold">{title}</h1>
+      <table className="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Info</th>
+            <th>Bin</th>
+            <th>Room</th>
+            <th>Status</th>
+            <th>Event Attendance</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {reservations.map((reservation) => (
+            <tr key={reservation.reservationId}>
+              <td>{displayGuestListName(reservation)}</td>
+              <td>{displayGuestListInfo(reservation)}</td>
+              <td>
+                {reservation.assignedBinLabel ??
+                  (reservation.lastAssignedBinLabel
+                    ? `Unassigned (last assigned: Bin ${reservation.lastAssignedBinLabel})`
+                    : "Unassigned")}
+              </td>
+              <td>{reservation.assignedRoomName ?? "Unassigned"}</td>
+              <td>{formatStatus(reservation.status)}</td>
+              <td>{displayEventAttendance(reservation, activities)}</td>
+              <td>{reservation.notes || "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
 }
 
-function NotesInput({ reservation, onSave }: { reservation: Reservation; onSave: Props["onSaveNotes"] }) {
+function NotesInput({
+  reservation,
+  onSave,
+}: {
+  reservation: Reservation;
+  onSave: Props["onSaveNotes"];
+}) {
   const [draft, setDraft] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
@@ -96,7 +164,10 @@ function NotesInput({ reservation, onSave }: { reservation: Reservation; onSave:
     let width = textarea.getBoundingClientRect().width;
     const observer = new ResizeObserver(() => {
       const nextWidth = textarea.getBoundingClientRect().width;
-      if (nextWidth !== width) { width = nextWidth; resize(); }
+      if (nextWidth !== width) {
+        width = nextWidth;
+        resize();
+      }
     });
     observer.observe(textarea);
     return () => observer.disconnect();
@@ -104,67 +175,430 @@ function NotesInput({ reservation, onSave }: { reservation: Reservation; onSave:
   async function save() {
     setPending(true);
     setError(false);
-    try { await onSave(reservation, value); setDraft(null); }
-    catch { setError(true); }
-    finally { setPending(false); }
+    try {
+      await onSave(reservation, value);
+      setDraft(null);
+    } catch {
+      setError(true);
+    } finally {
+      setPending(false);
+    }
   }
-  return <div><textarea ref={textareaRef} aria-label={`Notes for ${reservation.requestedName}`} value={value} onChange={(event) => setDraft(event.target.value)} disabled={pending} className="guest-list-inline-note" rows={2} placeholder="Add note" />
-    {draft !== null && <button type="button" onClick={() => void save()} disabled={pending} className="guest-list-action-button">{pending ? "Saving…" : "Save"}</button>}
-    {error && <p role="alert" className="guest-list-panel-error">Could not save note. Try again.</p>}</div>;
+  return (
+    <div>
+      <textarea
+        ref={textareaRef}
+        aria-label={`Notes for ${reservation.requestedName}`}
+        value={value}
+        onChange={(event) => setDraft(event.target.value)}
+        disabled={pending}
+        className="guest-list-inline-note"
+        rows={2}
+        placeholder="Add note"
+      />
+      {draft !== null && (
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={pending}
+          className="guest-list-action-button"
+        >
+          {pending ? "Saving…" : "Save"}
+        </button>
+      )}
+      {error && (
+        <p
+          role="alert"
+          className="guest-list-panel-error"
+        >
+          Could not save note. Try again.
+        </p>
+      )}
+    </div>
+  );
 }
 
-export function GuestListTable({ reservations, bins, rooms, canAssignRooms, canAdministerSurvey, roomPending, roomsError, expandedId, binPending, onToggleExpanded, onEdit, onBinChange, onRoomChange, onStatusChange, onSaveNotes, onOpenAttendance, onRequestRemoval }: Props) {
+export function GuestListTable({
+  reservations,
+  bins,
+  rooms,
+  canAssignRooms,
+  canAdministerSurvey,
+  roomPending,
+  roomsError,
+  expandedId,
+  binPending,
+  onToggleExpanded,
+  onEdit,
+  onBinChange,
+  onRoomChange,
+  onStatusChange,
+  onSaveNotes,
+  onOpenAttendance,
+  onRequestRemoval,
+}: Props) {
   const [programsGuestId, setProgramsGuestId] = useState<number | null>(null);
   const activeGuestListDate = currentServiceDate();
-  const guestIds = reservations.flatMap((reservation) => reservation.listedGuestId === null ? [] : [reservation.listedGuestId]);
+  const guestIds = reservations.flatMap((reservation) =>
+    reservation.listedGuestId === null ? [] : [reservation.listedGuestId],
+  );
   const activeSuspensions = useQuery({
     queryKey: ["suspensions", "active", guestIds],
     queryFn: () => getActiveSuspensions(guestIds),
     enabled: guestIds.length > 0,
   });
-  const suspendedGuestIds = new Set((activeSuspensions.data ?? []).map((suspension) => suspension.guestId));
+  const suspendedGuestIds = new Set(
+    (activeSuspensions.data ?? []).map((suspension) => suspension.guestId),
+  );
 
-  return <div className="guest-list-table-wrap"><table className="guest-list-table"><thead><tr>
-    <th>Name</th><th>Info</th><th>Bin</th><th>Room</th><th>Status</th><th>Event Attendance</th><th>Notes</th><th>Update</th>
-  </tr></thead><tbody>{reservations.map((reservation) => <Fragment key={reservation.reservationId}>
-    <tr>
-      <td><button type="button" onClick={() => onToggleExpanded(reservation.reservationId)} className="guest-list-name-button" aria-expanded={expandedId === reservation.reservationId}>
-        <span className="guest-list-identity"><span>{displayGuestListName(reservation)}</span>{reservation.listedGuestId !== null && suspendedGuestIds.has(reservation.listedGuestId) && <span className="guest-list-suspension-status">(Currently suspended)</span>}{reservation.guestProfileDeleted && <span className="guest-list-profile-deleted">(Guest profile deleted)</span>}</span>
-        <span className={`guest-list-confirmation${showsCheckInConfirmation(reservation.status) ? "" : " guest-list-confirmation-placeholder"}`} aria-hidden={!showsCheckInConfirmation(reservation.status)}>{showsCheckInConfirmation(reservation.status) ? (reservation.confirmationCount === 2 ? "Fully checked-in" : `Check-in confirmation: ${reservation.confirmationCount}/2`) : "Check-in confirmation: 0/2"}</span>
-      </button></td>
-      <td className="guest-list-cell--muted">{displayGuestListInfo(reservation)}</td>
-      <td><select value={reservation.assignedBinId ?? (reservation.serviceDate < activeGuestListDate ? "" : reservation.binSelectionMade ? "unassigned" : "")} disabled={binPending || !canSelectBin(reservation.status)} onChange={(event) => onBinChange(reservation, event.target.value === "unassigned" ? null : Number(event.target.value))} className="guest-list-select guest-list-bin-select" aria-label={`Bin for ${reservation.requestedName}`}>
-        <option value="" disabled>Select</option><option value="unassigned">Unassigned</option>
-        {bins.filter((storageBin) => !binIsReservedForAnotherProgram(storageBin, reservation) || storageBin.id === reservation.assignedBinId).sort(compareBinOptions).map((storageBin) => <option key={storageBin.id} value={storageBin.id} disabled={!storageBin.available && storageBin.id !== reservation.assignedBinId}>Bin {storageBin.label}{storageBin.programCode ? ` · ${storageBin.programCode}` : ""}{storageBin.available || storageBin.id === reservation.assignedBinId ? "" : " (unavailable)"}</option>)}
-      </select>
-      {!reservation.assignedBinId && (reservation.lastBinWasUnassigned
-        ? <span className="guest-list-last-bin">Last assigned: Unassigned</span>
-        : reservation.lastAssignedBinLabel != null && <span className="guest-list-last-bin">Last assigned: Bin {reservation.lastAssignedBinLabel}</span>)}
-      </td>
-      <td>
-        {canAssignRooms && reservation.checkedInGuestId !== null && ["CHECKED_IN", "OVERFLOW"].includes(reservation.status) ? (
-          <select value={reservation.assignedRoomId ?? ""} disabled={roomPending || roomsError} onChange={(event) => onRoomChange(reservation, event.target.value === "" ? null : Number(event.target.value))} className="guest-list-select" aria-label={`Room for ${reservation.requestedName}`}>
-            <option value="">Unassigned</option>
-            {rooms.filter((room) => roomGenderAllows(reservation.checkedInGuestGender, room.gender)).map((room) => <option key={room.id} value={room.id} disabled={room.capacity !== null && room.occupancyCount >= room.capacity && room.id !== reservation.assignedRoomId}>{room.name}{room.capacity === null ? "" : ` (${room.occupancyCount}/${room.capacity})`}</option>)}
-          </select>
-        ) : <span>{reservation.assignedRoomName ?? "—"}</span>}
-      </td>
-      <td><select value={reservation.status} onChange={(event) => onStatusChange(reservation, event.target.value)} className="guest-list-select"><option value={reservation.status}>{formatStatus(reservation.status)}</option>{selectableStatuses.filter((value) => value !== reservation.status).map((value) => <option key={value} value={value}>{formatStatus(value)}</option>)}</select></td>
-      <td><button type="button" disabled={reservation.listedGuestId === null} title={reservation.listedGuestId === null ? "Attendance needs a linked guest profile" : undefined} onClick={() => onOpenAttendance(reservation)} className="guest-list-action-button">Log / View</button></td><td><NotesInput reservation={reservation} onSave={onSaveNotes} /></td><td><button type="button" onClick={() => onRequestRemoval(reservation)} className="guest-list-remove-button">Remove</button></td>
-    </tr>
-    {expandedId === reservation.reservationId && <tr className="guest-list-expanded-row"><td colSpan={8} className="guest-list-expanded-cell"><div className="guest-list-expanded-panel"><div className="flex flex-wrap gap-2">
-      {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list" }} className="rounded border bg-white px-2 py-1">Guest Profile</Link> : <button disabled className="rounded border bg-white px-2 py-1 text-gray-400">Guest Profile</button>}
-      {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list", tab: "Suspension" }} className="rounded border bg-white px-2 py-1">Apply Suspension</Link> : <button disabled title="Suspensions need a linked guest profile" className="rounded border bg-white px-2 py-1 text-gray-400">Apply Suspension</button>}<button disabled title="Verification letters are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Third Party Verification</button><button disabled title="Emergency contacts are not implemented" className="rounded border bg-white px-2 py-1 text-gray-400">Emergency Contacts</button>{reservation.listedGuestId && canAdministerSurvey ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list", tab: "Guest Survey" }} className="rounded border bg-white px-2 py-1">Intake Survey</Link> : <button disabled title={reservation.listedGuestId === null ? "Intake surveys need a linked guest profile" : "You do not have permission to administer intake surveys"} className="rounded border bg-white px-2 py-1 text-gray-400">Intake Survey</button>}<button disabled title="Profile merging is out of scope" className="rounded border bg-white px-2 py-1 text-gray-400">Merge</button>{reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list", tab: "Delete" }} className="rounded-md bg-red-600 px-2 py-1 text-white hover:bg-red-700">Delete Guest</Link> : <button disabled className="rounded-md bg-red-300 px-2 py-1 text-white">Delete Guest</button>}
-    </div><div className="guest-list-entry-editor"><GuestListEntryEditor reservation={reservation} onSubmit={(input) => onEdit(reservation, input)} trailingAction={reservation.listedGuestId !== null && <button
-          type="button"
-          onClick={() => setProgramsGuestId((guestId) => guestId === reservation.listedGuestId ? null : reservation.listedGuestId)}
-          aria-expanded={programsGuestId === reservation.listedGuestId}
-          className="guest-list-programs-toggle"
-        >
-          {programsGuestId === reservation.listedGuestId ? "Hide programs" : "View programs"}
-        </button>} />
-        {reservation.listedGuestId !== null && programsGuestId === reservation.listedGuestId && <div className="mt-3"><GuestProgramsPanel guestId={reservation.listedGuestId} /></div>}
-      </div>
-    </div></td></tr>}
-  </Fragment>)}</tbody></table></div>;
+  return (
+    <div className="guest-list-table-wrap">
+      <table className="guest-list-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Info</th>
+            <th>Bin</th>
+            <th>Room</th>
+            <th>Status</th>
+            <th>Event Attendance</th>
+            <th>Notes</th>
+            <th>Update</th>
+          </tr>
+        </thead>
+        <tbody>
+          {reservations.map((reservation) => (
+            <Fragment key={reservation.reservationId}>
+              <tr>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() => onToggleExpanded(reservation.reservationId)}
+                    className="guest-list-name-button"
+                    aria-expanded={expandedId === reservation.reservationId}
+                  >
+                    <span className="guest-list-identity">
+                      <span>{displayGuestListName(reservation)}</span>
+                      {reservation.listedGuestId !== null &&
+                        suspendedGuestIds.has(reservation.listedGuestId) && (
+                          <span className="guest-list-suspension-status">
+                            (Currently suspended)
+                          </span>
+                        )}
+                      {reservation.guestProfileDeleted && (
+                        <span className="guest-list-profile-deleted">(Guest profile deleted)</span>
+                      )}
+                    </span>
+                    <span
+                      className={`guest-list-confirmation${showsCheckInConfirmation(reservation.status) ? "" : " guest-list-confirmation-placeholder"}`}
+                      aria-hidden={!showsCheckInConfirmation(reservation.status)}
+                    >
+                      {showsCheckInConfirmation(reservation.status)
+                        ? reservation.confirmationCount === 2
+                          ? "Fully checked-in"
+                          : `Check-in confirmation: ${reservation.confirmationCount}/2`
+                        : "Check-in confirmation: 0/2"}
+                    </span>
+                  </button>
+                </td>
+                <td className="guest-list-cell--muted">{displayGuestListInfo(reservation)}</td>
+                <td>
+                  <select
+                    value={
+                      reservation.assignedBinId ??
+                      (reservation.serviceDate < activeGuestListDate
+                        ? ""
+                        : reservation.binSelectionMade
+                          ? "unassigned"
+                          : "")
+                    }
+                    disabled={binPending || !canSelectBin(reservation.status)}
+                    onChange={(event) =>
+                      onBinChange(
+                        reservation,
+                        event.target.value === "unassigned" ? null : Number(event.target.value),
+                      )
+                    }
+                    className="guest-list-select guest-list-bin-select"
+                    aria-label={`Bin for ${reservation.requestedName}`}
+                  >
+                    <option
+                      value=""
+                      disabled
+                    >
+                      Select
+                    </option>
+                    <option value="unassigned">Unassigned</option>
+                    {bins
+                      .filter(
+                        (storageBin) =>
+                          !binIsReservedForAnotherProgram(storageBin, reservation) ||
+                          storageBin.id === reservation.assignedBinId,
+                      )
+                      .sort(compareBinOptions)
+                      .map((storageBin) => (
+                        <option
+                          key={storageBin.id}
+                          value={storageBin.id}
+                          disabled={
+                            !storageBin.available && storageBin.id !== reservation.assignedBinId
+                          }
+                        >
+                          Bin {storageBin.label}
+                          {storageBin.programCode ? ` · ${storageBin.programCode}` : ""}
+                          {storageBin.available || storageBin.id === reservation.assignedBinId
+                            ? ""
+                            : " (unavailable)"}
+                        </option>
+                      ))}
+                  </select>
+                  {!reservation.assignedBinId &&
+                    (reservation.lastBinWasUnassigned ? (
+                      <span className="guest-list-last-bin">Last assigned: Unassigned</span>
+                    ) : (
+                      reservation.lastAssignedBinLabel != null && (
+                        <span className="guest-list-last-bin">
+                          Last assigned: Bin {reservation.lastAssignedBinLabel}
+                        </span>
+                      )
+                    ))}
+                </td>
+                <td>
+                  {canAssignRooms &&
+                  reservation.checkedInGuestId !== null &&
+                  ["CHECKED_IN", "OVERFLOW"].includes(reservation.status) ? (
+                    <select
+                      value={reservation.assignedRoomId ?? ""}
+                      disabled={roomPending || roomsError}
+                      onChange={(event) =>
+                        onRoomChange(
+                          reservation,
+                          event.target.value === "" ? null : Number(event.target.value),
+                        )
+                      }
+                      className="guest-list-select"
+                      aria-label={`Room for ${reservation.requestedName}`}
+                    >
+                      <option value="">Unassigned</option>
+                      {rooms
+                        .filter((room) =>
+                          roomGenderAllows(reservation.checkedInGuestGender, room.gender),
+                        )
+                        .map((room) => (
+                          <option
+                            key={room.id}
+                            value={room.id}
+                            disabled={
+                              room.capacity !== null &&
+                              room.occupancyCount >= room.capacity &&
+                              room.id !== reservation.assignedRoomId
+                            }
+                          >
+                            {room.name}
+                            {room.capacity === null
+                              ? ""
+                              : ` (${room.occupancyCount}/${room.capacity})`}
+                          </option>
+                        ))}
+                    </select>
+                  ) : (
+                    <span>{reservation.assignedRoomName ?? "—"}</span>
+                  )}
+                </td>
+                <td>
+                  <select
+                    value={reservation.status}
+                    onChange={(event) => onStatusChange(reservation, event.target.value)}
+                    className="guest-list-select"
+                  >
+                    <option value={reservation.status}>{formatStatus(reservation.status)}</option>
+                    {selectableStatuses
+                      .filter((value) => value !== reservation.status)
+                      .map((value) => (
+                        <option
+                          key={value}
+                          value={value}
+                        >
+                          {formatStatus(value)}
+                        </option>
+                      ))}
+                  </select>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    disabled={reservation.listedGuestId === null}
+                    title={
+                      reservation.listedGuestId === null
+                        ? "Attendance needs a linked guest profile"
+                        : undefined
+                    }
+                    onClick={() => onOpenAttendance(reservation)}
+                    className="guest-list-action-button"
+                  >
+                    Log / View
+                  </button>
+                </td>
+                <td>
+                  <NotesInput
+                    reservation={reservation}
+                    onSave={onSaveNotes}
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() => onRequestRemoval(reservation)}
+                    className="guest-list-remove-button"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+              {expandedId === reservation.reservationId && (
+                <tr className="guest-list-expanded-row">
+                  <td
+                    colSpan={8}
+                    className="guest-list-expanded-cell"
+                  >
+                    <div className="guest-list-expanded-panel">
+                      <div className="flex flex-wrap gap-2">
+                        {reservation.listedGuestId ? (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(reservation.listedGuestId) }}
+                            search={{ from: "guest-list" }}
+                            className="rounded border bg-white px-2 py-1"
+                          >
+                            Guest Profile
+                          </Link>
+                        ) : (
+                          <button
+                            disabled
+                            className="rounded border bg-white px-2 py-1 text-gray-400"
+                          >
+                            Guest Profile
+                          </button>
+                        )}
+                        {reservation.listedGuestId ? (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(reservation.listedGuestId) }}
+                            search={{ from: "guest-list", tab: "Suspension" }}
+                            className="rounded border bg-white px-2 py-1"
+                          >
+                            Apply Suspension
+                          </Link>
+                        ) : (
+                          <button
+                            disabled
+                            title="Suspensions need a linked guest profile"
+                            className="rounded border bg-white px-2 py-1 text-gray-400"
+                          >
+                            Apply Suspension
+                          </button>
+                        )}
+                        <button
+                          disabled
+                          title="Verification letters are not implemented"
+                          className="rounded border bg-white px-2 py-1 text-gray-400"
+                        >
+                          Third Party Verification
+                        </button>
+                        <button
+                          disabled
+                          title="Emergency contacts are not implemented"
+                          className="rounded border bg-white px-2 py-1 text-gray-400"
+                        >
+                          Emergency Contacts
+                        </button>
+                        {reservation.listedGuestId && canAdministerSurvey ? (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(reservation.listedGuestId) }}
+                            search={{ from: "guest-list", tab: "Guest Survey" }}
+                            className="rounded border bg-white px-2 py-1"
+                          >
+                            Intake Survey
+                          </Link>
+                        ) : (
+                          <button
+                            disabled
+                            title={
+                              reservation.listedGuestId === null
+                                ? "Intake surveys need a linked guest profile"
+                                : "You do not have permission to administer intake surveys"
+                            }
+                            className="rounded border bg-white px-2 py-1 text-gray-400"
+                          >
+                            Intake Survey
+                          </button>
+                        )}
+                        <button
+                          disabled
+                          title="Profile merging is out of scope"
+                          className="rounded border bg-white px-2 py-1 text-gray-400"
+                        >
+                          Merge
+                        </button>
+                        {reservation.listedGuestId ? (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(reservation.listedGuestId) }}
+                            search={{ from: "guest-list", tab: "Delete" }}
+                            className="rounded-md bg-red-600 px-2 py-1 text-white hover:bg-red-700"
+                          >
+                            Delete Guest
+                          </Link>
+                        ) : (
+                          <button
+                            disabled
+                            className="rounded-md bg-red-300 px-2 py-1 text-white"
+                          >
+                            Delete Guest
+                          </button>
+                        )}
+                      </div>
+                      <div className="guest-list-entry-editor">
+                        <GuestListEntryEditor
+                          reservation={reservation}
+                          onSubmit={(input) => onEdit(reservation, input)}
+                          trailingAction={
+                            reservation.listedGuestId !== null && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setProgramsGuestId((guestId) =>
+                                    guestId === reservation.listedGuestId
+                                      ? null
+                                      : reservation.listedGuestId,
+                                  )
+                                }
+                                aria-expanded={programsGuestId === reservation.listedGuestId}
+                                className="guest-list-programs-toggle"
+                              >
+                                {programsGuestId === reservation.listedGuestId
+                                  ? "Hide programs"
+                                  : "View programs"}
+                              </button>
+                            )
+                          }
+                        />
+                        {reservation.listedGuestId !== null &&
+                          programsGuestId === reservation.listedGuestId && (
+                            <div className="mt-3">
+                              <GuestProgramsPanel guestId={reservation.listedGuestId} />
+                            </div>
+                          )}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }

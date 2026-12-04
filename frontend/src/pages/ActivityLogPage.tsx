@@ -1,6 +1,12 @@
 import { useState, type SubmitEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { displayActivityType, getActivitiesOn, recordActivity, removeActivity, type ActivityRecord } from "../api/activityApi";
+import {
+  displayActivityType,
+  getActivitiesOn,
+  recordActivity,
+  removeActivity,
+  type ActivityRecord,
+} from "../api/activityApi";
 import { getActiveAttendanceEvents } from "../api/eventApi";
 import { formatGuestSearchName } from "../api/guestDisplay";
 import { getActiveSuspensions } from "../api/suspensionApi";
@@ -19,7 +25,8 @@ export default function ActivityLogPage() {
   const [activityType, setActivityType] = useState("");
   const [guestTerm, setGuestTerm] = useState("");
   const [selectedGuest, setSelectedGuest] = useState<{ id: number; name: string } | null>(null);
-  const [attendanceRemovalCandidate, setAttendanceRemovalCandidate] = useState<ActivityRecord | null>(null);
+  const [attendanceRemovalCandidate, setAttendanceRemovalCandidate] =
+    useState<ActivityRecord | null>(null);
   const [activityFilters, setActivityFilters] = useState<string[]>([]);
   const latestAvailableDate = currentServiceDate();
 
@@ -27,11 +34,14 @@ export default function ActivityLogPage() {
     queryKey: ["activities", "day", date],
     queryFn: () => getActivitiesOn(date),
   });
-  const attendanceEvents = useQuery({ queryKey: ["active-attendance-events", date], queryFn: () => getActiveAttendanceEvents(date) });
+  const attendanceEvents = useQuery({
+    queryKey: ["active-attendance-events", date],
+    queryFn: () => getActiveAttendanceEvents(date),
+  });
   const availableEvents = attendanceEvents.data ?? [];
   const selectedActivityType = availableEvents.some((event) => event.name === activityType)
     ? activityType
-    : availableEvents[0]?.name ?? "";
+    : (availableEvents[0]?.name ?? "");
 
   const guestSearch = useGuestSearch(
     guestTerm.trim(),
@@ -44,7 +54,9 @@ export default function ActivityLogPage() {
     queryFn: () => getActiveSuspensions(searchedGuestIds),
     enabled: searchedGuestIds.length > 0,
   });
-  const suspendedGuestIds = new Set((activeSuspensions.data ?? []).map((suspension) => suspension.guestId));
+  const suspendedGuestIds = new Set(
+    (activeSuspensions.data ?? []).map((suspension) => suspension.guestId),
+  );
 
   const record = useMutation({
     mutationFn: () => recordActivity(selectedGuest!.id, selectedActivityType, date),
@@ -78,40 +90,59 @@ export default function ActivityLogPage() {
       .filter((record) => record.guestId === selectedGuest?.id)
       .map((record) => record.activityType.toLocaleLowerCase()),
   );
-  const selectedActivityAlreadyRecorded = alreadyRecorded.has(selectedActivityType.toLocaleLowerCase());
+  const selectedActivityAlreadyRecorded = alreadyRecorded.has(
+    selectedActivityType.toLocaleLowerCase(),
+  );
   const counts = records.reduce<Map<string, number>>((map, r) => {
     const type = displayActivityType(r.activityType);
     map.set(type, (map.get(type) ?? 0) + 1);
     return map;
   }, new Map());
   const sortedCounts = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  const visibleRecords = activityFilters.length === 0
-    ? records
-    : records.filter((record) => activityFilters.includes(displayActivityType(record.activityType)));
+  const visibleRecords =
+    activityFilters.length === 0
+      ? records
+      : records.filter((record) =>
+          activityFilters.includes(displayActivityType(record.activityType)),
+        );
 
   function toggleActivityFilter(activity: string) {
-    setActivityFilters((filters) => filters.includes(activity)
-      ? filters.filter((filter) => filter !== activity)
-      : [...filters, activity]);
+    setActivityFilters((filters) =>
+      filters.includes(activity)
+        ? filters.filter((filter) => filter !== activity)
+        : [...filters, activity],
+    );
   }
 
   return (
     <main className="activities-page">
       <h1 className="activities-page__title">Activities &amp; Events</h1>
       <p className="activities-page__intro">
-        Record attendance and review what happened on any available Guest List date. Attendance can also be logged from the Guest List.
+        Record attendance and review what happened on any available Guest List date. Attendance can
+        also be logged from the Guest List.
       </p>
-      <p className="activities-page__hint">The selected Attendance date controls both the displayed records and new attendance.</p>
+      <p className="activities-page__hint">
+        The selected Attendance date controls both the displayed records and new attendance.
+      </p>
 
       <div className="activities-layout">
         {/* Record attendance */}
         <section className="activities-panel">
           <h2 className="activities-panel__title">Record Attendance</h2>
-          <form onSubmit={handleSubmit} className="activities-form">
+          <form
+            onSubmit={handleSubmit}
+            className="activities-form"
+          >
             <div>
-              <label htmlFor="activity-guest-search" className="activities-label">Guest</label>
+              <label
+                htmlFor="activity-guest-search"
+                className="activities-label"
+              >
+                Guest
+              </label>
               {selectedGuest ? (
-                <div className="activities-selected-guest"><span className="activities-selected-guest__name">{selectedGuest.name}</span>
+                <div className="activities-selected-guest">
+                  <span className="activities-selected-guest__name">{selectedGuest.name}</span>
                   <button
                     type="button"
                     className="activities-change-guest"
@@ -140,19 +171,25 @@ export default function ActivityLogPage() {
                           <button
                             type="button"
                             className="activities-search-result"
-                            onClick={() => setSelectedGuest({ id: guest.id, name: formatGuestSearchName(guest) })}
+                            onClick={() =>
+                              setSelectedGuest({ id: guest.id, name: formatGuestSearchName(guest) })
+                            }
                           >
-                            {formatGuestSearchName(guest)}{suspendedGuestIds.has(guest.id) ? " (Currently suspended)" : ""}
+                            {formatGuestSearchName(guest)}
+                            {suspendedGuestIds.has(guest.id) ? " (Currently suspended)" : ""}
                           </button>
                         </li>
                       ))}
-                      {guestSearch.isLoading && <li className="activities-search-message">Searching…</li>}
+                      {guestSearch.isLoading && (
+                        <li className="activities-search-message">Searching…</li>
+                      )}
                       {guestSearch.data?.length === 0 && (
                         <li className="activities-search-message">No matching guests.</li>
                       )}
                       {guestSearch.data?.length === GUEST_SEARCH_RESULT_LIMIT && (
                         <li className="activities-search-message">
-                          Showing the first {GUEST_SEARCH_RESULT_LIMIT} matches. Type more of the name to narrow the list.
+                          Showing the first {GUEST_SEARCH_RESULT_LIMIT} matches. Type more of the
+                          name to narrow the list.
                         </li>
                       )}
                     </ul>
@@ -174,33 +211,51 @@ export default function ActivityLogPage() {
                     value={event.name}
                     disabled={alreadyRecorded.has(event.name.toLocaleLowerCase())}
                   >
-                    {event.name}{alreadyRecorded.has(event.name.toLocaleLowerCase()) ? " ✓ (attended)" : ""}
+                    {event.name}
+                    {alreadyRecorded.has(event.name.toLocaleLowerCase()) ? " ✓ (attended)" : ""}
                   </option>
                 ))}
               </select>
             </label>
 
-            {attendanceEvents.data?.length === 0 && <p className="activities-page__warning">No events are scheduled for this date. Add one in Admin.</p>}
+            {attendanceEvents.data?.length === 0 && (
+              <p className="activities-page__warning">
+                No events are scheduled for this date. Add one in Admin.
+              </p>
+            )}
 
             {selectedGuest && selectedActivityAlreadyRecorded && (
-              <p className="activities-page__warning">This attendance was already recorded for this date.</p>
+              <p className="activities-page__warning">
+                This attendance was already recorded for this date.
+              </p>
             )}
 
             <button
               type="submit"
-              disabled={!selectedGuest || !selectedActivityType || selectedActivityAlreadyRecorded || record.isPending}
+              disabled={
+                !selectedGuest ||
+                !selectedActivityType ||
+                selectedActivityAlreadyRecorded ||
+                record.isPending
+              }
               className="activities-submit"
             >
               {record.isPending ? "Saving…" : "Record attendance"}
             </button>
 
             {record.isSuccess && (
-              <p role="status" className="activities-page__success">
+              <p
+                role="status"
+                className="activities-page__success"
+              >
                 Attendance recorded.
               </p>
             )}
             {record.isError && (
-              <p role="alert" className="activities-page__error">
+              <p
+                role="alert"
+                className="activities-page__error"
+              >
                 Unable to record attendance.
               </p>
             )}
@@ -209,7 +264,8 @@ export default function ActivityLogPage() {
 
         {/* Attendance on date */}
         <section className="activities-panel activities-panel--attendance">
-          <div className="activities-panel__header"><h2 className="activities-panel__title">Attendance On</h2>
+          <div className="activities-panel__header">
+            <h2 className="activities-panel__title">Attendance On</h2>
             <input
               type="date"
               value={date}
@@ -227,34 +283,62 @@ export default function ActivityLogPage() {
             <>
               {records.length > 0 && (
                 <div className="activities-filters">
-                  <p className="activities-filters__copy">Filter attendance by event — select one or more event counts.</p>
+                  <p className="activities-filters__copy">
+                    Filter attendance by event — select one or more event counts.
+                  </p>
                   <div className="activities-filter-list">
-                  {sortedCounts.map(([type, count]) => (
+                    {sortedCounts.map(([type, count]) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => toggleActivityFilter(type)}
+                        aria-pressed={activityFilters.includes(type)}
+                        className={`activities-filter${activityFilters.includes(type) ? " activities-filter--active" : ""}`}
+                      >
+                        {type} · {count}
+                      </button>
+                    ))}
                     <button
-                      key={type}
                       type="button"
-                      onClick={() => toggleActivityFilter(type)}
-                      aria-pressed={activityFilters.includes(type)}
-                      className={`activities-filter${activityFilters.includes(type) ? " activities-filter--active" : ""}`}
+                      onClick={() => setActivityFilters([])}
+                      disabled={activityFilters.length === 0}
+                      aria-hidden={activityFilters.length === 0}
+                      tabIndex={activityFilters.length === 0 ? -1 : undefined}
+                      className={`activities-clear-filters${activityFilters.length === 0 ? " activities-clear-filters--hidden" : ""}`}
                     >
-                      {type} · {count}
+                      Clear filters
                     </button>
-                  ))}
-                  <button type="button" onClick={() => setActivityFilters([])} disabled={activityFilters.length === 0} aria-hidden={activityFilters.length === 0} tabIndex={activityFilters.length === 0 ? -1 : undefined} className={`activities-clear-filters${activityFilters.length === 0 ? " activities-clear-filters--hidden" : ""}`}>Clear filters</button>
                   </div>
                 </div>
               )}
 
               {visibleRecords.length === 0 ? (
-                <p className="activities-page__empty">{records.length === 0 ? "No attendance recorded on this day." : "No attendance matches the selected events."}</p>
+                <p className="activities-page__empty">
+                  {records.length === 0
+                    ? "No attendance recorded on this day."
+                    : "No attendance matches the selected events."}
+                </p>
               ) : (
-                <ActivityAttendanceTable records={visibleRecords} removing={unrecord.isPending} onUnmark={handleUnmark} />
+                <ActivityAttendanceTable
+                  records={visibleRecords}
+                  removing={unrecord.isPending}
+                  onUnmark={handleUnmark}
+                />
               )}
             </>
           )}
         </section>
       </div>
-      {attendanceRemovalCandidate && <UnmarkAttendanceDialog guestName={formatActivityGuestName(attendanceRemovalCandidate)} activityType={displayActivityType(attendanceRemovalCandidate.activityType)} pending={unrecord.isPending} isError={unrecord.isError} onCancel={() => setAttendanceRemovalCandidate(null)} onConfirm={() => unrecord.mutate(attendanceRemovalCandidate.id)} />}
+      {attendanceRemovalCandidate && (
+        <UnmarkAttendanceDialog
+          guestName={formatActivityGuestName(attendanceRemovalCandidate)}
+          activityType={displayActivityType(attendanceRemovalCandidate.activityType)}
+          pending={unrecord.isPending}
+          isError={unrecord.isError}
+          onCancel={() => setAttendanceRemovalCandidate(null)}
+          onConfirm={() => unrecord.mutate(attendanceRemovalCandidate.id)}
+        />
+      )}
     </main>
   );
 }

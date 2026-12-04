@@ -14,7 +14,7 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
   const [customGender, setCustomGender] = useState(initialGender.customGender);
   const [capacity, setCapacity] = useState(room?.capacity?.toString() ?? "");
   const save = useMutation({
-    mutationFn: (input: CreateRoomInput) => room ? updateRoom(room.id, input) : createRoom(input),
+    mutationFn: (input: CreateRoomInput) => (room ? updateRoom(room.id, input) : createRoom(input)),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["rooms"] }),
@@ -37,9 +37,10 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
   }
 
   const errorMessage = axios.isAxiosError(save.error)
-    ? save.error.response?.data?.message ?? (save.error.response?.status === 403
-      ? "You do not have permission to configure this facility."
-      : `Could not ${room ? "update" : "create"} the room. Please check the details and try again.`)
+    ? (save.error.response?.data?.message ??
+      (save.error.response?.status === 403
+        ? "You do not have permission to configure this facility."
+        : `Could not ${room ? "update" : "create"} the room. Please check the details and try again.`))
     : `Could not ${room ? "update" : "create"} the room. Please check the details and try again.`;
 
   return (
@@ -51,7 +52,12 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
         className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
       >
         <div className="mb-6 flex items-center justify-between">
-          <h2 id="room-form-title" className="text-xl font-semibold">{room ? "Edit Room" : "Create Room"}</h2>
+          <h2
+            id="room-form-title"
+            className="text-xl font-semibold"
+          >
+            {room ? "Edit Room" : "Create Room"}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -62,9 +68,17 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-4"
+        >
           <div>
-            <label htmlFor="room-name" className="block text-sm font-medium">Room Name</label>
+            <label
+              htmlFor="room-name"
+              className="block text-sm font-medium"
+            >
+              Room Name
+            </label>
             <input
               id="room-name"
               type="text"
@@ -78,7 +92,12 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
           </div>
 
           <div>
-            <label htmlFor="room-gender" className="block text-sm font-medium">Room Gender</label>
+            <label
+              htmlFor="room-gender"
+              className="block text-sm font-medium"
+            >
+              Room Gender
+            </label>
             <select
               id="room-gender"
               value={gender}
@@ -86,18 +105,42 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
               className="mt-1 h-10 w-full rounded-md border bg-white px-3"
             >
               <option value="">Unspecified</option>
-              {genderOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+              {genderOptions.map((option) => (
+                <option
+                  key={option}
+                  value={option}
+                >
+                  {option}
+                </option>
+              ))}
               <option value={otherGenderOption}>Another Identity Not Listed</option>
             </select>
           </div>
 
-          {gender === otherGenderOption && <div>
-            <label htmlFor="room-custom-gender" className="block text-sm font-medium">Another Identity Not Listed</label>
-            <input id="room-custom-gender" value={customGender} onChange={(event) => setCustomGender(event.target.value)} required maxLength={50} className="mt-1 h-10 w-full rounded-md border px-3" />
-          </div>}
+          {gender === otherGenderOption && (
+            <div>
+              <label
+                htmlFor="room-custom-gender"
+                className="block text-sm font-medium"
+              >
+                Another Identity Not Listed
+              </label>
+              <input
+                id="room-custom-gender"
+                value={customGender}
+                onChange={(event) => setCustomGender(event.target.value)}
+                required
+                maxLength={50}
+                className="mt-1 h-10 w-full rounded-md border px-3"
+              />
+            </div>
+          )}
 
           <div>
-            <label htmlFor="room-capacity" className="block text-sm font-medium">
+            <label
+              htmlFor="room-capacity"
+              className="block text-sm font-medium"
+            >
               Capacity <span className="font-normal text-gray-500">(optional)</span>
             </label>
             <input
@@ -111,10 +154,21 @@ export function RoomFormModal({ room, onClose }: { room?: Room; onClose: () => v
             />
           </div>
 
-          {save.isError && <p role="alert" className="text-sm text-red-600">{errorMessage}</p>}
+          {save.isError && (
+            <p
+              role="alert"
+              className="text-sm text-red-600"
+            >
+              {errorMessage}
+            </p>
+          )}
 
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="rounded-md border px-4 py-2 text-sm">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border px-4 py-2 text-sm"
+            >
               Cancel
             </button>
             <button

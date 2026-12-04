@@ -16,11 +16,21 @@ describe("guest search result limit", () => {
   it("limits quick guest searches to 15 matches", async () => {
     expect(GUEST_SEARCH_RESULT_LIMIT).toBe(15);
     await searchGuests("smith");
-    expect(rpc).toHaveBeenCalledWith("search_guests", { p_facility_id: 1, p_name: "smith", p_page: 0, p_size: 15 });
+    expect(rpc).toHaveBeenCalledWith("search_guests", {
+      p_facility_id: 1,
+      p_name: "smith",
+      p_page: 0,
+      p_size: 15,
+    });
   });
 
   it("does not limit the Guest Profile search page, which pages through every match", async () => {
     await getGuestPage("smith", 2, 50);
-    expect(rpc).toHaveBeenCalledWith("search_guests", { p_facility_id: 1, p_name: "smith", p_page: 2, p_size: 50 });
+    expect(rpc).toHaveBeenCalledWith("search_guests", {
+      p_facility_id: 1,
+      p_name: "smith",
+      p_page: 2,
+      p_size: 50,
+    });
   });
 });

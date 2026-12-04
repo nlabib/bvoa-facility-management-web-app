@@ -26,14 +26,21 @@ export function listBinProgramOptions(): Promise<StorageBinProgramOption[]> {
   return rpc<StorageBinProgramOption[]>("list_bin_program_options", {});
 }
 
-export function assignStorageBinProgram(storageBinId: number, programId: number | null): Promise<void> {
+export function assignStorageBinProgram(
+  storageBinId: number,
+  programId: number | null,
+): Promise<void> {
   return rpc<void>("assign_storage_bin_program", {
     p_storage_bin_id: storageBinId,
     p_program_id: programId,
   }).then(() => undefined);
 }
 
-export function setPartnerProgramBinAllocation(programId: number, binIds: number[], allocatedBins: number): Promise<void> {
+export function setPartnerProgramBinAllocation(
+  programId: number,
+  binIds: number[],
+  allocatedBins: number,
+): Promise<void> {
   return rpc<void>("set_partner_program_bin_allocations", {
     p_program_id: programId,
     p_bin_ids: binIds,
@@ -42,7 +49,9 @@ export function setPartnerProgramBinAllocation(programId: number, binIds: number
 }
 
 export function markStorageBinClean(storageBinId: number): Promise<void> {
-  return rpc<void>("mark_storage_bin_clean", { p_storage_bin_id: storageBinId }).then(() => undefined);
+  return rpc<void>("mark_storage_bin_clean", { p_storage_bin_id: storageBinId }).then(
+    () => undefined,
+  );
 }
 
 export function markAllAvailableStorageBinsClean(): Promise<number> {

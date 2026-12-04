@@ -24,7 +24,11 @@ function getStatus(s: Suspension, today: string): "active" | "lifted" | "ended" 
 export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) {
   const queryClient = useQueryClient();
 
-  const { data: suspensions, isPending, isError } = useQuery({
+  const {
+    data: suspensions,
+    isPending,
+    isError,
+  } = useQuery({
     queryKey: ["suspensions", guestId],
     queryFn: () => getGuestSuspensions(guestId),
   });
@@ -118,7 +122,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
   return (
     <div className="space-y-6">
       {activeSuspension && (
-        <div role="status" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-900">
+        <div
+          role="status"
+          className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-900"
+        >
           <p className="font-semibold">
             {activeSuspension.returnsOn === null
               ? "Suspended indefinitely"
@@ -138,7 +145,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="suspension-rule" className="block text-sm font-medium">
+              <label
+                htmlFor="suspension-rule"
+                className="block text-sm font-medium"
+              >
                 Standard rule
               </label>
               <select
@@ -147,16 +157,26 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 onChange={(e) => handleRuleChange(e.target.value)}
                 className="mt-1 h-10 w-full rounded-md border px-3"
               >
-              <option value="">Custom Reason</option>
+                <option value="">Custom Reason</option>
                 {rules?.map((rule, index) => (
-                  <option key={index} value={index}>
-                    {rule.reason} ({rule.indefinite ? "Indefinite" : `${rule.durationYears ?? 0}y ${rule.durationMonths ?? 0}m ${rule.durationDaysExtra ?? rule.durationDays}d`})
+                  <option
+                    key={index}
+                    value={index}
+                  >
+                    {rule.reason} (
+                    {rule.indefinite
+                      ? "Indefinite"
+                      : `${rule.durationYears ?? 0}y ${rule.durationMonths ?? 0}m ${rule.durationDaysExtra ?? rule.durationDays}d`}
+                    )
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label htmlFor="suspension-reason" className="block text-sm font-medium">
+              <label
+                htmlFor="suspension-reason"
+                className="block text-sm font-medium"
+              >
                 Reason
               </label>
               <input
@@ -175,12 +195,18 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
             <div className="md:col-span-2">
               <label className="block text-sm font-medium">Length</label>
               <div className="mt-1 grid grid-cols-3 gap-2">
-                {([
-                  ["suspension-years", "Years", years, setYears, 100],
-                  ["suspension-months", "Months", months, setMonths, 1200],
-                  ["suspension-days", "Days", days, setDays, 36500],
-                ] as const).map(([id, label, value, setter, max]) => (
-                  <label key={id} htmlFor={id} className="text-xs text-gray-600">
+                {(
+                  [
+                    ["suspension-years", "Years", years, setYears, 100],
+                    ["suspension-months", "Months", months, setMonths, 1200],
+                    ["suspension-days", "Days", days, setDays, 36500],
+                  ] as const
+                ).map(([id, label, value, setter, max]) => (
+                  <label
+                    key={id}
+                    htmlFor={id}
+                    className="text-xs text-gray-600"
+                  >
                     {label}
                     <input
                       id={id}
@@ -189,7 +215,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                       max={max}
                       disabled={indefinite}
                       value={value}
-                      onChange={(e) => { create.reset(); setter(e.target.value); }}
+                      onChange={(e) => {
+                        create.reset();
+                        setter(e.target.value);
+                      }}
                       className="mt-1 h-10 w-full rounded-md border px-3"
                     />
                   </label>
@@ -199,13 +228,19 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                 <input
                   type="checkbox"
                   checked={indefinite}
-                  onChange={(e) => { create.reset(); setIndefinite(e.target.checked); }}
+                  onChange={(e) => {
+                    create.reset();
+                    setIndefinite(e.target.checked);
+                  }}
                 />
                 Indefinite suspension
               </label>
             </div>
             <div>
-              <label htmlFor="suspension-start" className="block text-sm font-medium">
+              <label
+                htmlFor="suspension-start"
+                className="block text-sm font-medium"
+              >
                 Starts on
               </label>
               <input
@@ -221,7 +256,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
               <p className="mt-1 text-xs text-gray-500">Leave blank to start today.</p>
             </div>
             <div className="md:col-span-2">
-              <label htmlFor="suspension-notes" className="block text-sm font-medium">
+              <label
+                htmlFor="suspension-notes"
+                className="block text-sm font-medium"
+              >
                 Notes
               </label>
               <textarea
@@ -240,7 +278,11 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
           <div className="mt-4">
             <button
               type="submit"
-              disabled={create.isPending || !reason.trim() || (!indefinite && Number(years) + Number(months) + Number(days) < 1)}
+              disabled={
+                create.isPending ||
+                !reason.trim() ||
+                (!indefinite && Number(years) + Number(months) + Number(days) < 1)
+              }
               className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
             >
               {create.isPending ? "Applying…" : "Apply Suspension"}
@@ -248,10 +290,20 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
           </div>
 
           {create.isError && (
-            <p role="alert" className="mt-2 text-red-600">Could not apply the suspension.</p>
+            <p
+              role="alert"
+              className="mt-2 text-red-600"
+            >
+              Could not apply the suspension.
+            </p>
           )}
           {create.isSuccess && (
-            <p role="status" className="mt-2 text-green-600">Suspension applied.</p>
+            <p
+              role="status"
+              className="mt-2 text-green-600"
+            >
+              Suspension applied.
+            </p>
           )}
         </form>
       </section>
@@ -260,7 +312,14 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
         <h2 className="mb-4 text-lg font-semibold">Suspension History</h2>
 
         {isPending && <p>Loading suspensions…</p>}
-        {isError && <p role="alert" className="text-red-600">Could not load suspensions.</p>}
+        {isError && (
+          <p
+            role="alert"
+            className="text-red-600"
+          >
+            Could not load suspensions.
+          </p>
+        )}
         {suspensions && suspensions.length === 0 && <p>No suspensions recorded.</p>}
 
         {suspensions && suspensions.length > 0 && (
@@ -282,9 +341,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                   <tr key={s.id}>
                     <td className="py-2 pr-2">
                       <span>{s.reason}</span>
-                      {s.notes && (
-                        <p className="text-xs text-gray-500">{s.notes}</p>
-                      )}
+                      {s.notes && <p className="text-xs text-gray-500">{s.notes}</p>}
                     </td>
                     <td className="py-2 pr-2">{formatSuspensionDate(s.startsOn)}</td>
                     <td className="py-2 pr-2">{formatSuspensionDate(s.returnsOn)}</td>
@@ -320,7 +377,12 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
         )}
 
         {lift.isError && (
-          <p role="alert" className="mt-2 text-red-600">Could not lift the suspension.</p>
+          <p
+            role="alert"
+            className="mt-2 text-red-600"
+          >
+            Could not lift the suspension.
+          </p>
         )}
       </section>
 
@@ -332,7 +394,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
           aria-labelledby="lift-suspension-title"
         >
           <section className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-            <h2 id="lift-suspension-title" className="text-lg font-semibold">
+            <h2
+              id="lift-suspension-title"
+              className="text-lg font-semibold"
+            >
               Lift Suspension?
             </h2>
             <p className="mt-3 text-sm text-gray-700">
@@ -368,7 +433,10 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
           aria-labelledby="apply-suspension-title"
         >
           <section className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-            <h2 id="apply-suspension-title" className="text-lg font-semibold">
+            <h2
+              id="apply-suspension-title"
+              className="text-lg font-semibold"
+            >
               Apply Suspension?
             </h2>
             <p className="mt-3 text-sm text-gray-700">

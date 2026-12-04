@@ -135,17 +135,18 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
             </Link>
           </li>
         </ul>
-        {adminAccess.data
-          && (adminAccess.data.canConfigureFacility || adminAccess.data.canManageStaff)
-          && <div className="app-sidebar__admin">
-            <Link
-              to="/admin"
-              onClick={onClose}
-              className="app-sidebar__link"
-            >
-              Admin
-            </Link>
-          </div>}
+        {adminAccess.data &&
+          (adminAccess.data.canConfigureFacility || adminAccess.data.canManageStaff) && (
+            <div className="app-sidebar__admin">
+              <Link
+                to="/admin"
+                onClick={onClose}
+                className="app-sidebar__link"
+              >
+                Admin
+              </Link>
+            </div>
+          )}
       </aside>
     </>
   );

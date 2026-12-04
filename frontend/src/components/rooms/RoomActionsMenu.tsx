@@ -51,10 +51,14 @@ export function RoomActionsMenu({
     const margin = 8;
     setPosition((current) => {
       if (!current || !triggerBounds) return current;
-      const left = Math.max(margin, Math.min(current.left, window.innerWidth - bounds.width - margin));
-      const top = current.top + bounds.height > window.innerHeight - margin
-        ? Math.max(margin, triggerBounds.top - bounds.height)
-        : current.top;
+      const left = Math.max(
+        margin,
+        Math.min(current.left, window.innerWidth - bounds.width - margin),
+      );
+      const top =
+        current.top + bounds.height > window.innerHeight - margin
+          ? Math.max(margin, triggerBounds.top - bounds.height)
+          : current.top;
       if (left === current.left && top === current.top) return current;
       return { top, left };
     });
@@ -79,34 +83,42 @@ export function RoomActionsMenu({
       >
         <MoreVertical size={18} />
       </button>
-      {isOpen && position && createPortal(
-        <div
-          ref={menuRef}
-          role="menu"
-          className="fixed z-[100] min-w-36 rounded-md border bg-white py-1 shadow-lg"
-          style={{ top: position.top, left: position.left }}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => { setPosition(null); onEdit(); }}
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+      {isOpen &&
+        position &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            className="fixed z-[100] min-w-36 rounded-md border bg-white py-1 shadow-lg"
+            style={{ top: position.top, left: position.left }}
           >
-            <Pencil size={16} />
-            Edit
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => { setPosition(null); onDelete(); }}
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50"
-          >
-            <Trash2 size={16} />
-            Delete
-          </button>
-        </div>,
-        document.body,
-      )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setPosition(null);
+                onEdit();
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+            >
+              <Pencil size={16} />
+              Edit
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setPosition(null);
+                onDelete();
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50"
+            >
+              <Trash2 size={16} />
+              Delete
+            </button>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
