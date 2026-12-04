@@ -31,6 +31,7 @@ Run these from the repository root, unless otherwise stated. Install dependencie
 | Frontend unit tests | `cd frontend && npm test` | Vitest unit tests for date, status and name-formatting helpers |
 | Frontend build | `cd frontend && npm run build` | TypeScript compilation and Vite production build |
 | Backend tests | `cd backend && ./mvnw test` | Compiles Java and runs Maven-configured tests |
+| Database tests | see [Database tests](#database-tests-supabase) | Supabase functions, permissions and security rules on a throwaway PostgreSQL |
 
 **Note:** Execute each command from the repository root, or navigate back to the root between commands. Frontend unit tests cover pure helpers only; there are no component or end-to-end tests yet. Linting and building are useful checks but do not prove feature behavior. CI runs all of these on every pull request (see "Continuous integration" in the README).
 
@@ -57,6 +58,30 @@ The backend test configuration now uses an in-memory H2 database in `backend/src
 | `cd frontend && npm run lint && npm run build` | PASS | ESLint and the TypeScript/Vite production build completed successfully. |
 
 The security tests are in `backend/src/test/java/com/bvoa/management_api/GuestSecurityTests.java`. See [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md) for the browser/session contract.
+
+## Database tests (Supabase)
+
+The app runs on Supabase database functions, so the Java backend tests are being ported to SQL (issue #87). Every `supabase/tests/*.sql` file runs in the **Supabase migrations** CI workflow, after `supabase/ci/supabase_api_roles.sql` (Supabase's `anon` and `authenticated` roles) and every migration. Each file runs in one transaction and rolls back its fixtures.
+
+Tests act like a browser request. `test.sign_in('staff@example.org')` switches to the `authenticated` role with that email in the token claims. `test.expect_failure(sql, '403', label)` checks the same HTTP-like status the Java API returned. Helpers are in `supabase/tests/lib/helpers.sql`.
+
+To run them locally against a disposable PostgreSQL (or `npx supabase@2 start` and its database):
+
+```bash
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/ci/supabase_api_roles.sql   # plain PostgreSQL only
+for f in $(ls supabase/migrations/*.sql | sort); do psql "$DB" -v ON_ERROR_STOP=1 -q -f "$f"; done
+for f in $(ls supabase/tests/*.sql | sort); do psql "$DB" -v ON_ERROR_STOP=1 -f "$f"; done
+```
+
+| Java test class | Supabase replacement | Status |
+| --- | --- | --- |
+| `GuestSecurityTests` | `guest_security.sql` | Ported. `invalidTokenIsRejected` is not portable: Supabase rejects bad tokens before the database. |
+| `StaffManagementTests` | `staff_management.sql` | Ported |
+| `StorageBinManagementTests` | `storage_bins.sql` | Ported |
+| `FacilityScopedAuthorizationContractTests` | `security_baseline.sql` (#116) | Replaced: checks every callable function's permission and the Java endpoint permission codes |
+| `GuestSuspensionTests`, `ActivityHistoryTests`, `FacilityConfigurationTests`, `ReservationStatusTests`, `GuestListServiceDateTests`, `CoreFlowRegressionTests`, `ReservationBinAssignmentConcurrencyIT` | | To do (part 2 of #87) |
+| `FacilityManagementTests` | | Partly obsolete: there is no create-facility function. Room checks move with part 2. |
+| `ManagementApiApplicationTests`, `PostgresSchemaValidationTests`, `LocalAdminInitializerTests` | | Not needed without the Java app (Spring context, JPA mapping and the Java-only local admin seeder) |
 
 ## 5. Reusable acceptance test checklist
 
