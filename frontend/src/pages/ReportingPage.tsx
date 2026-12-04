@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type SubmitEvent } from "react";
 import { getFacilityReportingSummary } from "../api/reportingApi";
 import type { FacilityReportingSummary, Statistics } from "../api/reportingApi";
 
@@ -25,7 +25,7 @@ function ReportingPage() {
   const [activeRange, setActiveRange] = useState<{ start: string; end: string } | null>(null); const [activeCompare, setActiveCompare] = useState<{ start: string; end: string } | null>(null);
   const report = useQuery({ queryKey: ["facility-report", activeRange], queryFn: () => getFacilityReportingSummary(activeRange!.start, activeRange!.end), enabled: activeRange !== null });
   const comparison = useQuery({ queryKey: ["facility-report", activeCompare], queryFn: () => getFacilityReportingSummary(activeCompare!.start, activeCompare!.end), enabled: activeCompare !== null });
-  const loadReport = (event: React.FormEvent) => { event.preventDefault(); if (startDate <= endDate && (!compareStart || (compareStart <= compareEnd))) { setActiveRange({ start: startDate, end: endDate }); setActiveCompare(compareStart && compareEnd ? { start: compareStart, end: compareEnd } : null); } };
+  const loadReport = (event: SubmitEvent<HTMLFormElement>) => { event.preventDefault(); if (startDate <= endDate && (!compareStart || (compareStart <= compareEnd))) { setActiveRange({ start: startDate, end: endDate }); setActiveCompare(compareStart && compareEnd ? { start: compareStart, end: compareEnd } : null); } };
   const data = report.data;
   const cards = [["Days in range", data?.daysInRange], ["Unique guests", data?.uniqueGuestCount], ["Stays", data?.stayCount], ["New guests", data?.newGuestCount], ["Accepted call-ins", data?.acceptedCallInCount], ["Activities", data?.activityCount]];
   const stayDistributionTotal = data?.stayDistribution.reduce((total, row) => total + row.guestCount, 0);

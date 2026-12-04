@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type SubmitEvent } from "react";
 import { getFacilityReportingSummary } from "../api/reportingApi";
 import "./facility-pages.css";
 
@@ -26,7 +26,7 @@ function FacilityReportingPage() {
     queryFn: () => getFacilityReportingSummary(activeRange.start, activeRange.end),
   });
 
-  const loadReport = (event: React.FormEvent) => {
+  const loadReport = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (startDate <= endDate) setActiveRange({ start: startDate, end: endDate });
   };

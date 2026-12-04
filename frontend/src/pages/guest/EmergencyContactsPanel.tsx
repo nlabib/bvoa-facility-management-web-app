@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
 import type { CreateEmergencyContactInput, EmergencyContact } from "../../features/guests/guestApi";
 import { useCreateEmergencyContact } from "../../features/guests/useGuests";
 
@@ -25,7 +25,7 @@ export default function EmergencyContactsPanel({ guestId, contacts, isLoading, i
     setContact((current) => ({ ...current, [field]: value }));
   }
 
-  function submit(event: React.FormEvent) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     createContact.mutate({
       guestId,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFacilityEvent, deleteFacilityEvent, getFacilityEvents, updateFacilityEvent, type FacilityEvent, type FacilityEventInput } from "../../api/eventApi";
 
@@ -8,7 +8,7 @@ const blankEvent = (): FacilityEventInput => ({ name: "", active: true, daysOfWe
 function EventForm({ initial, submitLabel, onSubmit, pending, onCancel }: { initial: FacilityEventInput; submitLabel: string; onSubmit: (event: FacilityEventInput) => void; pending: boolean; onCancel?: () => void }) {
   const [event, setEvent] = useState(initial);
   const toggleDay = (day: number) => setEvent((current) => ({ ...current, daysOfWeek: current.daysOfWeek.includes(day) ? current.daysOfWeek.filter((value) => value !== day) : [...current.daysOfWeek, day].sort() }));
-  const submit = (form: React.FormEvent) => { form.preventDefault(); onSubmit({ ...event, name: event.name.trim(), scheduledTime: event.attendanceMode === "AUTOMATIC" ? event.scheduledTime : null }); };
+  const submit = (form: SubmitEvent<HTMLFormElement>) => { form.preventDefault(); onSubmit({ ...event, name: event.name.trim(), scheduledTime: event.attendanceMode === "AUTOMATIC" ? event.scheduledTime : null }); };
   return <form onSubmit={submit} className="admin-events__form">
     <label className="admin-config-label">Event Name<input required value={event.name} onChange={(e) => setEvent({ ...event, name: e.target.value })} className="admin-config-input" /></label>
     <label className="admin-config-label">Status<select value={event.active ? "active" : "inactive"} onChange={(e) => setEvent({ ...event, active: e.target.value === "active" })} className="admin-config-input"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
