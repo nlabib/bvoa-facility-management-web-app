@@ -162,7 +162,7 @@ export default function StaffRoleManagement() {
 
   function confirmDeleteRole(role: RoleView) {
     const confirmed = window.confirm(
-      `Delete the "${role.displayName}" role globally? This removes it from staff assignments at every facility.`,
+      `Delete the "${role.displayName}" role at this facility? This removes it from staff assignments here.`,
     );
     if (confirmed) deleteRoleMutation.mutate(role.code);
   }
@@ -197,6 +197,9 @@ export default function StaffRoleManagement() {
   }
 
   const hasDirectGrant = Object.values(editingStaffPermissionOverrides).some(Boolean);
+  const mayGrant = (permission: string) => management.data?.delegablePermissions?.includes(permission) ?? false;
+  const mayAssign = (role: RoleView) => (role.code !== "ADMIN" || !!management.data?.canAssignAdmin)
+    && role.permissions.every(mayGrant);
 
   return (
     <section className="admin-staff">
@@ -251,7 +254,7 @@ export default function StaffRoleManagement() {
               <legend className="admin-staff__legend">Facility Roles</legend>
               <div className="admin-staff__role-options">
                 {management.data.roles.map((role) => <label key={role.code} className="admin-staff__check-label">
-                  <input type="checkbox" checked={selectedRoleCodes.includes(role.code)} onChange={() => toggleValue(selectedRoleCodes, setSelectedRoleCodes, role.code)} />
+                  <input type="checkbox" disabled={!mayAssign(role)} checked={selectedRoleCodes.includes(role.code)} onChange={() => toggleValue(selectedRoleCodes, setSelectedRoleCodes, role.code)} />
                   {role.displayName} ({role.code})
                 </label>)}
               </div>
@@ -269,7 +272,7 @@ export default function StaffRoleManagement() {
             <div>
               <h3 className="admin-staff__panel-title">Role Permissions</h3>
               <p className="admin-staff__copy">
-                Each row is an activity and each column is a role. Role changes apply across facilities.
+                Each row is an activity and each column is a role. Changes apply only at this facility. You can grant only permissions you hold here.
               </p>
             </div>
             <button
@@ -291,7 +294,7 @@ export default function StaffRoleManagement() {
             {errorText(deleteRoleMutation.error, "Could not delete the role.")}
           </p>}
           {deleteRoleMutation.isSuccess && <p role="status" className="admin-staff__success">
-            Role deleted from all facility assignments.
+            Role deleted from this facility's assignments.
           </p>}
           {management.data.roles.length === 0
             ? <p className="admin-staff__empty">No roles are available.</p>
@@ -336,7 +339,7 @@ export default function StaffRoleManagement() {
                           type="checkbox"
                           aria-label={`${role.displayName}: ${permission.code}`}
                           checked={role.permissions.includes(permission.code)}
-                          disabled={role.code === "ADMIN" || updateRolePermissionsMutation.isPending}
+                          disabled={role.code === "ADMIN" || !mayGrant(permission.code) || updateRolePermissionsMutation.isPending}
                           onChange={(event) => setRolePermission(role.code, permission.code, event.target.checked)}
                           className="size-4 cursor-pointer accent-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
                         />
@@ -360,6 +363,8 @@ export default function StaffRoleManagement() {
                     <button
                       type="button"
                       onClick={() => openStaffEditor(member)}
+                      disabled={!member.canManage}
+                      title={!member.canManage ? "Only an administrator can manage this staff member." : undefined}
                       className="admin-staff__small-button"
                     >
                       Edit access
@@ -367,7 +372,8 @@ export default function StaffRoleManagement() {
                     <button
                       type="button"
                       onClick={() => requestStaffRemoval(member)}
-                      disabled={removeStaffMutation.isPending}
+                      disabled={removeStaffMutation.isPending || !member.canManage}
+                      title={!member.canManage ? "Only an administrator can manage this staff member." : undefined}
                       className="admin-staff__small-button admin-staff__small-button--danger"
                     >
                       Remove
@@ -446,6 +452,7 @@ export default function StaffRoleManagement() {
                 {management.data?.roles.map((role) => <label key={role.code} className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
                     type="checkbox"
+                    disabled={!mayAssign(role)}
                     checked={editingStaffRoleCodes.includes(role.code)}
                     onChange={() => toggleValue(editingStaffRoleCodes, setEditingStaffRoleCodes, role.code)}
                   />
@@ -471,7 +478,7 @@ export default function StaffRoleManagement() {
                     className="h-9 rounded-md border px-2 text-sm"
                   >
                     <option value="inherit">Inherit</option>
-                    <option value="grant">Grant</option>
+                    <option value="grant" disabled={!mayGrant(permission.code)}>Grant</option>
                     <option value="deny">Deny</option>
                   </select>
                 </label>)}
@@ -502,7 +509,7 @@ export default function StaffRoleManagement() {
             <div>
               <h2 id="create-role-title" className="text-xl font-semibold">Create role</h2>
               <p className="mt-1 text-sm text-gray-600">
-                Role codes must be unique. Permissions are shared across facilities.
+                Role codes must be unique. This role applies only at this facility.
               </p>
             </div>
             <button type="button" onClick={() => setIsCreateRoleOpen(false)} aria-label="Close" className="rounded p-1 text-gray-600 hover:bg-gray-100">
@@ -525,7 +532,7 @@ export default function StaffRoleManagement() {
               <legend className="mb-2 text-sm font-medium">Activities this role can perform</legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {management.data?.permissions.map((permission) => <label key={permission.code} className="flex cursor-pointer items-start gap-2 text-sm">
-                  <input type="checkbox" className="mt-1" checked={selectedPermissions.includes(permission.code)} onChange={() => toggleValue(selectedPermissions, setSelectedPermissions, permission.code)} />
+                  <input type="checkbox" className="mt-1" disabled={!mayGrant(permission.code)} checked={selectedPermissions.includes(permission.code)} onChange={() => toggleValue(selectedPermissions, setSelectedPermissions, permission.code)} />
                   <span><span className="font-medium">{permission.code}</span>{permission.description && <span className="block text-xs text-gray-500">{permission.description}</span>}</span>
                 </label>)}
               </div>

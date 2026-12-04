@@ -48,15 +48,12 @@ sequenceDiagram
   and every function returns 403 until an administrator approves it on the
   Admin page. See [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md).
 
-The Spring Boot code in `backend/` is not deployed anywhere. It is kept for
-reference and its tests still run in CI.
-
 ## What happens when you push
 
 ```mermaid
 flowchart LR
     dev([Developer]) -->|push branch, open PR| pr[Pull request]
-    pr -->|ci.yml| checks[Checks:<br/>frontend lint + build,<br/>backend tests]
+    pr -->|ci.yml| checks[Checks:<br/>frontend lint + tests + build]
     pr -->|supabase.yml<br/>only if supabase/ changed| validate[Apply all migrations<br/>to a throwaway Postgres]
     pr -->|vercel-deploy.yml| preview[Preview deploy<br/>URL posted on the PR]
     pr -->|review + merge| main[main]
