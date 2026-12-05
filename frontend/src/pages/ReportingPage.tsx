@@ -3,11 +3,10 @@ import { Printer } from "lucide-react";
 import { useMemo, useState, type SubmitEvent } from "react";
 import { getFacilityReportingSummary } from "../api/reportingApi";
 import type { FacilityReportingSummary, Statistics } from "../api/reportingApi";
+import { currentCalendarDate } from "../features/guest-list/workflow";
+import { formatDate, shiftDate } from "../lib/dates";
 import "./reporting.css";
 
-function isoDate(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
 function number(value: number | null | undefined) {
   return value == null
     ? "—"
@@ -72,19 +71,14 @@ function Comparison({
 }
 
 function displayDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return formatDate(value);
 }
 
 function ReportingPage() {
   const initialRange = useMemo(() => {
-    const end = new Date();
-    const start = new Date(end);
-    start.setDate(start.getDate() - 6);
-    return { start: isoDate(start), end: isoDate(end) };
+    // The shelter's calendar date, not UTC: after 7 PM Eastern, UTC is already tomorrow.
+    const end = currentCalendarDate();
+    return { start: shiftDate(end, -6), end };
   }, []);
   const [startDate, setStartDate] = useState(initialRange.start);
   const [endDate, setEndDate] = useState(initialRange.end);

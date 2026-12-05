@@ -10,11 +10,11 @@ import {
   markStorageBinClean,
 } from "../api/storageBinApi";
 import { currentCalendarDate } from "../features/guest-list/workflow";
+import { formatDate } from "../lib/dates";
 import "./storage-bins.css";
 
 function displayDate(value: string | null) {
-  if (!value) return "Never";
-  return new Date(`${value}T00:00:00`).toLocaleDateString();
+  return formatDate(value, "Never");
 }
 
 function daysSinceLastWash(value: string | null) {
@@ -415,7 +415,7 @@ export default function StorageBinsPage() {
       >
         <h1>Storage Bins/Linens — Linens to Wash</h1>
         <p>
-          Generated {new Date().toLocaleDateString()} · {binsNeedingWash.length} bin
+          Generated {formatDate(currentCalendarDate())} · {binsNeedingWash.length} bin
           {binsNeedingWash.length === 1 ? "" : "s"}
         </p>
         {binsNeedingWash.length === 0 ? (
