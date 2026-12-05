@@ -140,6 +140,7 @@ variable: it would be published to every visitor.
 | --- | --- | --- |
 | Site URL | Authentication > URL Configuration | `https://bvoa-facility-management-web-app.vercel.app` |
 | Redirect URLs | same page | see [Auth email links](#auth-email-links) |
+| Custom SMTP | Authentication > Emails > SMTP Settings | On, see [Auth email delivery](#auth-email-delivery-custom-smtp); without it reset and confirmation emails only reach Supabase team members |
 | Email confirmation | Authentication > Providers > Email | On: new staff confirm their email before signing in |
 | Database password, secret keys | Project Settings > Database / API Keys | Only for people applying migrations; never commit or share in chat |
 
@@ -172,6 +173,37 @@ to request a new one.
 
 Links in emails already sent keep their old target; sign up again (or request a
 new reset link) after changing these.
+
+### Auth email delivery (custom SMTP)
+
+**Password-reset and sign-up confirmation emails are only delivered once custom
+SMTP is set up** (issue #105). Supabase's built-in email service is for demos:
+it refuses every address that isn't a member of the Supabase organization's team
+("Email address not authorized") and sends at most 2 emails an hour. Staff
+outside the team never get the email, even though the app's request is correct.
+
+To fix it, an owner of the Supabase project:
+
+1. Creates an account with an email provider that offers SMTP (for example
+   Resend, Brevo, SendGrid or Postmark; most have a free tier large enough for
+   this app) and verifies a sending domain or address there, such as
+   `no-reply@bvoa.org`.
+2. Opens **Authentication > Emails > SMTP Settings**
+   (`https://supabase.com/dashboard/project/llfowvjwrpgebvgqoeiw/auth/smtp`),
+   turns on custom SMTP and enters the provider's host, port, username and
+   password, the sender email (the verified address) and a sender name such as
+   "Bigger Vision of Athens".
+3. Checks **Authentication > Rate Limits**: with custom SMTP, Supabase starts at
+   30 emails an hour, which is enough for staff sign-ups and resets.
+4. Requests a reset from **Forgot password?** on the live sign-in page with an
+   address that is not on the Supabase team, and confirms the email arrives and
+   its link opens `/reset-password`.
+
+Until then, when Supabase refuses or fails to send, the sign-in page tells
+staff the email couldn't be sent and to contact their administrator. If emails still
+don't arrive, check **Logs > Auth** for the provider's error. The SMTP password
+is a secret: keep it in the Supabase dashboard only, never in the repository or
+Vercel.
 
 ## Previews share the production database
 

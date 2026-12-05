@@ -76,4 +76,30 @@ describe("passwordResetErrorMessage", () => {
     );
     expect(passwordResetErrorMessage(undefined)).toBe("Something went wrong. Please try again.");
   });
+
+  it("explains when Supabase can't send the reset email (#105)", () => {
+    expect(passwordResetErrorMessage(new Error("Email address not authorized"))).toMatch(
+      /contact your administrator/,
+    );
+    expect(passwordResetErrorMessage(new Error("Error sending recovery email"))).toMatch(
+      /contact your administrator/,
+    );
+  });
+});
+
+describe("sign-up email delivery", () => {
+  it("explains when Supabase can't send the confirmation email", () => {
+    expect(authErrorMessage("signUp", new Error("Error sending confirmation email"))).toMatch(
+      /contact your administrator/,
+    );
+    expect(authErrorMessage("signUp", new Error("Email address not authorized"))).toMatch(
+      /contact your administrator/,
+    );
+  });
+
+  it("explains sign-up rate limits", () => {
+    expect(authErrorMessage("signUp", new Error("email rate limit exceeded"))).toMatch(
+      /Too many attempts/,
+    );
+  });
 });
