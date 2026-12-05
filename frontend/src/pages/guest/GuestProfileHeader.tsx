@@ -5,7 +5,8 @@ import "./guest-profile.css";
 
 interface GuestProfileHeaderProps {
   guest: Guest;
-  onEdit: () => void;
+  /** Omit to hide the Edit button (staff without GUEST_UPDATE). */
+  onEdit?: () => void;
 }
 
 export default function GuestProfileHeader({ guest, onEdit }: GuestProfileHeaderProps) {
@@ -16,14 +17,16 @@ export default function GuestProfileHeader({ guest, onEdit }: GuestProfileHeader
         {guest.preferredName && <p className="guest-profile-full-name">Full name: {guest.name}</p>}
         <p className="guest-profile-meta">Guest ID: {guest.id}</p>
       </div>
-      <button
-        type="button"
-        onClick={onEdit}
-        className="guest-profile-edit"
-      >
-        <Pencil size={18} />
-        Edit Guest
-      </button>
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="guest-profile-edit"
+        >
+          <Pencil size={18} />
+          Edit Guest
+        </button>
+      )}
     </div>
   );
 }

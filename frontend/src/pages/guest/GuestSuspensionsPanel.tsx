@@ -9,6 +9,7 @@ import {
   type CreateSuspensionInput,
   type Suspension,
 } from "../../api/suspensionApi";
+import { usePermissions } from "../../lib/usePermissions";
 import "./guest-suspensions.css";
 
 function todayIsoDate(): string {
@@ -24,6 +25,7 @@ function getStatus(s: Suspension, today: string): "active" | "lifted" | "ended" 
 
 export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) {
   const queryClient = useQueryClient();
+  const canUpdateGuest = usePermissions().can("GUEST_UPDATE");
 
   const {
     data: suspensions,
@@ -141,173 +143,175 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
         </div>
       )}
 
-      <section className="ui-panel">
-        <h2 className="suspension-section-title">Apply Suspension</h2>
-        <form onSubmit={handleSubmit}>
-          <div className="suspension-form-grid">
-            <div>
-              <label
-                htmlFor="suspension-rule"
-                className="ui-label"
-              >
-                Standard rule
-              </label>
-              <select
-                id="suspension-rule"
-                value={ruleIndex}
-                onChange={(e) => handleRuleChange(e.target.value)}
-                className="ui-field"
-              >
-                <option value="">Custom Reason</option>
-                {rules?.map((rule, index) => (
-                  <option
-                    key={index}
-                    value={index}
-                  >
-                    {rule.reason} (
-                    {rule.indefinite
-                      ? "Indefinite"
-                      : `${rule.durationYears ?? 0}y ${rule.durationMonths ?? 0}m ${rule.durationDaysExtra ?? rule.durationDays}d`}
-                    )
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="suspension-reason"
-                className="ui-label"
-              >
-                Reason
-              </label>
-              <input
-                id="suspension-reason"
-                type="text"
-                required
-                maxLength={255}
-                value={reason}
-                onChange={(e) => {
-                  create.reset();
-                  setReason(e.target.value);
-                }}
-                className="ui-field"
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="ui-label">Length</label>
-              <div className="suspension-duration">
-                {(
-                  [
-                    ["suspension-years", "Years", years, setYears, 100],
-                    ["suspension-months", "Months", months, setMonths, 1200],
-                    ["suspension-days", "Days", days, setDays, 36500],
-                  ] as const
-                ).map(([id, label, value, setter, max]) => (
-                  <label
-                    key={id}
-                    htmlFor={id}
-                    className="text-xs text-gray-600"
-                  >
-                    {label}
-                    <input
-                      id={id}
-                      type="number"
-                      min={0}
-                      max={max}
-                      disabled={indefinite}
-                      value={value}
-                      onChange={(e) => {
-                        create.reset();
-                        setter(e.target.value);
-                      }}
-                      className="ui-field"
-                    />
-                  </label>
-                ))}
+      {canUpdateGuest && (
+        <section className="ui-panel">
+          <h2 className="suspension-section-title">Apply Suspension</h2>
+          <form onSubmit={handleSubmit}>
+            <div className="suspension-form-grid">
+              <div>
+                <label
+                  htmlFor="suspension-rule"
+                  className="ui-label"
+                >
+                  Standard rule
+                </label>
+                <select
+                  id="suspension-rule"
+                  value={ruleIndex}
+                  onChange={(e) => handleRuleChange(e.target.value)}
+                  className="ui-field"
+                >
+                  <option value="">Custom Reason</option>
+                  {rules?.map((rule, index) => (
+                    <option
+                      key={index}
+                      value={index}
+                    >
+                      {rule.reason} (
+                      {rule.indefinite
+                        ? "Indefinite"
+                        : `${rule.durationYears ?? 0}y ${rule.durationMonths ?? 0}m ${rule.durationDaysExtra ?? rule.durationDays}d`}
+                      )
+                    </option>
+                  ))}
+                </select>
               </div>
-              <label className="suspension-indefinite">
+              <div>
+                <label
+                  htmlFor="suspension-reason"
+                  className="ui-label"
+                >
+                  Reason
+                </label>
                 <input
-                  type="checkbox"
-                  checked={indefinite}
+                  id="suspension-reason"
+                  type="text"
+                  required
+                  maxLength={255}
+                  value={reason}
                   onChange={(e) => {
                     create.reset();
-                    setIndefinite(e.target.checked);
+                    setReason(e.target.value);
                   }}
+                  className="ui-field"
                 />
-                Indefinite suspension
-              </label>
+              </div>
+              <div className="md:col-span-2">
+                <label className="ui-label">Length</label>
+                <div className="suspension-duration">
+                  {(
+                    [
+                      ["suspension-years", "Years", years, setYears, 100],
+                      ["suspension-months", "Months", months, setMonths, 1200],
+                      ["suspension-days", "Days", days, setDays, 36500],
+                    ] as const
+                  ).map(([id, label, value, setter, max]) => (
+                    <label
+                      key={id}
+                      htmlFor={id}
+                      className="text-xs text-gray-600"
+                    >
+                      {label}
+                      <input
+                        id={id}
+                        type="number"
+                        min={0}
+                        max={max}
+                        disabled={indefinite}
+                        value={value}
+                        onChange={(e) => {
+                          create.reset();
+                          setter(e.target.value);
+                        }}
+                        className="ui-field"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <label className="suspension-indefinite">
+                  <input
+                    type="checkbox"
+                    checked={indefinite}
+                    onChange={(e) => {
+                      create.reset();
+                      setIndefinite(e.target.checked);
+                    }}
+                  />
+                  Indefinite suspension
+                </label>
+              </div>
+              <div>
+                <label
+                  htmlFor="suspension-start"
+                  className="ui-label"
+                >
+                  Starts on
+                </label>
+                <input
+                  id="suspension-start"
+                  type="date"
+                  value={startsOn}
+                  onChange={(e) => {
+                    create.reset();
+                    setStartsOn(e.target.value);
+                  }}
+                  className="ui-field"
+                />
+                <p className="suspension-date-hint">Leave blank to start today.</p>
+              </div>
+              <div className="md:col-span-2">
+                <label
+                  htmlFor="suspension-notes"
+                  className="ui-label"
+                >
+                  Notes
+                </label>
+                <textarea
+                  id="suspension-notes"
+                  rows={3}
+                  value={notes}
+                  onChange={(e) => {
+                    create.reset();
+                    setNotes(e.target.value);
+                  }}
+                  className="suspension-notes"
+                />
+              </div>
             </div>
-            <div>
-              <label
-                htmlFor="suspension-start"
-                className="ui-label"
-              >
-                Starts on
-              </label>
-              <input
-                id="suspension-start"
-                type="date"
-                value={startsOn}
-                onChange={(e) => {
-                  create.reset();
-                  setStartsOn(e.target.value);
-                }}
-                className="ui-field"
-              />
-              <p className="suspension-date-hint">Leave blank to start today.</p>
-            </div>
-            <div className="md:col-span-2">
-              <label
-                htmlFor="suspension-notes"
-                className="ui-label"
-              >
-                Notes
-              </label>
-              <textarea
-                id="suspension-notes"
-                rows={3}
-                value={notes}
-                onChange={(e) => {
-                  create.reset();
-                  setNotes(e.target.value);
-                }}
-                className="suspension-notes"
-              />
-            </div>
-          </div>
 
-          <div className="mt-4">
-            <button
-              type="submit"
-              disabled={
-                create.isPending ||
-                !reason.trim() ||
-                (!indefinite && Number(years) + Number(months) + Number(days) < 1)
-              }
-              className="ui-button-danger"
-            >
-              {create.isPending ? "Applying…" : "Apply Suspension"}
-            </button>
-          </div>
+            <div className="mt-4">
+              <button
+                type="submit"
+                disabled={
+                  create.isPending ||
+                  !reason.trim() ||
+                  (!indefinite && Number(years) + Number(months) + Number(days) < 1)
+                }
+                className="ui-button-danger"
+              >
+                {create.isPending ? "Applying…" : "Apply Suspension"}
+              </button>
+            </div>
 
-          {create.isError && (
-            <p
-              role="alert"
-              className="mt-2 text-red-600"
-            >
-              Could not apply the suspension.
-            </p>
-          )}
-          {create.isSuccess && (
-            <p
-              role="status"
-              className="mt-2 text-green-600"
-            >
-              Suspension applied.
-            </p>
-          )}
-        </form>
-      </section>
+            {create.isError && (
+              <p
+                role="alert"
+                className="mt-2 text-red-600"
+              >
+                Could not apply the suspension.
+              </p>
+            )}
+            {create.isSuccess && (
+              <p
+                role="status"
+                className="mt-2 text-green-600"
+              >
+                Suspension applied.
+              </p>
+            )}
+          </form>
+        </section>
+      )}
 
       <section className="ui-panel">
         <h2 className="suspension-section-title">Suspension History</h2>
@@ -337,7 +341,8 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
             <tbody>
               {suspensions.map((s) => {
                 const status = getStatus(s, today);
-                const showLift = !s.liftedAt && (status === "active" || status === "scheduled");
+                const showLift =
+                  canUpdateGuest && !s.liftedAt && (status === "active" || status === "scheduled");
                 return (
                   <tr key={s.id}>
                     <td>

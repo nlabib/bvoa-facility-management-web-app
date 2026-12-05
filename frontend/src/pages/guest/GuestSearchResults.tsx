@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import type { Guest } from "../../features/guests/guestApi";
 import { formatGuestSearchName } from "../../api/guestDisplay";
 import { formatSuspensionDate, getActiveSuspensions } from "../../api/suspensionApi";
+import { usePermissions } from "../../lib/usePermissions";
 
 interface GuestSearchResultsProps {
   guests: Guest[];
@@ -17,6 +18,7 @@ export default function GuestSearchResults({
   expandedGuestId,
   onToggleGuest,
 }: GuestSearchResultsProps) {
+  const { can } = usePermissions();
   const guestIds = guests.map((guest) => guest.id);
   const activeSuspensions = useQuery({
     queryKey: ["suspensions", "active", guestIds],
@@ -89,50 +91,62 @@ export default function GuestSearchResults({
                         >
                           Guest Profile
                         </Link>
+                        {can("GUEST_UPDATE") && (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(guest.id) }}
+                            search={{ tab: "Suspension" }}
+                            className="guest-search-results__action"
+                          >
+                            Apply Suspension
+                          </Link>
+                        )}
                         <Link
                           to="/guests/$guestId"
                           params={{ guestId: String(guest.id) }}
-                          search={{ tab: "Suspension" }}
+                          search={{ tab: "Third Party Verification Letter" }}
                           className="guest-search-results__action"
                         >
-                          Apply Suspension
-                        </Link>
-                        <button
-                          disabled
-                          title="Verification letters are not implemented"
-                          className="guest-search-results__action guest-search-results__action--disabled"
-                        >
                           Third Party Verification
-                        </button>
-                        <button
-                          disabled
-                          title="Emergency contacts are not implemented"
-                          className="guest-search-results__action guest-search-results__action--disabled"
-                        >
-                          Emergency Contacts
-                        </button>
-                        <button
-                          disabled
-                          title="Intake surveys are not implemented"
-                          className="guest-search-results__action guest-search-results__action--disabled"
-                        >
-                          Intake Survey ✕
-                        </button>
-                        <button
-                          disabled
-                          title="Profile merging is available from the profile page"
-                          className="guest-search-results__action guest-search-results__action--disabled"
-                        >
-                          Merge
-                        </button>
+                        </Link>
                         <Link
                           to="/guests/$guestId"
                           params={{ guestId: String(guest.id) }}
-                          search={{ tab: "Delete" }}
-                          className="guest-search-results__action guest-search-results__action--delete"
+                          search={{ tab: "Emergency Contacts" }}
+                          className="guest-search-results__action"
                         >
-                          Delete Guest
+                          Emergency Contacts
                         </Link>
+                        {can("SURVEY_ADMINISTER", "SURVEY_READ") && (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(guest.id) }}
+                            search={{ tab: "Guest Survey" }}
+                            className="guest-search-results__action"
+                          >
+                            Intake Survey
+                          </Link>
+                        )}
+                        {can("GUEST_UPDATE") && (
+                          <>
+                            <Link
+                              to="/guests/$guestId"
+                              params={{ guestId: String(guest.id) }}
+                              search={{ tab: "Merge" }}
+                              className="guest-search-results__action"
+                            >
+                              Merge
+                            </Link>
+                            <Link
+                              to="/guests/$guestId"
+                              params={{ guestId: String(guest.id) }}
+                              search={{ tab: "Delete" }}
+                              className="guest-search-results__action guest-search-results__action--delete"
+                            >
+                              Delete Guest
+                            </Link>
+                          </>
+                        )}
                       </div>
                     </div>
                   </td>
