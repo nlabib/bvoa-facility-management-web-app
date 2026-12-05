@@ -109,16 +109,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
 
           <li className="app-sidebar__item">
             <Link
-              to="/linen-tracking"
-              onClick={onClose}
-              className="app-sidebar__link"
-            >
-              Linen Tracking
-            </Link>
-          </li>
-
-          <li className="app-sidebar__item">
-            <Link
               to="/activities"
               onClick={onClose}
               className="app-sidebar__link"

@@ -20,8 +20,6 @@ import GuestProfilePage from "../pages/guest/GuestProfilePage";
 import GuestListPage from "../features/guest-list/GuestListPage";
 import AdminPage from "../pages/AdminPage";
 import StorageBinsPage from "../pages/StorageBinsPage";
-import LinenTrackingPage from "../pages/LinenTrackingPage";
-import SuspensionManagementPage from "../pages/SuspensionManagementPage";
 import RoomsPage from "../pages/RoomsPage";
 import RoomDetailsPage from "../pages/RoomDetailsPage";
 import PartnerProgramsPage from "../features/programs/PartnerProgramsPage";
@@ -184,18 +182,6 @@ const partnerProgramsRoute = createRoute({
   component: PartnerProgramsPage,
 });
 
-const linenTrackingRoute = createRoute({
-  getParentRoute: () => mainLayoutRoute,
-  path: "/linen-tracking",
-  component: LinenTrackingPage,
-});
-
-const suspensionManagementRoute = createRoute({
-  getParentRoute: () => mainLayoutRoute,
-  path: "/suspensions",
-  component: SuspensionManagementPage,
-});
-
 // Combine routes
 const routeTree = rootRoute.addChildren([
   indexRoute,
@@ -212,8 +198,6 @@ const routeTree = rootRoute.addChildren([
     roomsRoute,
     roomDetailsRoute,
     partnerProgramsRoute,
-    linenTrackingRoute,
-    suspensionManagementRoute,
   ]),
 ]);
 
