@@ -1,6 +1,6 @@
 -- Contract test: every facility-scoped public RPC must deny a caller who only
--- has a role at another facility. The two capability probes deliberately
--- return false-valued permissions rather than denying access.
+-- has a role at another facility. The capability probes deliberately
+-- return false-valued (or empty) permissions rather than denying access.
 BEGIN;
 INSERT INTO facility (id,name) VALUES (97001,'RPC authorization A'),(97002,'RPC authorization B');
 INSERT INTO staff_users (id,email,enabled) VALUES (97001,'rpc-authorization@example.test',true);
@@ -23,7 +23,7 @@ BEGIN
       WHERE n.nspname='public' AND p.prokind='f' AND p.prosecdef
         AND 'p_facility_id'=ANY(p.proargnames)
         AND p.proname NOT LIKE 'bvoa\_%' ESCAPE '\'
-        AND p.proname NOT IN ('get_admin_access','get_survey_permissions')
+        AND p.proname NOT IN ('get_admin_access','get_survey_permissions','list_my_permissions')
     LOOP
       SELECT string_agg(CASE WHEN fn.proargnames[i]='p_facility_id' THEN '97002::bigint' ELSE 'NULL::' || format_type(fn.proargtypes[i-1],NULL) END, ', ' ORDER BY i)
         INTO args FROM generate_series(1,fn.pronargs) i;
@@ -37,7 +37,8 @@ BEGIN
       count_checked:=count_checked+1;
     END LOOP;
     IF count_checked < 40 THEN RAISE EXCEPTION 'RPC inventory unexpectedly small: %',count_checked; END IF;
-    IF get_admin_access(97002)::text LIKE '%true%' OR get_survey_permissions(97002)::text LIKE '%true%' THEN
+    IF get_admin_access(97002)::text LIKE '%true%' OR get_survey_permissions(97002)::text LIKE '%true%'
+       OR list_my_permissions(97002) <> '[]'::jsonb THEN
       RAISE EXCEPTION 'Capability probes granted access at another facility';
     END IF;
 END;
