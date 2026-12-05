@@ -5,6 +5,9 @@ INSERT INTO staff_users (id,email,enabled) VALUES
  (98003,'delegation-higher@example.test',true),(98004,'delegation-admin@example.test',true),
  (98005,'delegation-shared@example.test',true);
 INSERT INTO permissions(code) VALUES ('GUEST_READ'),('SURVEY_READ'),('STAFF_ROLE_MANAGE') ON CONFLICT(code) DO NOTHING;
+-- Migration 20261204000000 already creates an ADMIN role; this test uses its own
+-- (id 98004), so set the default one aside until the rollback.
+UPDATE roles SET code='ADMIN_DEFAULT_SET_ASIDE' WHERE code='ADMIN';
 INSERT INTO roles(id,code,display_name,enabled) VALUES
  (98001,'DELEGATION_MANAGER','Manager',true),(98002,'DELEGATION_HIGH','Higher',true),
  (98003,'DELEGATION_SHARED','Shared',true),(98004,'ADMIN','Administrator',true);
