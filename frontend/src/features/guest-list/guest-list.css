@@ -713,3 +713,15 @@
   line-height: 2rem;
   font-weight: 600;
 }
+
+/* Signed rules agreement on file (issue #103). */
+.guest-list-rules {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.guest-list-rules--signed {
+  color: #15803d;
+}
+.guest-list-rules--missing {
+  color: #b45309;
+}

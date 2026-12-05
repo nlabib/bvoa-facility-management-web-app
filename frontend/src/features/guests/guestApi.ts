@@ -1,4 +1,5 @@
 import { facilityId, rpc } from "../../services/rpc";
+import { listGuestDocuments, removeGuestDocumentFiles } from "../../api/guestDocumentsApi";
 
 export interface Guest {
   id: number;
@@ -123,8 +124,12 @@ export function updateGuest(id: number, guest: UpdateGuestInput): Promise<Guest>
   return rpc<Guest>("update_guest", { p_guest_id: id, p_guest: guest });
 }
 
-export function deleteGuest(id: number): Promise<void> {
-  return rpc<void>("delete_guest", { p_guest_id: id }).then(() => undefined);
+export async function deleteGuest(id: number): Promise<void> {
+  // The guest's document records are removed with the profile; remember the
+  // files first so they can be deleted from Storage too.
+  const documents = await listGuestDocuments(id).catch(() => []);
+  await rpc<void>("delete_guest", { p_guest_id: id });
+  await removeGuestDocumentFiles(documents).catch(() => undefined);
 }
 
 export function getPotentialDuplicates(id: number): Promise<Guest[]> {
