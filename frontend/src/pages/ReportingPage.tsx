@@ -3,7 +3,7 @@ import { Printer } from "lucide-react";
 import { useMemo, useState, type SubmitEvent } from "react";
 import { getAdminAccess } from "../api/adminAccessApi";
 import { listAccessibleFacilities } from "../api/facilitySelectionApi";
-import { getFacilityReportingSummary } from "../api/reportingApi";
+import { getAllFacilitiesReportingSummary, getFacilityReportingSummary } from "../api/reportingApi";
 import type { FacilityReportingSummary, Statistics } from "../api/reportingApi";
 import { facilityId as sessionFacilityId } from "../services/rpc";
 import "./reporting.css";
@@ -108,24 +108,33 @@ function ReportingPage() {
   });
   // Admins may report on any facility they can access; everyone else reports
   // on the facility selected for this session.
-  const [selectedFacilityId, setSelectedFacilityId] = useState<number | null>(sessionFacilityId);
-  const [activeFacilityId, setActiveFacilityId] = useState<number | null>(null);
-  const reportFacilityId = activeFacilityId ?? undefined;
+  const [selectedFacilityId, setSelectedFacilityId] = useState<number | "all">(
+    sessionFacilityId ?? "all",
+  );
+  const [activeFacilityId, setActiveFacilityId] = useState<number | "all" | null>(null);
+  const isAllFacilitiesReport = activeFacilityId === "all";
+  const reportFacilityId = typeof activeFacilityId === "number" ? activeFacilityId : undefined;
+  const reportScope = activeFacilityId ?? "session";
   const report = useQuery({
-    queryKey: ["facility-report", reportFacilityId, activeRange],
+    queryKey: ["facility-report", reportScope, activeRange],
     queryFn: () =>
-      getFacilityReportingSummary(activeRange!.start, activeRange!.end, reportFacilityId),
+      isAllFacilitiesReport
+        ? getAllFacilitiesReportingSummary(activeRange!.start, activeRange!.end)
+        : getFacilityReportingSummary(activeRange!.start, activeRange!.end, reportFacilityId),
     enabled: activeRange !== null,
   });
   const comparison = useQuery({
-    queryKey: ["facility-report", reportFacilityId, activeCompare],
+    queryKey: ["facility-report", reportScope, activeCompare],
     queryFn: () =>
-      getFacilityReportingSummary(activeCompare!.start, activeCompare!.end, reportFacilityId),
+      isAllFacilitiesReport
+        ? getAllFacilitiesReportingSummary(activeCompare!.start, activeCompare!.end)
+        : getFacilityReportingSummary(activeCompare!.start, activeCompare!.end, reportFacilityId),
     enabled: activeCompare !== null,
   });
-  const activeFacilityName = facilities.data?.find(
-    (facility) => facility.id === (activeFacilityId ?? sessionFacilityId),
-  )?.name;
+  const activeFacilityName = isAllFacilitiesReport
+    ? "All facilities"
+    : facilities.data?.find((facility) => facility.id === (activeFacilityId ?? sessionFacilityId))
+        ?.name;
   const loadReport = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (startDate <= endDate && (!compareStart || compareStart <= compareEnd)) {
@@ -190,10 +199,13 @@ function ReportingPage() {
             Facility
             <select
               className="ui-input"
-              value={selectedFacilityId ?? ""}
+              value={selectedFacilityId}
               disabled={!facilities.data?.length}
-              onChange={(e) => setSelectedFacilityId(Number(e.target.value))}
+              onChange={(e) =>
+                setSelectedFacilityId(e.target.value === "all" ? "all" : Number(e.target.value))
+              }
             >
+              <option value="all">All facilities</option>
               {facilities.isLoading && <option value="">Loading facilities…</option>}
               {facilities.isError && <option value="">Unable to load facilities</option>}
               {facilities.data?.map((facility) => (
