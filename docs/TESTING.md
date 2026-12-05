@@ -8,12 +8,17 @@ The SQL suites are grouped by the behaviors they exercise:
 
 | File | Coverage |
 | --- | --- |
+| `attendance_presence.sql` | Attendance only for guests present that night |
+| `default_roles_and_permissions.sql` | Every checked permission exists and ADMIN holds all of them |
+| `emergency_contact_edit_delete.sql` | Editing and deleting emergency contacts |
 | `facility_reporting_totals.sql` | Reporting totals and facility scope |
 | `facility_rpc_authorization.sql` | Facility-scoped RPC authorization |
 | `facility_staff_suspension.sql` | Facility and room management, staff access, suspensions and inventory |
 | `guest_activity_suspension_bins.sql` | Guest creation, attendance, suspensions and bin cleaning |
 | `guest_reservation_staff_configuration.sql` | Reservation and check-in flow, staff roles, facility and room configuration |
 | `guest_security_activity.sql` | Guest access, profile search, activity history and facility isolation |
+| `indefinite_suspension_reservations.sql` | Indefinite suspensions block reservations |
+| `partner_program_activation.sql` | Reactivating a partner program |
 | `service_date.sql` | Eastern service-date boundaries |
 | `staff_delegation.sql` | Permission ceilings, scoped role edits and administrator continuity |
 | `staff_delegation_acl.sql` | Browser-role access to delegation RPCs and internal helpers |
@@ -31,3 +36,7 @@ HTTP gateway, facility permissions and table access. The authorization contract
 also exercises facility-scoped database functions against a caller with access
 only to another facility. Capability-reporting functions are checked separately
 because they return permissions rather than rejecting the request.
+
+## Requirements evidence
+
+[REQUIREMENTS_TRACEABILITY_MATRIX.md](REQUIREMENTS_TRACEABILITY_MATRIX.md) names the test file that backs each requirement. When you add or rename a test, update that column too.
