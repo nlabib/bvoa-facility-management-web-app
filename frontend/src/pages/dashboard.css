@@ -15,3 +15,83 @@
 .dashboard p {
   color: #475569;
 }
+
+.dashboard-card {
+  margin-top: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 1rem;
+}
+.dashboard-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+.dashboard-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #0f172a;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.dashboard-card__count {
+  border-radius: 9999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+}
+.dashboard-card__action {
+  border-radius: 0.375rem;
+  background: #2563eb;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.375rem 0.75rem;
+}
+.dashboard-card__action:hover {
+  background: #1d4ed8;
+}
+.dashboard-card .dashboard-card__empty {
+  color: #64748b;
+}
+.dashboard-card .dashboard-card__error {
+  color: #b91c1c;
+}
+.dashboard-suspended {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.dashboard-suspended th {
+  border-bottom: 1px solid #e2e8f0;
+  color: #475569;
+  font-weight: 600;
+  padding: 0.5rem;
+  text-align: left;
+}
+.dashboard-suspended td {
+  border-bottom: 1px solid #f1f5f9;
+  color: #0f172a;
+  padding: 0.5rem;
+}
+.dashboard-suspended tbody tr {
+  background: #fef2f2;
+}
+.dashboard-suspended__guest {
+  color: #1d4ed8;
+  font-weight: 500;
+}
+.dashboard-suspended__guest:hover {
+  text-decoration: underline;
+}
+.dashboard-suspended__returns {
+  color: #b91c1c;
+  white-space: nowrap;
+}

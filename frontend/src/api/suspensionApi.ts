@@ -1,3 +1,4 @@
+import type { Guest } from "../features/guests/guestApi";
 import { rpc } from "../services/rpc";
 
 export interface Suspension {
@@ -19,6 +20,16 @@ export interface Suspension {
 export interface ActiveSuspension {
   guestId: number;
   reason: string;
+  returnsOn: string | null;
+}
+
+/** A guest who is suspended today, for the Dashboard's quick view. */
+export interface SuspendedGuest {
+  guest: Guest;
+  reason: string;
+  /** YYYY-MM-DD */
+  startsOn: string;
+  /** Earliest date (YYYY-MM-DD) the guest may return; null when indefinite. */
   returnsOn: string | null;
 }
 
@@ -71,6 +82,11 @@ export function liftSuspension(suspensionId: number): Promise<Suspension> {
 export function getActiveSuspensions(guestIds: number[]): Promise<ActiveSuspension[]> {
   if (guestIds.length === 0) return Promise.resolve([]);
   return rpc<ActiveSuspension[]>("list_active_suspensions", { p_guest_ids: guestIds });
+}
+
+/** Everyone suspended today at this facility, soonest return first, indefinite last. */
+export function getSuspendedGuests(): Promise<SuspendedGuest[]> {
+  return rpc<SuspendedGuest[]>("list_suspended_guests");
 }
 
 export function getSuspensionRuleOptions(): Promise<SuspensionRuleOption[]> {
