@@ -134,6 +134,22 @@ compensating migration that safely reverses the schema or data change. If data
 may be at risk, stop and take a backup first. See
 [DEPLOYMENT.md](DEPLOYMENT.md#rolling-back) for the release rollback policy.
 
+### Why the migrations are not merged into one file (issue #115)
+
+There are about 90 migration files. Merging them into one is **not** recommended before handover:
+
+- **Production already applied every file.** Supabase records each applied file by its timestamp in `supabase_migrations.schema_migrations`. If those files are replaced by one new file, `supabase db push` sees an unapplied migration and tries to run the whole schema again on production. That fails on objects that already exist, or worse, partly succeeds.
+- **The history explains the schema.** Many files exist to fix or tighten an earlier one (security grants, permission checks, bin rules). The pull request that added each file explains why it exists.
+- **Speed is not a problem.** CI applies all files to an empty database in seconds.
+
+If the team still wants a single baseline after the first release, do it once, on purpose, with everyone's migrations merged first:
+
+1. Take a backup (see the runbook below).
+2. On a branch, run `npx supabase@2 migration squash` (it keeps the version of the newest file), or dump the schema into one new baseline file.
+3. Tell every hosted database that the old versions are gone and the baseline is applied, using `npx supabase@2 migration repair <version> --status reverted` for each old version and `--status applied` for the baseline. Run `npx supabase@2 migration list` before and after to check.
+4. Check that CI and `supabase/tests/` still pass against the baseline, and that `supabase db push --dry-run` reports nothing to apply.
+5. Merge, and ask everyone to rebase open branches. Any open PR that adds a migration must keep a newer timestamp than the baseline.
+
 ## Backup and restore runbook
 
 The provided scripts create a schema reference and a full data export:
