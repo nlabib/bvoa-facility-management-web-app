@@ -72,7 +72,7 @@ function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
           </div>
         </div>
         <ul className="app-navbar__actions">
-          <li>
+          <li className="app-navbar__home">
             <Link
               to="/dashboard"
               className="app-navbar__action"
