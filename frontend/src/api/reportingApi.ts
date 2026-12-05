@@ -54,9 +54,19 @@ export type SuspensionFollowUp = {
   guestsWithNoLaterStayByPeriodEnd: number;
 };
 
-export function getFacilityReportingSummary(startDate: string, endDate: string) {
+/**
+ * Loads the reporting summary for the session's facility, or for `facilityId`
+ * when given. The database function checks REPORT_VIEW at whichever facility
+ * is requested.
+ */
+export function getFacilityReportingSummary(
+  startDate: string,
+  endDate: string,
+  facilityId?: number,
+) {
   return rpc<FacilityReportingSummary>("get_facility_reporting_summary", {
     p_start_date: startDate,
     p_end_date: endDate,
+    ...(facilityId === undefined ? {} : { p_facility_id: facilityId }),
   });
 }

@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
 import { useMemo, useState, type SubmitEvent } from "react";
+import { getAdminAccess } from "../api/adminAccessApi";
+import { listAccessibleFacilities } from "../api/facilitySelectionApi";
 import { getFacilityReportingSummary } from "../api/reportingApi";
 import type { FacilityReportingSummary, Statistics } from "../api/reportingApi";
+import { facilityId as sessionFacilityId } from "../services/rpc";
 import "./reporting.css";
 
 function isoDate(date: Date) {
@@ -92,19 +95,41 @@ function ReportingPage() {
   const [compareEnd, setCompareEnd] = useState("");
   const [activeRange, setActiveRange] = useState<{ start: string; end: string } | null>(null);
   const [activeCompare, setActiveCompare] = useState<{ start: string; end: string } | null>(null);
+  const adminAccess = useQuery({
+    queryKey: ["facility-admin-access"],
+    queryFn: getAdminAccess,
+    retry: false,
+  });
+  const isAdmin = !!(adminAccess.data?.canConfigureFacility || adminAccess.data?.canManageStaff);
+  const facilities = useQuery({
+    queryKey: ["accessible-facilities"],
+    queryFn: listAccessibleFacilities,
+    enabled: isAdmin,
+  });
+  // Admins may report on any facility they can access; everyone else reports
+  // on the facility selected for this session.
+  const [selectedFacilityId, setSelectedFacilityId] = useState<number | null>(sessionFacilityId);
+  const [activeFacilityId, setActiveFacilityId] = useState<number | null>(null);
+  const reportFacilityId = activeFacilityId ?? undefined;
   const report = useQuery({
-    queryKey: ["facility-report", activeRange],
-    queryFn: () => getFacilityReportingSummary(activeRange!.start, activeRange!.end),
+    queryKey: ["facility-report", reportFacilityId, activeRange],
+    queryFn: () =>
+      getFacilityReportingSummary(activeRange!.start, activeRange!.end, reportFacilityId),
     enabled: activeRange !== null,
   });
   const comparison = useQuery({
-    queryKey: ["facility-report", activeCompare],
-    queryFn: () => getFacilityReportingSummary(activeCompare!.start, activeCompare!.end),
+    queryKey: ["facility-report", reportFacilityId, activeCompare],
+    queryFn: () =>
+      getFacilityReportingSummary(activeCompare!.start, activeCompare!.end, reportFacilityId),
     enabled: activeCompare !== null,
   });
+  const activeFacilityName = facilities.data?.find(
+    (facility) => facility.id === (activeFacilityId ?? sessionFacilityId),
+  )?.name;
   const loadReport = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (startDate <= endDate && (!compareStart || compareStart <= compareEnd)) {
+      setActiveFacilityId(isAdmin ? selectedFacilityId : null);
       setActiveRange({ start: startDate, end: endDate });
       setActiveCompare(
         compareStart && compareEnd ? { start: compareStart, end: compareEnd } : null,
@@ -134,7 +159,8 @@ function ReportingPage() {
           </p>
           {data && activeRange && (
             <p className="report-print-period">
-              Report period: {displayDate(activeRange.start)} – {displayDate(activeRange.end)}
+              {activeFacilityName ? `${activeFacilityName} · ` : ""}Report period:{" "}
+              {displayDate(activeRange.start)} – {displayDate(activeRange.end)}
               {activeCompare && comparison.data
                 ? `, compared with ${displayDate(activeCompare.start)} – ${displayDate(activeCompare.end)}`
                 : ""}
@@ -159,6 +185,28 @@ function ReportingPage() {
         onSubmit={loadReport}
         className="report-filters"
       >
+        {isAdmin && (
+          <label className="ui-form-label">
+            Facility
+            <select
+              className="ui-input"
+              value={selectedFacilityId ?? ""}
+              disabled={!facilities.data?.length}
+              onChange={(e) => setSelectedFacilityId(Number(e.target.value))}
+            >
+              {facilities.isLoading && <option value="">Loading facilities…</option>}
+              {facilities.isError && <option value="">Unable to load facilities</option>}
+              {facilities.data?.map((facility) => (
+                <option
+                  key={facility.id}
+                  value={facility.id}
+                >
+                  {facility.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="ui-form-label">
           Start Date
           <input
