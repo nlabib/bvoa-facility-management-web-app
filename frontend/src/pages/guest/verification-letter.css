@@ -1,0 +1,111 @@
+.verification-letter-panel__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.verification-letter-panel__title {
+  color: #111827;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.verification-letter-panel__hint {
+  max-width: 36rem;
+  color: #4b5563;
+  font-size: 0.875rem;
+}
+.verification-letter-panel__error {
+  color: #b91c1c;
+}
+.verification-letter-panel__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.verification-letter-panel__fields label {
+  display: grid;
+  gap: 0.25rem;
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.verification-letter-panel__fields input {
+  min-height: 2.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  padding: 0 0.5rem;
+}
+.verification-letter-panel__print {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.375rem;
+  background: #2563eb;
+  padding: 0 1rem;
+  color: #fff;
+  font-weight: 500;
+}
+.verification-letter-panel__print:disabled {
+  opacity: 0.5;
+}
+.verification-letter {
+  max-width: 42rem;
+  margin: 0 auto;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  padding: 2.5rem;
+  color: #111827;
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.6;
+}
+.verification-letter > * + * {
+  margin-top: 1rem;
+}
+.verification-letter__letterhead {
+  border-bottom: 2px solid #111827;
+  padding-bottom: 0.75rem;
+}
+.verification-letter__facility {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.verification-letter__periods {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+.verification-letter__signature > * + * {
+  margin-top: 1.75rem;
+}
+.verification-letter__line {
+  max-width: 20rem;
+  border-top: 1px solid #111827;
+  padding-top: 0.25rem;
+  color: #4b5563;
+  font-size: 0.875rem;
+}
+.verification-letter__footer {
+  color: #6b7280;
+  font-size: 0.75rem;
+}
+
+@media print {
+  /* Print only the letter, as a plain page. */
+  .verification-letter-print-root,
+  .verification-letter-print-root * {
+    visibility: visible;
+  }
+  .verification-letter-print-root {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+  .verification-letter {
+    max-width: none;
+    border: 0;
+    padding: 0;
+  }
+}
