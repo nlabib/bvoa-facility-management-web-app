@@ -8,11 +8,11 @@ import {
   useEmergencyContacts,
   useGuest,
   useMergeGuest,
-  usePotentialDuplicates,
 } from "../../features/guests/useGuests";
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
 import GuestAttendanceHistory from "./GuestAttendanceHistory";
+import GuestMergePanel from "./GuestMergePanel";
 import GuestSuspensionsPanel from "./GuestSuspensionsPanel";
 import GuestProfileHeader from "./GuestProfileHeader";
 import GuestSurveyPanel from "./GuestSurveyPanel";
@@ -50,7 +50,6 @@ export default function GuestProfilePage() {
 
   const { data: guest, isLoading, isError } = useGuest(id);
   const emergencyContacts = useEmergencyContacts(id);
-  const potentialDuplicates = usePotentialDuplicates(id);
 
   const profileTabs = [
     "Profile",
@@ -89,6 +88,7 @@ export default function GuestProfilePage() {
 
   async function handleMerge(targetGuestId: number) {
     await mergeGuest.mutateAsync({ sourceGuestId: id, targetGuestId });
+    setActiveTab("Profile");
     await navigate({
       to: "/guests/$guestId",
       params: { guestId: String(targetGuestId) },
@@ -218,36 +218,12 @@ export default function GuestProfilePage() {
       )}
 
       {visibleTab === "Merge" && (
-        <div className="ui-panel">
-          <h2 className="guest-merge__title">Potential duplicate profiles</h2>
-          <p className="guest-merge__description">
-            Matches use first name, last name, and date of birth when recorded.
-          </p>
-          {potentialDuplicates.data?.length ? (
-            <ul className="guest-merge__list">
-              {potentialDuplicates.data.map((candidate) => (
-                <li
-                  key={candidate.id}
-                  className="guest-merge__candidate"
-                >
-                  <span>
-                    {candidate.name} · ID {candidate.id}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleMerge(candidate.id)}
-                    disabled={mergeGuest.isPending}
-                    className="guest-merge__button"
-                  >
-                    Merge into this profile
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-gray-500">No potential duplicates found.</p>
-          )}
-        </div>
+        <GuestMergePanel
+          key={guest.id}
+          guest={guest}
+          isPending={mergeGuest.isPending}
+          onMerge={(target) => handleMerge(target.id)}
+        />
       )}
 
       {visibleTab === "Suspension" && <GuestSuspensionsPanel guestId={guest.id} />}
