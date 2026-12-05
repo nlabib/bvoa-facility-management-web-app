@@ -16,6 +16,35 @@ flowchart LR
     api --> mail[Mailpit<br/>127.0.0.1:54324]
 ```
 
+## Quick start
+
+Two ways to get the same result without following every step below:
+
+- **One command (your own computer).** With Node.js 22 and Docker Desktop
+  running, from the repository root (Windows: Git Bash):
+
+  ```bash
+  scripts/dev-up.sh
+  ```
+
+  It checks your tools, creates `.env` from `.env.example` if missing, starts
+  the local Supabase stack (migrations + seed), installs frontend dependencies
+  when needed and starts Vite. Stop with Ctrl+C, then `npx supabase@2 stop`.
+
+- **Dev container (nothing installed but Docker and VS Code).** Install the VS
+  Code **Dev Containers** extension, open the repository, choose **Reopen in
+  Container**, then run `scripts/dev-up.sh` in the container's terminal.
+  [`.devcontainer/devcontainer.json`](../.devcontainer/devcontainer.json) pins
+  Node 22 and adds Docker, the Supabase CLI, `psql` and the GitHub CLI, and
+  forwards the app (5173), API (54321), Studio (54323) and Mailpit (54324)
+  ports to your computer, so <http://localhost:5173> works in your normal
+  browser. The first build takes several minutes. (GitHub Codespaces also
+  opens it, but there the browser cannot reach `127.0.0.1:54321`, so set
+  `VITE_SUPABASE_URL` in `.env` to the forwarded 54321 URL.)
+
+Either way, sign in as described in [step 6](#6-sign-in-as-the-local-administrator).
+The steps below are what the script does, for when something goes wrong.
+
 ## 1. Install the tools (once)
 
 | Tool | Version | Check with |

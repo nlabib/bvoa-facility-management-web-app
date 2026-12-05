@@ -1,0 +1,49 @@
+name: Health check
+
+# Pings production every 6 hours (and on demand) with scripts/health-check.sh:
+# frontend, Supabase Auth, and the Supabase API + database. A failed run shows
+# a red X in the Actions tab, and GitHub emails the person who last edited this
+# file's schedule. See "Health checks and logs" in docs/OPERATIONS_GUIDE.md.
+#
+# GitHub turns off scheduled workflows in a repository with no activity for 60
+# days; re-enable it from the Actions tab if that happens.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "Frontend URL to check (blank = production)"
+        required: false
+      supabase_url:
+        description: "Supabase URL to check (blank = production)"
+        required: false
+      supabase_publishable_key:
+        description: "Publishable key for that Supabase project (blank = production)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check production
+        env:
+          APP_URL: ${{ inputs.app_url }}
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase_publishable_key }}
+        run: |
+          # Blank inputs (and scheduled runs) fall back to the script's production defaults.
+          [ -z "$APP_URL" ] && unset APP_URL
+          [ -z "$SUPABASE_URL" ] && unset SUPABASE_URL
+          [ -z "$SUPABASE_PUBLISHABLE_KEY" ] && unset SUPABASE_PUBLISHABLE_KEY
+          set -o pipefail
+          bash scripts/health-check.sh | tee health.txt
+      - name: Summary
+        if: always()
+        run: |
+          { echo '```'; cat health.txt 2>/dev/null || echo "no output"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

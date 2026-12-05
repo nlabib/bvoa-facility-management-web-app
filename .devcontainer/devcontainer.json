@@ -1,0 +1,27 @@
+// Containerized development environment for VS Code "Dev Containers". Gives
+// everyone the same Node 22, Docker (for the local Supabase stack), Supabase
+// CLI, psql and GitHub CLI, whatever their own computer has. Open the
+// repository in VS Code > "Reopen in Container", then run scripts/dev-up.sh.
+// See "Quick start" in docs/LOCAL_DEVELOPMENT.md.
+{
+  "name": "BVoA facility management",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client && npm ci --prefix frontend && npx --yes supabase@2 --version",
+  "forwardPorts": [5173, 54321, 54323, 54324],
+  "portsAttributes": {
+    "5173": { "label": "App (Vite)", "onAutoForward": "openBrowser" },
+    "54321": { "label": "Supabase API" },
+    "54323": { "label": "Supabase Studio" },
+    "54324": { "label": "Mailpit (emails)" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode"]
+    }
+  }
+}
