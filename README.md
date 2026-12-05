@@ -50,10 +50,17 @@ project/
 
 ## Getting Started
 
+**Operating or deploying the app?** Start with
+**[docs/OPERATIONS_GUIDE.md](docs/OPERATIONS_GUIDE.md)**: local environment,
+configuration and secrets, CI and deploys, releases, health checks and logs,
+backups, incidents, and the [client handoff plan](docs/HANDOFF.md).
+
 **[docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md)** walks through
 starting the whole app on your computer: the React frontend plus a local
 Supabase stack (database, sign-in and API) with a ready-made admin account.
-The short version, with Node.js 22 and Docker Desktop running:
+The shortest version, with Node.js 22 and Docker Desktop running, is
+`scripts/dev-up.sh` (or open the repository in the VS Code dev container in
+`.devcontainer/` and run the same script). Step by step:
 
 ```bash
 git clone https://github.com/nlabib/bvoa-facility-management-web-app.git
@@ -123,6 +130,8 @@ Two other workflows also run on pull requests: [Supabase migrations](.github/wor
 applies `supabase/migrations/*.sql` and runs every `supabase/tests/*.sql`
 regression suite against a throwaway PostgreSQL when those files change, and
 [Vercel deploy](.github/workflows/vercel-deploy.yml) publishes a preview.
+[Health check](.github/workflows/health-check.yml) runs
+`scripts/health-check.sh` against production every 6 hours.
 
 **Where to see results:** the **Checks** tab of a pull request (and the status
 list above the merge button), or the repository's **Actions** tab for every run.
