@@ -47,7 +47,10 @@ export function getGuestSuspensions(guestId: number): Promise<Suspension[]> {
   return rpc<Suspension[]>("list_guest_suspensions", { p_guest_id: guestId });
 }
 
-export function createSuspension(guestId: number, input: CreateSuspensionInput): Promise<Suspension> {
+export function createSuspension(
+  guestId: number,
+  input: CreateSuspensionInput,
+): Promise<Suspension> {
   return rpc<Suspension>("create_suspension", {
     p_guest_id: guestId,
     p_reason: input.reason,
@@ -78,5 +81,10 @@ export function getSuspensionRuleOptions(): Promise<SuspensionRuleOption[]> {
 export function formatSuspensionDate(value: string | null): string {
   if (value === null) return "Indefinite";
   const [year, month, day] = value.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }

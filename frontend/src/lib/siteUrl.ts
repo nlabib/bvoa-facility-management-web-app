@@ -4,9 +4,7 @@
  * otherwise it is wherever the app is running. Supabase only honours the
  * redirect if it matches Authentication > URL Configuration > Redirect URLs.
  */
-export function getSiteUrl(
-  configured: string | undefined = import.meta.env.VITE_SITE_URL,
-): string {
+export function getSiteUrl(configured: string | undefined = import.meta.env.VITE_SITE_URL): string {
   const url = configured?.trim();
   return url ? url.replace(/\/+$/, "") : window.location.origin;
 }

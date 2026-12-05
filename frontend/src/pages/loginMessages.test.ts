@@ -9,42 +9,60 @@ describe("authErrorMessage", () => {
   });
 
   it("asks the person to confirm their email", () => {
-    expect(authErrorMessage("signIn", new Error("Email not confirmed"))).toMatch(/confirm your email/);
+    expect(authErrorMessage("signIn", new Error("Email not confirmed"))).toMatch(
+      /confirm your email/,
+    );
   });
 
   it("falls back to a generic sign-in message", () => {
-    expect(authErrorMessage("signIn", new Error("boom"))).toBe("Unable to sign in. Please try again.");
+    expect(authErrorMessage("signIn", new Error("boom"))).toBe(
+      "Unable to sign in. Please try again.",
+    );
     expect(authErrorMessage("signIn", "not an error")).toBe("Unable to sign in. Please try again.");
   });
 
   it("reports network failures in either mode", () => {
-    expect(authErrorMessage("signIn", new TypeError("Failed to fetch"))).toMatch(/Can't reach the server/);
-    expect(authErrorMessage("signUp", new TypeError("Failed to fetch"))).toMatch(/Can't reach the server/);
+    expect(authErrorMessage("signIn", new TypeError("Failed to fetch"))).toMatch(
+      /Can't reach the server/,
+    );
+    expect(authErrorMessage("signUp", new TypeError("Failed to fetch"))).toMatch(
+      /Can't reach the server/,
+    );
   });
 
   it("points existing users back to sign-in", () => {
-    expect(authErrorMessage("signUp", new Error("User already registered"))).toMatch(/Sign in instead/);
+    expect(authErrorMessage("signUp", new Error("User already registered"))).toMatch(
+      /Sign in instead/,
+    );
   });
 
   it("passes other sign-up errors through", () => {
     expect(authErrorMessage("signUp", new Error("Password should be at least 8 characters"))).toBe(
       "Password should be at least 8 characters",
     );
-    expect(authErrorMessage("signUp", null)).toBe("Unable to create the account. Please try again.");
+    expect(authErrorMessage("signUp", null)).toBe(
+      "Unable to create the account. Please try again.",
+    );
   });
 });
 
 describe("passwordResetErrorMessage", () => {
   it("explains rate limits", () => {
     expect(
-      passwordResetErrorMessage(new Error("For security purposes, you can only request this after 42 seconds.")),
+      passwordResetErrorMessage(
+        new Error("For security purposes, you can only request this after 42 seconds."),
+      ),
     ).toMatch(/Too many attempts/);
-    expect(passwordResetErrorMessage(new Error("email rate limit exceeded"))).toMatch(/Too many attempts/);
+    expect(passwordResetErrorMessage(new Error("email rate limit exceeded"))).toMatch(
+      /Too many attempts/,
+    );
   });
 
   it("explains a reused password", () => {
     expect(
-      passwordResetErrorMessage(new Error("New password should be different from the old password.")),
+      passwordResetErrorMessage(
+        new Error("New password should be different from the old password."),
+      ),
     ).toMatch(/haven't used/);
   });
 
@@ -53,7 +71,9 @@ describe("passwordResetErrorMessage", () => {
   });
 
   it("reports network failures and falls back to a generic message", () => {
-    expect(passwordResetErrorMessage(new TypeError("Failed to fetch"))).toMatch(/Can't reach the server/);
+    expect(passwordResetErrorMessage(new TypeError("Failed to fetch"))).toMatch(
+      /Can't reach the server/,
+    );
     expect(passwordResetErrorMessage(undefined)).toBe("Something went wrong. Please try again.");
   });
 });

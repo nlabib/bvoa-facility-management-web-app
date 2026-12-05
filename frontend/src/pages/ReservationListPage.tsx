@@ -14,7 +14,7 @@ import {
   updateReservationStatus,
 } from "../api/reservationApi";
 import type { Reservation, ReservationInput } from "../api/reservationApi";
-import { createGuest } from "../features/guests/guestApi";
+import { createGuest, GUEST_SEARCH_RESULT_LIMIT } from "../features/guests/guestApi";
 import { useGuestSearch } from "../features/guests/useGuests";
 
 const today = new Date().toISOString().slice(0, 10);
@@ -79,6 +79,7 @@ function SearchAndAdd({ onAddExisting, onCreate, listedGuestIds }: {
         </div>;
       })}
       {!result.isLoading && result.data?.length === 0 && <p className="px-3 py-2 text-sm text-gray-500">No matching profiles.</p>}
+      {result.data?.length === GUEST_SEARCH_RESULT_LIMIT && <p className="px-3 py-2 text-sm text-gray-500">Showing the first {GUEST_SEARCH_RESULT_LIMIT} matches. Type more of the name to narrow the list.</p>}
     </div>}
   </section>;
 }
@@ -153,7 +154,7 @@ export default function ReservationListPage() {
 
   return <main className="guest-list-print-root w-full p-6">
     <section className="hidden print:block"><h1 className="mb-4 text-2xl font-semibold">Guest List for {displayDate(serviceDate)}</h1>
-      <table className="w-full border-collapse text-left text-sm"><thead><tr><th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Notes</th></tr></thead><tbody>{list.data?.map((reservation) => <tr key={reservation.reservationId}><td>{reservation.requestedName}</td><td>{reservation.programCode}{reservation.lateArrivalReason ? ` · ${reservation.lateArrivalReason}` : ""}</td><td>{reservation.assignedBinLabel ?? "Unassigned"}</td><td>{reservation.status}</td><td>{reservation.notes || "—"}</td></tr>)}</tbody></table>
+      <table className="ui-table"><thead><tr><th>Name</th><th>Info</th><th>Bin</th><th>Status</th><th>Notes</th></tr></thead><tbody>{list.data?.map((reservation) => <tr key={reservation.reservationId}><td>{reservation.requestedName}</td><td>{reservation.programCode}{reservation.lateArrivalReason ? ` · ${reservation.lateArrivalReason}` : ""}</td><td>{reservation.assignedBinLabel ?? "Unassigned"}</td><td>{reservation.status}</td><td>{reservation.notes || "—"}</td></tr>)}</tbody></table>
     </section>
     <div className="guest-list-screen mb-6 flex flex-wrap items-center gap-3"><h1 className="text-2xl font-semibold">Guest List for {displayDate(serviceDate)}</h1>
       <button type="button" onClick={() => window.print()} className="print:hidden rounded border px-3 py-2 text-sm hover:bg-gray-50">Print list</button>
@@ -183,13 +184,13 @@ export default function ReservationListPage() {
             <td className="p-3"><button type="button" onClick={() => setRemovalCandidate(reservation)} className="rounded border border-red-300 px-2 py-1 text-red-700 hover:bg-red-50">Remove</button></td>
           </tr>
           {expanded === reservation.reservationId && <tr key={`${reservation.reservationId}-actions`} className="border-t bg-slate-50"><td colSpan={7} className="p-3"><div className="flex flex-wrap items-center gap-2">
-            {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list" }} className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none">Guest profile</Link> : <button disabled className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Guest profile</button>}
-            <button disabled title="Suspensions need a guest-discipline service" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Apply suspension</button>
-            <button disabled title="Verification letters are not implemented" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Third party verification</button>
-            <button disabled title="Emergency contacts are not implemented" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Emergency contacts</button>
-            <button disabled title="Intake surveys are not implemented" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Intake survey ✕</button>
-            <button disabled title="Profile merging is out of scope" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Merge</button>
-            <button disabled title="Open the guest profile to delete this guest" className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none text-gray-400">Delete Guest</button>
+            {reservation.listedGuestId ? <Link to="/guests/$guestId" params={{ guestId: String(reservation.listedGuestId) }} search={{ from: "guest-list" }} className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none">Guest profile</Link> : <button disabled className="ui-icon-placeholder">Guest profile</button>}
+            <button disabled title="Suspensions need a guest-discipline service" className="ui-icon-placeholder">Apply suspension</button>
+            <button disabled title="Verification letters are not implemented" className="ui-icon-placeholder">Third party verification</button>
+            <button disabled title="Emergency contacts are not implemented" className="ui-icon-placeholder">Emergency contacts</button>
+            <button disabled title="Intake surveys are not implemented" className="ui-icon-placeholder">Intake survey ✕</button>
+            <button disabled title="Profile merging is out of scope" className="ui-icon-placeholder">Merge</button>
+            <button disabled title="Open the guest profile to delete this guest" className="ui-icon-placeholder">Delete Guest</button>
             <button type="button" onClick={() => setEditing(editing === reservation.reservationId ? null : reservation.reservationId)} className="inline-flex h-11 items-center justify-center rounded border bg-white px-3 text-center leading-none">Edit list entry</button>
           </div>{editing === reservation.reservationId && <EditGuestListEntry reservation={reservation} onSubmit={(input) => edit.mutate({ id: reservation.reservationId, input: { requestedName: reservation.requestedName, programCode: input.programCode, lateArrivalReason: input.lateArrivalReason, notes: reservation.notes ?? "" } })} />}
           </td></tr>}
@@ -203,18 +204,18 @@ export default function ReservationListPage() {
           {saveNote.isError && <p className="mt-2 text-sm text-red-600">Could not save the note.</p>}</section>}
         {create.isError && <p className="mt-2 text-sm text-red-600">Could not add this guest to the list.</p>}</aside>
     </div>
-    {removalCandidate && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="remove-guest-title">
+    {removalCandidate && <div className="ui-dialog-backdrop ui-dialog-backdrop--subtle" role="dialog" aria-modal="true" aria-labelledby="remove-guest-title">
       <section className="w-full max-w-md rounded bg-white p-6 shadow-xl"><h2 id="remove-guest-title" className="text-lg font-semibold">Remove {removalCandidate.requestedName} from the Guest List?</h2>
         <p className="mt-3 text-sm text-gray-700">This removes the guest from the list for {displayDate(serviceDate)} and releases any assigned bin. The reservation record remains in history.</p>
         {remove.isError && <p className="mt-3 text-sm text-red-600">Could not remove this guest. Please try again.</p>}
-        <div className="mt-5 flex justify-end gap-3"><button type="button" disabled={remove.isPending} onClick={() => setRemovalCandidate(null)} className="rounded border px-3 py-2 text-sm hover:bg-gray-50">Cancel</button><button type="button" disabled={remove.isPending} onClick={confirmRemoval} className="rounded bg-red-700 px-3 py-2 text-sm text-white hover:bg-red-800 disabled:opacity-50">{remove.isPending ? "Removing…" : "Remove guest"}</button></div>
+        <div className="ui-dialog-actions"><button type="button" disabled={remove.isPending} onClick={() => setRemovalCandidate(null)} className="rounded border px-3 py-2 text-sm hover:bg-gray-50">Cancel</button><button type="button" disabled={remove.isPending} onClick={confirmRemoval} className="rounded bg-red-700 px-3 py-2 text-sm text-white hover:bg-red-800 disabled:opacity-50">{remove.isPending ? "Removing…" : "Remove guest"}</button></div>
       </section>
     </div>}
-    {statusChangeCandidate && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="status-change-title">
+    {statusChangeCandidate && <div className="ui-dialog-backdrop ui-dialog-backdrop--subtle" role="dialog" aria-modal="true" aria-labelledby="status-change-title">
       <section className="w-full max-w-md rounded bg-white p-6 shadow-xl"><h2 id="status-change-title" className="text-lg font-semibold">Change {statusChangeCandidate.reservation.requestedName} to {statusChangeCandidate.status}?</h2>
         <p className="mt-3 text-sm text-gray-700">This will unassign any selected bin and return the Bin field to “Select an option.”</p>
         {status.isError && <p className="mt-3 text-sm text-red-600">Could not change this status. Please try again.</p>}
-        <div className="mt-5 flex justify-end gap-3"><button type="button" disabled={status.isPending} onClick={() => setStatusChangeCandidate(null)} className="rounded border px-3 py-2 text-sm hover:bg-gray-50">Cancel</button><button type="button" disabled={status.isPending} onClick={confirmStatusChange} className="rounded bg-red-700 px-3 py-2 text-sm text-white hover:bg-red-800 disabled:opacity-50">{status.isPending ? "Changing…" : "Change status"}</button></div>
+        <div className="ui-dialog-actions"><button type="button" disabled={status.isPending} onClick={() => setStatusChangeCandidate(null)} className="rounded border px-3 py-2 text-sm hover:bg-gray-50">Cancel</button><button type="button" disabled={status.isPending} onClick={confirmStatusChange} className="rounded bg-red-700 px-3 py-2 text-sm text-white hover:bg-red-800 disabled:opacity-50">{status.isPending ? "Changing…" : "Change status"}</button></div>
       </section>
     </div>}
   </main>;

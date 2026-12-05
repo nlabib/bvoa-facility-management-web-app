@@ -51,13 +51,15 @@ export default function DeleteGuestModal({
           id="delete-guest-description"
           className="guest-dialog__copy"
         >
-          Are you sure you want to delete{" "}
-          <strong>{guestName}</strong>?
-          This action cannot be undone.
+          Are you sure you want to delete <strong>{guestName}</strong>? This action cannot be
+          undone.
         </p>
 
         {errorMessage && (
-          <p role="alert" className="guest-dialog__error">
+          <p
+            role="alert"
+            className="guest-dialog__error"
+          >
             {errorMessage}
           </p>
         )}

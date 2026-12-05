@@ -1,0 +1,17 @@
+.dashboard {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.dashboard > * + * {
+  margin-top: 0.5rem;
+}
+.dashboard h1 {
+  color: #0f172a;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+}
+.dashboard p {
+  color: #475569;
+}

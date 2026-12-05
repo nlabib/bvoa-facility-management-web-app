@@ -13,7 +13,7 @@ import LoginPage, { type LoginSearch } from "../pages/LoginPage";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
 import FacilitySelectionPage from "../pages/FacilitySelectionPage";
 import DashboardPage from "../pages/DashboardPage";
-import FacilityReportingPage from "../pages/FacilityReportingPage";
+import ReportingPage from "../pages/ReportingPage";
 import ActivityLogPage from "../pages/ActivityLogPage";
 import GuestSearchPage from "../pages/guest/GuestSearchPage";
 import GuestProfilePage from "../pages/guest/GuestProfilePage";
@@ -104,8 +104,8 @@ const dashboardRoute = createRoute({
 
 const reportingRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
-  path: "/reporting",
-  component: FacilityReportingPage,
+  path: "/reports",
+  component: ReportingPage,
 });
 
 const activityRoute = createRoute({
@@ -124,10 +124,21 @@ const guestProfileRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/guests/$guestId",
   component: GuestProfilePage,
-  validateSearch: (search: Record<string, unknown>): { from?: "guest-list"; tab?: "Suspension" | "Delete" } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    from?: "guest-list";
+    tab?: "Suspension" | "Delete" | "Guest Survey" | "Emergency Contacts";
+  } => ({
     from: search.from === "guest-list" ? "guest-list" : undefined,
     // Lets "Apply Suspension" buttons elsewhere open the profile on that tab.
-    tab: search.tab === "Suspension" || search.tab === "Delete" ? search.tab : undefined,
+    tab:
+      search.tab === "Suspension" ||
+      search.tab === "Delete" ||
+      search.tab === "Guest Survey" ||
+      search.tab === "Emergency Contacts"
+        ? search.tab
+        : undefined,
   }),
 });
 
@@ -188,11 +199,7 @@ const suspensionManagementRoute = createRoute({
 // Combine routes
 const routeTree = rootRoute.addChildren([
   indexRoute,
-  authLayoutRoute.addChildren([
-    loginRoute,
-    resetPasswordRoute,
-    facilitySelectionRoute,
-  ]),
+  authLayoutRoute.addChildren([loginRoute, resetPasswordRoute, facilitySelectionRoute]),
   mainLayoutRoute.addChildren([
     dashboardRoute,
     reportingRoute,

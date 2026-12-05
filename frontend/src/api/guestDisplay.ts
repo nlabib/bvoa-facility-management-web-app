@@ -8,7 +8,9 @@ export function formatGuestSearchName(guest: Guest) {
     guest.firstName?.trim(),
     middleInitial ? `${middleInitial}.` : undefined,
     guest.lastName?.trim(),
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
   const legacyName = guest.name?.trim();
 
   if (preferredName && legalName) return `“${preferredName}” — ${legalName}`;

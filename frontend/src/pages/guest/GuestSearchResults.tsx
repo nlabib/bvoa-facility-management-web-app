@@ -22,56 +22,124 @@ export default function GuestSearchResults({
     queryKey: ["suspensions", "active", guestIds],
     queryFn: () => getActiveSuspensions(guestIds),
   });
-  const suspensionByGuest = new Map((activeSuspensions.data ?? []).map((suspension) => [suspension.guestId, suspension]));
+  const suspensionByGuest = new Map(
+    (activeSuspensions.data ?? []).map((suspension) => [suspension.guestId, suspension]),
+  );
 
   return (
     <div className="guest-search-results">
       <table className="guest-search-results__table">
         <thead>
           <tr>
-            <th className="guest-search-results__id">ID</th><th>Guest Name</th><th className="guest-search-results__suspension">Active Suspension</th>
+            <th className="guest-search-results__id">ID</th>
+            <th>Guest Name</th>
+            <th className="guest-search-results__suspension">Active Suspension</th>
           </tr>
         </thead>
         <tbody>
-          {guests.map((guest) => <Fragment key={guest.id}>
-            <tr><td className="guest-search-results__id">{guest.id}</td><td>
-                <button
-                  type="button"
-                  onClick={() => onToggleGuest(guest.id)}
-                  aria-expanded={expandedGuestId === guest.id}
-                  className="guest-list-name-button"
-                >
-                  {formatGuestSearchName(guest)}
-                </button>
-              </td>
-              <td className="guest-search-results__suspension">
-                {suspensionByGuest.has(guest.id) ? (
-                  <span className="guest-search-results__suspension--active" title={suspensionByGuest.get(guest.id)!.reason}>
-                    Until {formatSuspensionDate(suspensionByGuest.get(guest.id)!.returnsOn)}
-                    <span className="guest-search-results__suspension-reason">{suspensionByGuest.get(guest.id)!.reason}</span>
-                  </span>
-                ) : activeSuspensions.isError ? <span className="guest-search-results__suspension--empty">Unavailable</span> : <span className="guest-search-results__suspension--empty">None</span>}
-              </td>
-            </tr>
-            {expandedGuestId === guest.id && <tr className="guest-list-expanded-row">
-              <td aria-hidden="true" className="w-24" />
-              <td colSpan={2} className="guest-list-expanded-cell">
-                <div className="guest-list-expanded-panel">
-                  <div className="guest-search-results__actions">
-                    <Link to="/guests/$guestId" params={{ guestId: String(guest.id) }} search={{ from: undefined }} className="guest-search-results__action">
-                      Guest Profile
-                    </Link>
-                    <Link to="/guests/$guestId" params={{ guestId: String(guest.id) }} search={{ tab: "Suspension" }} className="guest-search-results__action">Apply Suspension</Link>
-                    <button disabled title="Verification letters are not implemented" className="guest-search-results__action guest-search-results__action--disabled">Third Party Verification</button>
-                    <button disabled title="Emergency contacts are not implemented" className="guest-search-results__action guest-search-results__action--disabled">Emergency Contacts</button>
-                    <button disabled title="Intake surveys are not implemented" className="guest-search-results__action guest-search-results__action--disabled">Intake Survey ✕</button>
-                    <button disabled title="Profile merging is available from the profile page" className="guest-search-results__action guest-search-results__action--disabled">Merge</button>
-                    <Link to="/guests/$guestId" params={{ guestId: String(guest.id) }} search={{ tab: "Delete" }} className="guest-search-results__action guest-search-results__action--delete">Delete Guest</Link>
-                  </div>
-                </div>
-              </td>
-            </tr>}
-          </Fragment>)}
+          {guests.map((guest) => (
+            <Fragment key={guest.id}>
+              <tr>
+                <td className="guest-search-results__id">{guest.id}</td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() => onToggleGuest(guest.id)}
+                    aria-expanded={expandedGuestId === guest.id}
+                    className="guest-list-name-button"
+                  >
+                    {formatGuestSearchName(guest)}
+                  </button>
+                </td>
+                <td className="guest-search-results__suspension">
+                  {suspensionByGuest.has(guest.id) ? (
+                    <span
+                      className="guest-search-results__suspension--active"
+                      title={suspensionByGuest.get(guest.id)!.reason}
+                    >
+                      Until {formatSuspensionDate(suspensionByGuest.get(guest.id)!.returnsOn)}
+                      <span className="guest-search-results__suspension-reason">
+                        {suspensionByGuest.get(guest.id)!.reason}
+                      </span>
+                    </span>
+                  ) : activeSuspensions.isError ? (
+                    <span className="guest-search-results__suspension--empty">Unavailable</span>
+                  ) : (
+                    <span className="guest-search-results__suspension--empty">None</span>
+                  )}
+                </td>
+              </tr>
+              {expandedGuestId === guest.id && (
+                <tr className="guest-list-expanded-row">
+                  <td
+                    aria-hidden="true"
+                    className="w-24"
+                  />
+                  <td
+                    colSpan={2}
+                    className="guest-list-expanded-cell"
+                  >
+                    <div className="guest-list-expanded-panel">
+                      <div className="guest-search-results__actions">
+                        <Link
+                          to="/guests/$guestId"
+                          params={{ guestId: String(guest.id) }}
+                          search={{ from: undefined }}
+                          className="guest-search-results__action"
+                        >
+                          Guest Profile
+                        </Link>
+                        <Link
+                          to="/guests/$guestId"
+                          params={{ guestId: String(guest.id) }}
+                          search={{ tab: "Suspension" }}
+                          className="guest-search-results__action"
+                        >
+                          Apply Suspension
+                        </Link>
+                        <button
+                          disabled
+                          title="Verification letters are not implemented"
+                          className="guest-search-results__action guest-search-results__action--disabled"
+                        >
+                          Third Party Verification
+                        </button>
+                        <button
+                          disabled
+                          title="Emergency contacts are not implemented"
+                          className="guest-search-results__action guest-search-results__action--disabled"
+                        >
+                          Emergency Contacts
+                        </button>
+                        <button
+                          disabled
+                          title="Intake surveys are not implemented"
+                          className="guest-search-results__action guest-search-results__action--disabled"
+                        >
+                          Intake Survey ✕
+                        </button>
+                        <button
+                          disabled
+                          title="Profile merging is available from the profile page"
+                          className="guest-search-results__action guest-search-results__action--disabled"
+                        >
+                          Merge
+                        </button>
+                        <Link
+                          to="/guests/$guestId"
+                          params={{ guestId: String(guest.id) }}
+                          search={{ tab: "Delete" }}
+                          className="guest-search-results__action guest-search-results__action--delete"
+                        >
+                          Delete Guest
+                        </Link>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          ))}
         </tbody>
       </table>
     </div>

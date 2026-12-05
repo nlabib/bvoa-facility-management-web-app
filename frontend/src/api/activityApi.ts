@@ -1,12 +1,8 @@
 import { rpc } from "../services/rpc";
 
-/** Services and events staff record attendance for. */
-export const activityTypes = ["Shower", "Laundry", "Movie", "Art", "Dinner", "Breakfast"];
-
-/** Uses the staff-facing label while comparisons remain case-insensitive. */
+/** Activity names are stored as configured event names. */
 export function displayActivityType(activityType: string): string {
-  return activityTypes.find((type) => type.localeCompare(activityType, undefined, { sensitivity: "accent" }) === 0)
-    ?? activityType;
+  return activityType;
 }
 
 export interface ActivityRecord {
@@ -21,8 +17,16 @@ export interface ActivityRecord {
   recordedAt: string;
 }
 
-export function recordActivity(guestId: number, activityType: string, attendanceDate?: string): Promise<ActivityRecord> {
-  return rpc<ActivityRecord>("record_activity", { p_guest_id: guestId, p_activity_type: activityType, p_attendance_date: attendanceDate ?? null });
+export function recordActivity(
+  guestId: number,
+  activityType: string,
+  attendanceDate?: string,
+): Promise<ActivityRecord> {
+  return rpc<ActivityRecord>("record_activity", {
+    p_guest_id: guestId,
+    p_activity_type: activityType,
+    p_attendance_date: attendanceDate ?? null,
+  });
 }
 
 export function removeActivity(activityId: number): Promise<void> {
@@ -37,4 +41,8 @@ export function getActivitiesOn(date: string): Promise<ActivityRecord[]> {
 /** A guest's attendance history at this facility, most recent first. */
 export function getGuestActivities(guestId: number): Promise<ActivityRecord[]> {
   return rpc<ActivityRecord[]>("list_guest_activities", { p_guest_id: guestId });
+}
+
+export function guestHasAttendancePresence(guestId: number, date: string): Promise<boolean> {
+  return rpc<boolean>("guest_has_attendance_presence", { p_guest_id: guestId, p_date: date });
 }

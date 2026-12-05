@@ -6,6 +6,7 @@ export interface Reservation {
   requestedName: string;
   programCode: string;
   activeProgramIds: number[];
+  activeProgramNames: string[];
   lateArrivalReason: string | null;
   notes: string | null;
   status: string;
@@ -29,6 +30,8 @@ export interface StorageBinOption {
   id: number;
   label: number;
   available: boolean;
+  linensFresh: boolean | null;
+  lastUsedDate: string | null;
   programId: number | null;
   programName: string | null;
   programCode: string | null;
@@ -47,7 +50,10 @@ export function getReservations(serviceDate: string): Promise<Reservation[]> {
   return rpc<Reservation[]>("list_reservations", { p_service_date: serviceDate });
 }
 
-export function createReservation(serviceDate: string, input: ReservationInput): Promise<Reservation> {
+export function createReservation(
+  serviceDate: string,
+  input: ReservationInput,
+): Promise<Reservation> {
   return rpc<Reservation>("create_reservation", {
     p_service_date: serviceDate,
     p_requested_name: input.requestedName,
@@ -69,7 +75,9 @@ export function updateReservation(id: number, input: ReservationInput): Promise<
 }
 
 export function updateReservationStatus(id: number, status: string): Promise<void> {
-  return rpc<void>("update_reservation_status", { p_reservation_id: id, p_status: status }).then(() => undefined);
+  return rpc<void>("update_reservation_status", { p_reservation_id: id, p_status: status }).then(
+    () => undefined,
+  );
 }
 
 export function removeFromGuestList(id: number): Promise<void> {
@@ -81,5 +89,8 @@ export function getStorageBins(): Promise<StorageBinOption[]> {
 }
 
 export function updateReservationBin(id: number, storageBinId: number | null): Promise<void> {
-  return rpc<void>("update_reservation_bin", { p_reservation_id: id, p_storage_bin_id: storageBinId }).then(() => undefined);
+  return rpc<void>("update_reservation_bin", {
+    p_reservation_id: id,
+    p_storage_bin_id: storageBinId,
+  }).then(() => undefined);
 }

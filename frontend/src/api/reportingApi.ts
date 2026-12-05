@@ -22,6 +22,36 @@ export type FacilityReportingSummary = {
   activityCount: number;
   activityCountsByType: Record<string, number>;
   days: DailyReportingCount[];
+  daysInRange: number;
+  newGuestCount: number;
+  stayStatistics: Statistics;
+  ageStatistics: Statistics;
+  activityNightsByType: Record<string, number>;
+  genderBreakdown: Record<string, GenderBreakdown>;
+  stayDistribution: StayDistribution[];
+  returningGuestCohorts: ReturningGuestCohort[];
+  surveyOrigins: SurveyOrigin[];
+  suspensionFollowUp: SuspensionFollowUp;
+};
+
+export type Statistics = { mean: number | null; median: number | null; mode: number | null };
+export type GenderBreakdown = Statistics & {
+  unique_guests: number;
+  stay_count: number;
+  new_guest_count: number;
+  mean_stays: number | null;
+  median_stays: number | null;
+  mode_stays: number | null;
+  mean_age: number | null;
+  median_age: number | null;
+  mode_age: number | null;
+};
+export type StayDistribution = { bucket: string; guestCount: number; percentage: number };
+export type ReturningGuestCohort = { year: number; guestCount: number };
+export type SurveyOrigin = { county: string; state: string | null; guestCount: number };
+export type SuspensionFollowUp = {
+  guestsWhoseSuspensionEndedInRange: number;
+  guestsWithNoLaterStayByPeriodEnd: number;
 };
 
 export function getFacilityReportingSummary(startDate: string, endDate: string) {

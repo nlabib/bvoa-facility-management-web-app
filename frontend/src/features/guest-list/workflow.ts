@@ -4,16 +4,32 @@
  * still record breakfast attendance and early or late departures on it.
  */
 export function currentCalendarDate(now: Date = new Date()): string {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric",
-  }).formatToParts(now).map((part) => [part.type, Number(part.value)]));
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+    })
+      .formatToParts(now)
+      .map((part) => [part.type, Number(part.value)]),
+  );
   return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
 }
 
 export function currentServiceDate(now: Date = new Date()): string {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", hourCycle: "h23",
-  }).formatToParts(now).map((part) => [part.type, Number(part.value)]));
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      hourCycle: "h23",
+    })
+      .formatToParts(now)
+      .map((part) => [part.type, Number(part.value)]),
+  );
   const date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
   if (parts.hour < 12) date.setUTCDate(date.getUTCDate() - 1);
   return date.toISOString().slice(0, 10);
@@ -22,9 +38,22 @@ export function currentServiceDate(now: Date = new Date()): string {
 /** The current service date when the page loaded. */
 export const today = currentServiceDate();
 
-const terminalStatuses = ["NO_SHOW", "CANCELLED_EARLY", "CANCELLED_LATE", "LEFT_EARLY", "LEFT_LATE"];
+const terminalStatuses = [
+  "NO_SHOW",
+  "CANCELLED_EARLY",
+  "CANCELLED_LATE",
+  "LEFT_EARLY",
+  "LEFT_LATE",
+];
 export const selectableStatuses = ["CALLED_IN", "CHECKED_IN", "OVERFLOW", ...terminalStatuses];
-const binClearingStatuses = new Set(["CALLED_IN", "NO_SHOW", "CANCELLED_EARLY", "CANCELLED_LATE", "LEFT_EARLY", "LEFT_LATE"]);
+const binClearingStatuses = new Set([
+  "CALLED_IN",
+  "NO_SHOW",
+  "CANCELLED_EARLY",
+  "CANCELLED_LATE",
+  "LEFT_EARLY",
+  "LEFT_LATE",
+]);
 
 export function displayDate(value: string) {
   const [year, month, day] = value.split("-");
@@ -44,8 +73,11 @@ export function canSelectBin(status: string) {
 }
 
 export function formatStatus(status: string) {
-  return status.toLowerCase().split("_").map((word) =>
-    word.length === 0 ? word : `${word[0].toUpperCase()}${word.slice(1)}`).join("-");
+  return status
+    .toLowerCase()
+    .split("_")
+    .map((word) => (word.length === 0 ? word : `${word[0].toUpperCase()}${word.slice(1)}`))
+    .join("-");
 }
 
 export function formatLateArrivalReason(reason: string | null) {

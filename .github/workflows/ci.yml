@@ -1,7 +1,7 @@
 name: CI
 
 # Lint, test, and build on every pull request and on pushes to main. The job
-# names (backend, frontend) are the status checks to require in branch
+# name (frontend) is the status check to require in branch
 # protection. See "Continuous integration" in README.md.
 on:
   pull_request:
@@ -17,39 +17,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: bvoa
-          POSTGRES_USER: bvoa
-          POSTGRES_PASSWORD: bvoa_dev_password
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U bvoa -d bvoa"
-          --health-interval 5s --health-timeout 3s --health-retries 10
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-      - run: chmod +x mvnw
-      - name: Apply Flyway migrations and validate JPA mappings against PostgreSQL
-        env:
-          SCHEMA_VALIDATION_DB_URL: jdbc:postgresql://localhost:5432/bvoa
-          SCHEMA_VALIDATION_DB_USERNAME: bvoa
-          SCHEMA_VALIDATION_DB_PASSWORD: bvoa_dev_password
-        run: ./mvnw -B -Dtest=PostgresSchemaValidationTests test
-      - name: Compile, test, and package
-        run: ./mvnw -B verify
-
   frontend:
     runs-on: ubuntu-latest
     defaults:

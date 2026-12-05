@@ -8,14 +8,21 @@ import {
 } from "../api/facilityConfigurationApi";
 import { getAdminAccess } from "../api/adminAccessApi";
 import StaffRoleManagement from "./admin/StaffRoleManagement";
+import EventManagement from "./admin/EventManagement";
 import "./admin/admin.css";
 
 interface FormState {
   name: string;
   address: string;
   binCount: string;
-  dinnerCutoffTime: string;
-  suspensionRules: { key: number; reason: string; durationYears: string; durationMonths: string; durationDays: string; indefinite: boolean }[];
+  suspensionRules: {
+    key: number;
+    reason: string;
+    durationYears: string;
+    durationMonths: string;
+    durationDays: string;
+    indefinite: boolean;
+  }[];
 }
 
 function toForm(data: FacilityConfiguration): FormState {
@@ -23,7 +30,6 @@ function toForm(data: FacilityConfiguration): FormState {
     name: data.name,
     address: data.address ?? "",
     binCount: data.binCount != null ? String(data.binCount) : "",
-    dinnerCutoffTime: data.dinnerCutoffTime ?? "",
     suspensionRules: data.suspensionRules.map((rule, i) => ({
       key: i,
       reason: rule.reason,
@@ -50,12 +56,16 @@ function AdminConfigurationForm({
   const keyCounter = useRef(initial.suspensionRules.length);
   const [ruleToRemove, setRuleToRemove] = useState<number | null>(null);
 
-  function updateRule(index: number, field: "reason" | "durationYears" | "durationMonths" | "durationDays", value: string) {
+  function updateRule(
+    index: number,
+    field: "reason" | "durationYears" | "durationMonths" | "durationDays",
+    value: string,
+  ) {
     onEdit();
     setForm((prev) => ({
       ...prev,
       suspensionRules: prev.suspensionRules.map((rule, i) =>
-        i === index ? { ...rule, [field]: value } : rule
+        i === index ? { ...rule, [field]: value } : rule,
       ),
     }));
   }
@@ -74,7 +84,14 @@ function AdminConfigurationForm({
       ...prev,
       suspensionRules: [
         ...prev.suspensionRules,
-        { key: keyCounter.current++, reason: "", durationYears: "0", durationMonths: "0", durationDays: "0", indefinite: false },
+        {
+          key: keyCounter.current++,
+          reason: "",
+          durationYears: "0",
+          durationMonths: "0",
+          durationDays: "0",
+          indefinite: false,
+        },
       ],
     }));
   }
@@ -85,7 +102,7 @@ function AdminConfigurationForm({
       name: form.name.trim(),
       address: form.address.trim() || null,
       binCount: form.binCount === "" ? null : Number(form.binCount),
-      dinnerCutoffTime: form.dinnerCutoffTime === "" ? null : form.dinnerCutoffTime,
+      dinnerCutoffTime: null,
       suspensionRules: form.suspensionRules
         .filter((rule) => rule.reason.trim() !== "" || rule.durationDays !== "")
         .map((rule) => ({
@@ -101,12 +118,18 @@ function AdminConfigurationForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="admin-config-form">
+    <form
+      onSubmit={handleSubmit}
+      className="admin-config-form"
+    >
       <section className="admin-config-section">
         <h2 className="admin-config-section__title">Facility Configuration</h2>
         <div className="admin-config-grid">
           <div>
-            <label htmlFor="facility-name" className="admin-config-label">
+            <label
+              htmlFor="facility-name"
+              className="admin-config-label"
+            >
               Facility name
             </label>
             <input
@@ -114,24 +137,36 @@ function AdminConfigurationForm({
               type="text"
               required
               value={form.name}
-              onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, name: e.target.value })); }}
+              onChange={(e) => {
+                onEdit();
+                setForm((prev) => ({ ...prev, name: e.target.value }));
+              }}
               className="admin-config-input"
             />
           </div>
           <div>
-            <label htmlFor="facility-address" className="admin-config-label">
+            <label
+              htmlFor="facility-address"
+              className="admin-config-label"
+            >
               Address
             </label>
             <input
               id="facility-address"
               type="text"
               value={form.address}
-              onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, address: e.target.value })); }}
+              onChange={(e) => {
+                onEdit();
+                setForm((prev) => ({ ...prev, address: e.target.value }));
+              }}
               className="admin-config-input"
             />
           </div>
           <div>
-            <label htmlFor="facility-bin-count" className="admin-config-label">
+            <label
+              htmlFor="facility-bin-count"
+              className="admin-config-label"
+            >
               Number of storage bins
             </label>
             <input
@@ -140,19 +175,10 @@ function AdminConfigurationForm({
               min={0}
               max={1000}
               value={form.binCount}
-              onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, binCount: e.target.value })); }}
-              className="admin-config-input"
-            />
-          </div>
-          <div>
-            <label htmlFor="facility-dinner-cutoff" className="admin-config-label">
-              Dinner cutoff time
-            </label>
-            <input
-              id="facility-dinner-cutoff"
-              type="time"
-              value={form.dinnerCutoffTime}
-              onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, dinnerCutoffTime: e.target.value })); }}
+              onChange={(e) => {
+                onEdit();
+                setForm((prev) => ({ ...prev, binCount: e.target.value }));
+              }}
               className="admin-config-input"
             />
           </div>
@@ -162,7 +188,8 @@ function AdminConfigurationForm({
       <section className="admin-config-section">
         <h2 className="admin-config-section__title">Suspension Rules</h2>
         <p className="admin-config-section__description">
-          Standard suspension length for each kind of incident. Staff will see these when applying a suspension.
+          Standard suspension length for each kind of incident. Staff will see these when applying a
+          suspension.
         </p>
 
         {form.suspensionRules.length === 0 ? (
@@ -190,14 +217,53 @@ function AdminConfigurationForm({
                   </td>
                   <td>
                     <div className="admin-config-suspension-length">
-                      <input type="number" min={0} max={100} value={rule.durationYears} disabled={rule.indefinite} aria-label={`Suspension length in years ${index + 1}`} onChange={(e) => updateRule(index, "durationYears", e.target.value)} className="admin-config-rule-input admin-config-rule-input--duration" />
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={rule.durationYears}
+                        disabled={rule.indefinite}
+                        aria-label={`Suspension length in years ${index + 1}`}
+                        onChange={(e) => updateRule(index, "durationYears", e.target.value)}
+                        className="admin-config-rule-input admin-config-rule-input--duration"
+                      />
                       <span>years</span>
-                      <input type="number" min={0} max={1200} value={rule.durationMonths} disabled={rule.indefinite} aria-label={`Suspension length in months ${index + 1}`} onChange={(e) => updateRule(index, "durationMonths", e.target.value)} className="admin-config-rule-input admin-config-rule-input--duration" />
+                      <input
+                        type="number"
+                        min={0}
+                        max={1200}
+                        value={rule.durationMonths}
+                        disabled={rule.indefinite}
+                        aria-label={`Suspension length in months ${index + 1}`}
+                        onChange={(e) => updateRule(index, "durationMonths", e.target.value)}
+                        className="admin-config-rule-input admin-config-rule-input--duration"
+                      />
                       <span>months</span>
-                      <input type="number" min={0} max={36500} value={rule.durationDays} disabled={rule.indefinite} aria-label={`Suspension length in days ${index + 1}`} onChange={(e) => updateRule(index, "durationDays", e.target.value)} className="admin-config-rule-input admin-config-rule-input--duration" />
+                      <input
+                        type="number"
+                        min={0}
+                        max={36500}
+                        value={rule.durationDays}
+                        disabled={rule.indefinite}
+                        aria-label={`Suspension length in days ${index + 1}`}
+                        onChange={(e) => updateRule(index, "durationDays", e.target.value)}
+                        className="admin-config-rule-input admin-config-rule-input--duration"
+                      />
                       <span>days</span>
                       <label className="admin-config-suspension-indefinite">
-                        <input type="checkbox" checked={rule.indefinite} onChange={(e) => { onEdit(); setForm((prev) => ({ ...prev, suspensionRules: prev.suspensionRules.map((item, i) => i === index ? { ...item, indefinite: e.target.checked } : item) })); }} />
+                        <input
+                          type="checkbox"
+                          checked={rule.indefinite}
+                          onChange={(e) => {
+                            onEdit();
+                            setForm((prev) => ({
+                              ...prev,
+                              suspensionRules: prev.suspensionRules.map((item, i) =>
+                                i === index ? { ...item, indefinite: e.target.checked } : item,
+                              ),
+                            }));
+                          }}
+                        />
                         Indefinite
                       </label>
                     </div>
@@ -224,7 +290,6 @@ function AdminConfigurationForm({
         >
           Add rule
         </button>
-
       </section>
 
       <div className="admin-config-actions">
@@ -236,16 +301,46 @@ function AdminConfigurationForm({
           {isPending ? "Saving…" : "Save"}
         </button>
       </div>
-      {ruleToRemove !== null && <div className="admin-dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="remove-rule-title">
-        <section className="admin-dialog">
-          <h2 id="remove-rule-title" className="admin-dialog__title">Remove suspension rule?</h2>
-          <p className="admin-dialog__copy">This removes the rule from the pending facility configuration. Select Save to apply the change.</p>
-          <div className="admin-dialog__actions">
-            <button type="button" onClick={() => setRuleToRemove(null)} className="admin-dialog__button admin-dialog__button--cancel">Cancel</button>
-            <button type="button" onClick={() => { removeRule(ruleToRemove); setRuleToRemove(null); }} className="admin-dialog__button admin-dialog__button--remove">Remove rule</button>
-          </div>
-        </section>
-      </div>}
+      {ruleToRemove !== null && (
+        <div
+          className="admin-dialog-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="remove-rule-title"
+        >
+          <section className="admin-dialog">
+            <h2
+              id="remove-rule-title"
+              className="admin-dialog__title"
+            >
+              Remove suspension rule?
+            </h2>
+            <p className="admin-dialog__copy">
+              This removes the rule from the pending facility configuration. Select Save to apply
+              the change.
+            </p>
+            <div className="admin-dialog__actions">
+              <button
+                type="button"
+                onClick={() => setRuleToRemove(null)}
+                className="admin-dialog__button admin-dialog__button--cancel"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  removeRule(ruleToRemove);
+                  setRuleToRemove(null);
+                }}
+                className="admin-dialog__button admin-dialog__button--remove"
+              >
+                Remove rule
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </form>
   );
 }
@@ -269,6 +364,7 @@ export default function AdminPage() {
     mutationFn: updateFacilityConfiguration,
     onSuccess: (saved) => {
       queryClient.setQueryData(["facility-configuration"], saved);
+      queryClient.setQueryData(["suspension-rules"], saved.suspensionRules);
       setFormKey((k) => k + 1);
     },
   });
@@ -281,12 +377,20 @@ export default function AdminPage() {
     );
   }
 
-  if (access.isError || !access.data
-      || (!access.data.canConfigureFacility && !access.data.canManageStaff)) {
+  if (
+    access.isError ||
+    !access.data ||
+    (!access.data.canConfigureFacility && !access.data.canManageStaff)
+  ) {
     return (
       <main className="admin-page admin-page__stack">
         <h1 className="admin-page__title">Admin</h1>
-        <p role="alert" className="admin-page__error">You do not have permission to view administration tools.</p>
+        <p
+          role="alert"
+          className="admin-page__error"
+        >
+          You do not have permission to view administration tools.
+        </p>
       </main>
     );
   }
@@ -300,27 +404,49 @@ export default function AdminPage() {
 
       {access.data.canConfigureFacility && (
         <>
-        {configuration.isPending && <p className="admin-page__muted">Loading configuration…</p>}
-        {configuration.isError && <p role="alert" className="admin-page__error">
-          {axios.isAxiosError(configuration.error) && configuration.error.response?.status === 403
-            ? "You do not have permission to change facility settings."
-            : "Could not load the facility configuration."}
-        </p>}
-        {configuration.data && <>
-          <AdminConfigurationForm
-            key={formKey}
-            initial={configuration.data}
-            onSave={mutation.mutate}
-            onEdit={mutation.reset}
-            isPending={mutation.isPending}
-          />
-          {mutation.isSuccess && <p role="status" className="admin-page__success">Configuration saved.</p>}
-          {mutation.isError && <p role="alert" className="admin-page__error">
-            {axios.isAxiosError(mutation.error) && typeof mutation.error.response?.data?.message === "string"
-              ? mutation.error.response.data.message
-              : "Could not save the configuration."}
-          </p>}
-        </>}
+          {configuration.isPending && <p className="admin-page__muted">Loading configuration…</p>}
+          {configuration.isError && (
+            <p
+              role="alert"
+              className="admin-page__error"
+            >
+              {axios.isAxiosError(configuration.error) &&
+              configuration.error.response?.status === 403
+                ? "You do not have permission to change facility settings."
+                : "Could not load the facility configuration."}
+            </p>
+          )}
+          {configuration.data && (
+            <>
+              <AdminConfigurationForm
+                key={formKey}
+                initial={configuration.data}
+                onSave={mutation.mutate}
+                onEdit={mutation.reset}
+                isPending={mutation.isPending}
+              />
+              {mutation.isSuccess && (
+                <p
+                  role="status"
+                  className="admin-page__success"
+                >
+                  Configuration saved.
+                </p>
+              )}
+              {mutation.isError && (
+                <p
+                  role="alert"
+                  className="admin-page__error"
+                >
+                  {axios.isAxiosError(mutation.error) &&
+                  typeof mutation.error.response?.data?.message === "string"
+                    ? mutation.error.response.data.message
+                    : "Could not save the configuration."}
+                </p>
+              )}
+              <EventManagement />
+            </>
+          )}
         </>
       )}
       {access.data.canManageStaff && <StaffRoleManagement />}

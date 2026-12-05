@@ -32,11 +32,12 @@ export default function RoomsPage() {
   });
 
   const errorStatus = axios.isAxiosError(rooms.error) ? rooms.error.response?.status : undefined;
-  const errorMessage = errorStatus === 401
-    ? "Please sign in again to view rooms."
-    : errorStatus === 403
-      ? "You do not have permission to view rooms at this facility."
-      : "Could not load rooms.";
+  const errorMessage =
+    errorStatus === 401
+      ? "Please sign in again to view rooms."
+      : errorStatus === 403
+        ? "You do not have permission to view rooms at this facility."
+        : "Could not load rooms.";
 
   return (
     <main className="rooms-page">
@@ -58,19 +59,31 @@ export default function RoomsPage() {
       </header>
 
       {rooms.isPending && <p className="rooms-page__status">Loading rooms…</p>}
-      {rooms.isError && <p role="alert" className="rooms-page__error">{errorMessage}</p>}
-      {rooms.isSuccess && rooms.data.length === 0 && (
-        <p className="rooms-page__empty">
-          No rooms are configured for this facility.
+      {rooms.isError && (
+        <p
+          role="alert"
+          className="rooms-page__error"
+        >
+          {errorMessage}
         </p>
+      )}
+      {rooms.isSuccess && rooms.data.length === 0 && (
+        <p className="rooms-page__empty">No rooms are configured for this facility.</p>
       )}
       {rooms.isSuccess && rooms.data.length > 0 && (
         <div className="rooms-table-wrap">
           <table className="rooms-table">
             <thead>
               <tr>
-                <th scope="col" className="rooms-table__id">ID</th>
-                <th scope="col">Room</th><th scope="col">Gender</th><th scope="col">Capacity</th>
+                <th
+                  scope="col"
+                  className="rooms-table__id"
+                >
+                  ID
+                </th>
+                <th scope="col">Room</th>
+                <th scope="col">Gender</th>
+                <th scope="col">Capacity</th>
                 {access.data?.canConfigureFacility && <th scope="col">Actions</th>}
               </tr>
             </thead>
@@ -111,7 +124,13 @@ export default function RoomsPage() {
       )}
 
       {isCreateOpen && <RoomFormModal onClose={() => setIsCreateOpen(false)} />}
-      {roomToEdit && <RoomFormModal key={roomToEdit.id} room={roomToEdit} onClose={() => setRoomToEdit(null)} />}
+      {roomToEdit && (
+        <RoomFormModal
+          key={roomToEdit.id}
+          room={roomToEdit}
+          onClose={() => setRoomToEdit(null)}
+        />
+      )}
       {roomToDelete && (
         <div className="room-dialog-overlay">
           <section
@@ -120,14 +139,23 @@ export default function RoomsPage() {
             aria-labelledby="delete-room-title"
             className="room-dialog"
           >
-            <h2 id="delete-room-title" className="room-dialog__title">Delete {roomToDelete.name}?</h2>
+            <h2
+              id="delete-room-title"
+              className="room-dialog__title"
+            >
+              Delete {roomToDelete.name}?
+            </h2>
             <p className="room-dialog__copy">
-              This permanently deletes the room. Rooms with linked beds or guest stays cannot be deleted.
+              This permanently deletes the room. Rooms with linked beds or guest stays cannot be
+              deleted.
             </p>
             {removeRoom.isError && (
-              <p role="alert" className="room-dialog__copy room-modal__error">
+              <p
+                role="alert"
+                className="room-dialog__copy room-modal__error"
+              >
                 {axios.isAxiosError<{ message?: string }>(removeRoom.error)
-                  ? removeRoom.error.response?.data?.message ?? "Could not delete the room."
+                  ? (removeRoom.error.response?.data?.message ?? "Could not delete the room.")
                   : "Could not delete the room."}
               </p>
             )}
