@@ -13,6 +13,7 @@ import {
 import type { Reservation, ReservationInput } from "../../api/reservationApi";
 import { assignGuestToRoom, getRooms } from "../../api/roomApi";
 import { getAdminAccess } from "../../api/adminAccessApi";
+import { Printer } from "lucide-react";
 import { updateRoomAssignmentCache } from "../../hooks/roomAssignmentCache";
 import { GuestListSearch } from "./GuestListSearch";
 import { GuestListAttendancePanel } from "./GuestListAttendancePanel";
@@ -243,6 +244,7 @@ export default function GuestListPage() {
             onClick={() => window.print()}
             className="guest-list-print-button"
           >
+            <Printer size={16} aria-hidden="true" />
             {activities.isLoading ? "Loading event details…" : "Print list"}
           </button>
           <div className="guest-list-date-controls">

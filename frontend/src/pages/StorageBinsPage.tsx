@@ -1,4 +1,5 @@
 import axios from "axios";
+import { Printer } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAdminAccess } from "../api/adminAccessApi";
@@ -124,6 +125,7 @@ export default function StorageBinsPage() {
               onClick={() => window.print()}
               className="storage-bins-page__print"
             >
+              <Printer size={16} aria-hidden="true" />
               Print Linens to Wash{binsNeedingWash.length ? ` (${binsNeedingWash.length})` : ""}
             </button>
           </div>

@@ -16,6 +16,7 @@ import {
 } from "./workflow";
 import GuestProgramsPanel from "../programs/GuestProgramsPanel";
 import { roomGenderAllows } from "../../lib/gender";
+import GuestSuspensionDialog from "../../pages/guest/GuestSuspensionDialog";
 
 interface Props {
   reservations: Reservation[];
@@ -37,7 +38,7 @@ interface Props {
   onRequestRemoval: (reservation: Reservation) => void;
 }
 
-function displayGuestListName(reservation: Reservation) {
+export function displayGuestListName(reservation: Reservation) {
   if (!reservation.preferredName) return reservation.requestedName;
   return reservation.lastName
     ? `“${reservation.preferredName}” ${reservation.lastName}`
@@ -126,8 +127,8 @@ export function GuestListPrintTable({
               <td>
                 {reservation.assignedBinLabel ??
                   (reservation.lastAssignedBinLabel
-                    ? `Unassigned (last assigned: Bin ${reservation.lastAssignedBinLabel})`
-                    : "Unassigned")}
+                    ? `None (last assigned: Bin ${reservation.lastAssignedBinLabel})`
+                    : reservation.binSelectionMade ? "None" : "Not selected")}
               </td>
               <td>{reservation.assignedRoomName ?? "Unassigned"}</td>
               <td>{formatStatus(reservation.status)}</td>
@@ -238,6 +239,7 @@ export function GuestListTable({
   onRequestRemoval,
 }: Props) {
   const [programsGuestId, setProgramsGuestId] = useState<number | null>(null);
+  const [suspensionGuest, setSuspensionGuest] = useState<{ id: number; name: string } | null>(null);
   const activeGuestListDate = currentServiceDate();
   const guestIds = reservations.flatMap((reservation) =>
     reservation.listedGuestId === null ? [] : [reservation.listedGuestId],
@@ -290,7 +292,7 @@ export function GuestListTable({
                       )}
                     </span>
                     <span
-                      className={`guest-list-confirmation${showsCheckInConfirmation(reservation.status) ? "" : " guest-list-confirmation-placeholder"}`}
+                      className={`guest-list-confirmation${showsCheckInConfirmation(reservation.status) ? "" : " guest-list-confirmation-placeholder"}${showsCheckInConfirmation(reservation.status) && reservation.confirmationCount === 1 ? " guest-list-confirmation--pending" : ""}`}
                       aria-hidden={!showsCheckInConfirmation(reservation.status)}
                     >
                       {showsCheckInConfirmation(reservation.status)
@@ -328,7 +330,7 @@ export function GuestListTable({
                     >
                       Select
                     </option>
-                    <option value="unassigned">Unassigned</option>
+                    <option value="unassigned">None</option>
                     {bins
                       .filter(
                         (storageBin) =>
@@ -354,7 +356,7 @@ export function GuestListTable({
                   </select>
                   {!reservation.assignedBinId &&
                     (reservation.lastBinWasUnassigned ? (
-                      <span className="guest-list-last-bin">Last assigned: Unassigned</span>
+                      <span className="guest-list-last-bin">Last assigned: None</span>
                     ) : (
                       reservation.lastAssignedBinLabel != null && (
                         <span className="guest-list-last-bin">
@@ -481,14 +483,13 @@ export function GuestListTable({
                           </button>
                         )}
                         {reservation.listedGuestId ? (
-                          <Link
-                            to="/guests/$guestId"
-                            params={{ guestId: String(reservation.listedGuestId) }}
-                            search={{ from: "guest-list", tab: "Suspension" }}
+                          <button
+                            type="button"
+                            onClick={() => setSuspensionGuest({ id: reservation.listedGuestId!, name: displayGuestListName(reservation) })}
                             className="ui-compact-button"
                           >
                             Apply Suspension
-                          </Link>
+                          </button>
                         ) : (
                           <button
                             disabled
@@ -610,6 +611,7 @@ export function GuestListTable({
           ))}
         </tbody>
       </table>
+      {suspensionGuest && <GuestSuspensionDialog guestId={suspensionGuest.id} name={suspensionGuest.name} onClose={() => setSuspensionGuest(null)} />}
     </div>
   );
 }

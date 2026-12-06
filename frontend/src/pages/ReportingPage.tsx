@@ -104,7 +104,6 @@ function ReportingPage() {
   const facilities = useQuery({
     queryKey: ["accessible-facilities"],
     queryFn: listAccessibleFacilities,
-    enabled: isAdmin,
   });
   // Admins may report on any facility they can access; everyone else reports
   // on the facility selected for this session.
@@ -134,7 +133,7 @@ function ReportingPage() {
   const activeFacilityName = isAllFacilitiesReport
     ? "All facilities"
     : facilities.data?.find((facility) => facility.id === (activeFacilityId ?? sessionFacilityId))
-        ?.name;
+        ?.name ?? `Facility ${activeFacilityId ?? sessionFacilityId}`;
   const loadReport = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (startDate <= endDate && (!compareStart || compareStart <= compareEnd)) {
@@ -180,14 +179,14 @@ function ReportingPage() {
           type="button"
           onClick={() => window.print()}
           disabled={!data || report.isFetching || comparison.isFetching}
-          title={data ? "Print this report" : "Run a report first, then print it"}
+          title={data ? `Print report: ${activeFacilityName}` : "Run a report first, then print it"}
           className="report-print-button"
         >
           <Printer
             aria-hidden="true"
             className="report-print-button__icon"
           />
-          Print Report
+          {data ? `Print Report · ${activeFacilityName}` : "Print Report"}
         </button>
       </div>
       <form
