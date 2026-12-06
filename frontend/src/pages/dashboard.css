@@ -1,10 +1,8 @@
 .dashboard {
   width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
 }
 .dashboard > * + * {
-  margin-top: 2rem;
+  margin-top: 1.5rem;
 }
 .dashboard h1 {
   color: #0f172a;
@@ -20,6 +18,13 @@
 }
 .dashboard-primary > * + * {
   margin-top: 1.5rem;
+}
+.dashboard .ui-card {
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  background: #fff;
+  padding: 1rem;
+  box-shadow: none;
 }
 .dashboard-detail {
   font-size: 0.875rem;
@@ -72,12 +77,47 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.5rem 0.25rem;
+  padding: 0.75rem 0.25rem;
   font-size: 0.875rem;
+}
+.dashboard-guest-row + .dashboard-guest-row,
+.dashboard-detail-row + .dashboard-detail-row {
+  border-top: 1px solid #e5e7eb;
+}
+.dashboard-guest-link,
+.dashboard-suspend-button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  background: transparent;
+  padding: 0.375rem 0.75rem;
+  color: #1f2937;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.dashboard-guest-link:hover,
+.dashboard-suspend-button:hover {
+  background: #eff6ff;
+}
+.dashboard-guest-link {
+  color: #1d4ed8;
+  font-weight: 500;
+}
+.dashboard-guest-link:hover {
+  text-decoration: underline;
+}
+.dashboard-guest-link:focus-visible,
+.dashboard-suspend-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 .dashboard-guest-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.75rem;
 }
 .dashboard-bin {
@@ -98,10 +138,6 @@
 }
 @media (min-width: 1024px) {
   .dashboard-grid {
-    grid-template-columns: minmax(0, 32rem) 1fr;
-    gap: 2.5rem;
-  }
-  .dashboard-secondary {
-    gap: 2.5rem;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 }

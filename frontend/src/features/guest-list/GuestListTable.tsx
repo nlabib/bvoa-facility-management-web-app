@@ -89,18 +89,49 @@ function displayEventAttendance(reservation: Reservation, activities: ActivityRe
   return attendedEvents.join(", ") || "—";
 }
 
+function displayPrintedBin(reservation: Reservation, bins: StorageBinOption[]) {
+  if (reservation.assignedBinLabel != null) {
+    const bin = bins.find((item) => item.id === reservation.assignedBinId);
+    const program = bin?.programCode || bin?.programName;
+    return `Bin ${reservation.assignedBinLabel}${program ? ` · ${program}` : ""}`;
+  }
+  if (reservation.lastAssignedBinLabel != null) {
+    return `None (last assigned: Bin ${reservation.lastAssignedBinLabel})`;
+  }
+  return reservation.binSelectionMade ? "None" : "Not selected";
+}
+
 export function GuestListPrintTable({
   reservations,
   activities,
+  bins,
   title,
+  binSummary,
 }: {
   reservations: Reservation[];
   activities: ActivityRecord[];
+  bins: StorageBinOption[];
   title: string;
+  binSummary: {
+    vacant: number;
+    total: number;
+    programs: { id: number; name: string; vacant: number; total: number }[];
+  } | null;
 }) {
   return (
     <section className="hidden print:block">
       <h1 className="guest-list-print-title">{title}</h1>
+      <div className="guest-list-print-bins">
+        <strong>
+          Current vacant bins:{" "}
+          {binSummary ? `${binSummary.vacant} / ${binSummary.total}` : "Unavailable"}
+        </strong>
+        {binSummary?.programs.map((program) => (
+          <p key={program.id}>
+            {program.name}: {program.vacant} / {program.total} vacant
+          </p>
+        ))}
+      </div>
       <table className="ui-table">
         <thead>
           <tr>
@@ -118,12 +149,7 @@ export function GuestListPrintTable({
             <tr key={reservation.reservationId}>
               <td>{displayGuestListName(reservation)}</td>
               <td>{displayGuestListInfo(reservation)}</td>
-              <td>
-                {reservation.assignedBinLabel ??
-                  (reservation.lastAssignedBinLabel
-                    ? `None (last assigned: Bin ${reservation.lastAssignedBinLabel})`
-                    : reservation.binSelectionMade ? "None" : "Not selected")}
-              </td>
+              <td>{displayPrintedBin(reservation, bins)}</td>
               <td>{reservation.assignedRoomName ?? "Unassigned"}</td>
               <td>{formatStatus(reservation.status)}</td>
               <td>{displayEventAttendance(reservation, activities)}</td>
@@ -479,7 +505,12 @@ export function GuestListTable({
                         {reservation.listedGuestId ? (
                           <button
                             type="button"
-                            onClick={() => setSuspensionGuest({ id: reservation.listedGuestId!, name: displayGuestListName(reservation) })}
+                            onClick={() =>
+                              setSuspensionGuest({
+                                id: reservation.listedGuestId!,
+                                name: displayGuestListName(reservation),
+                              })
+                            }
                             className="ui-compact-button"
                           >
                             Apply Suspension
@@ -605,7 +636,13 @@ export function GuestListTable({
           ))}
         </tbody>
       </table>
-      {suspensionGuest && <GuestSuspensionDialog guestId={suspensionGuest.id} name={suspensionGuest.name} onClose={() => setSuspensionGuest(null)} />}
+      {suspensionGuest && (
+        <GuestSuspensionDialog
+          guestId={suspensionGuest.id}
+          name={suspensionGuest.name}
+          onClose={() => setSuspensionGuest(null)}
+        />
+      )}
     </div>
   );
 }

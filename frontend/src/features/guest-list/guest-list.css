@@ -735,3 +735,8 @@
   line-height: 2rem;
   font-weight: 600;
 }
+.guest-list-print-bins {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}

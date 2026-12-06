@@ -175,7 +175,7 @@ export default function DashboardPage() {
                         <Link
                           to="/guests/$guestId"
                           params={{ guestId: String(guestId) }}
-                          className="hover:underline"
+                          className="dashboard-guest-link"
                         >
                           {guestName(r)}
                         </Link>
@@ -199,7 +199,7 @@ export default function DashboardPage() {
                       {guestId != null && (
                         <button
                           type="button"
-                          className="ui-compact-button"
+                          className="dashboard-suspend-button"
                           onClick={() => setSuspensionGuest({ id: guestId, name: guestName(r) })}
                         >
                           Suspend
@@ -241,12 +241,7 @@ export default function DashboardPage() {
                   key={event.id}
                   className="dashboard-detail-row"
                 >
-                  <Link
-                    to="/activities"
-                    className="hover:underline"
-                  >
-                    {event.name}
-                  </Link>
+                  <span>{event.name}</span>
                   <span>
                     {event.scheduledTime ? event.scheduledTime.slice(0, 5) : "Manual attendance"}
                   </span>

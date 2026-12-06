@@ -233,7 +233,26 @@ export default function GuestListPage() {
       <GuestListPrintTable
         reservations={visibleReservations}
         activities={activities.data ?? []}
+        bins={binOptions}
         title={`Guest List for ${displayDate(serviceDate)}`}
+        binSummary={
+          bins.isPending
+            ? null
+            : bins.isError
+              ? null
+              : {
+                  vacant: binOptions.length - occupiedBins,
+                  total: binOptions.length,
+                  programs: [...programBinCounts.entries()]
+                    .sort((a, b) => a[1].name.localeCompare(b[1].name))
+                    .map(([id, counts]) => ({
+                      id,
+                      name: counts.name,
+                      vacant: counts.vacant,
+                      total: counts.occupied + counts.vacant,
+                    })),
+                }
+        }
       />
       <div className="guest-list-screen guest-list-grid">
         <div className="guest-list-toolbar">
@@ -244,7 +263,10 @@ export default function GuestListPage() {
             onClick={() => window.print()}
             className="guest-list-print-button"
           >
-            <Printer size={16} aria-hidden="true" />
+            <Printer
+              size={16}
+              aria-hidden="true"
+            />
             {activities.isLoading ? "Loading event details…" : "Print list"}
           </button>
           <div className="guest-list-date-controls">
