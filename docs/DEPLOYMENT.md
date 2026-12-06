@@ -177,7 +177,7 @@ new reset link) after changing these.
 ### Auth email delivery (custom SMTP)
 
 **Password-reset and sign-up confirmation emails are only delivered once custom
-SMTP is set up** (issue #105). Supabase's built-in email service is for demos:
+SMTP is set up**. Supabase's built-in email service is for demos:
 it refuses every address that isn't a member of the Supabase organization's team
 ("Email address not authorized") and sends at most 2 emails an hour. Staff
 outside the team never get the email, even though the app's request is correct.

@@ -77,7 +77,7 @@ describe("passwordResetErrorMessage", () => {
     expect(passwordResetErrorMessage(undefined)).toBe("Something went wrong. Please try again.");
   });
 
-  it("explains when Supabase can't send the reset email (#105)", () => {
+  it("explains when Supabase can't send the reset email", () => {
     expect(passwordResetErrorMessage(new Error("Email address not authorized"))).toMatch(
       /contact your administrator/,
     );
