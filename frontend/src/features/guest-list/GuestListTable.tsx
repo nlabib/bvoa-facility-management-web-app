@@ -17,6 +17,7 @@ import {
 import GuestProgramsPanel from "../programs/GuestProgramsPanel";
 import { roomGenderAllows } from "../../lib/gender";
 import GuestSuspensionDialog from "../../pages/guest/GuestSuspensionDialog";
+import { displayGuestListName } from "../../api/guestDisplay";
 
 interface Props {
   reservations: Reservation[];
@@ -36,13 +37,6 @@ interface Props {
   onSaveNotes: (reservation: Reservation, notes: string) => Promise<void>;
   onOpenAttendance: (reservation: Reservation) => void;
   onRequestRemoval: (reservation: Reservation) => void;
-}
-
-export function displayGuestListName(reservation: Reservation) {
-  if (!reservation.preferredName) return reservation.requestedName;
-  return reservation.lastName
-    ? `“${reservation.preferredName}” ${reservation.lastName}`
-    : `“${reservation.preferredName}”`;
 }
 
 function displayGuestListInfo(reservation: Reservation) {

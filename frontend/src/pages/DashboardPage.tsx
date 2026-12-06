@@ -8,7 +8,7 @@ import { getReservations, getStorageBins, type Reservation } from "../api/reserv
 import { getActiveAttendanceEvents } from "../api/eventApi";
 import { currentServiceDate } from "../features/guest-list/workflow";
 import GuestSuspensionDialog from "./guest/GuestSuspensionDialog";
-import { displayGuestListName } from "../features/guest-list/GuestListTable";
+import { displayGuestListName } from "../api/guestDisplay";
 import { getActiveSuspensions } from "../api/suspensionApi";
 import "../features/guest-list/guest-list.css";
 import "./dashboard.css";
