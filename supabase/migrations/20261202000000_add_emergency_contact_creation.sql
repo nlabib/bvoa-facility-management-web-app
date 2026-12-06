@@ -1,4 +1,4 @@
--- Issue #100: let authorized staff record contacts from a guest profile.
+-- Let authorized staff record contacts from a guest profile.
 CREATE OR REPLACE FUNCTION create_emergency_contact(
     p_facility_id bigint,
     p_guest_id bigint,
