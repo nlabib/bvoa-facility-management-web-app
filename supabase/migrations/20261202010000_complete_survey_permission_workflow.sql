@@ -1,4 +1,4 @@
--- Issue #112: administration and confidential response review are different
+-- Administration and confidential response review are different
 -- permissions. Reviewers can correct responses they are allowed to inspect;
 -- administering alone never reveals an earlier response.
 UPDATE permissions

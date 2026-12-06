@@ -70,9 +70,11 @@ function toGuestPage(response: PageResponse<Guest>): GuestPage {
 }
 
 /** Lists guests, or searches them when a name is given; the API allows up to 100 per page. */
-export function getGuestPage(name: string | null, page: number, size: number): Promise<GuestPage> {
+export function getGuestPage(name: string | null, page: number, size: number, suspendedOnly = false): Promise<GuestPage> {
   const call =
-    name === null
+    suspendedOnly
+      ? rpc<PageResponse<Guest>>("search_suspended_guests", { p_name: name, p_page: page, p_size: size })
+      : name === null
       ? rpc<PageResponse<Guest>>("list_guests", {
           p_facility_id: facilityId,
           p_page: page,
