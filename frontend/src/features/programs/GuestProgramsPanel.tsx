@@ -11,6 +11,7 @@ import {
 } from "./programApi";
 import { currentServiceDate } from "../guest-list/workflow";
 import "./guest-programs.css";
+import { formatDate } from "../../lib/dates";
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<{ message?: string }>(error)) {
@@ -124,7 +125,8 @@ export default function GuestProgramsPanel({ guestId }: { guestId: number }) {
               <div>
                 <p className="font-medium text-gray-900">{participation.programName}</p>
                 <p className="text-sm text-gray-600">
-                  {participation.startedOn} – {participation.endedOn ?? "Ongoing"}
+                  {formatDate(participation.startedOn)} –{" "}
+                  {formatDate(participation.endedOn, "Ongoing")}
                   {participation.active
                     ? " · Active"
                     : participation.endedOn

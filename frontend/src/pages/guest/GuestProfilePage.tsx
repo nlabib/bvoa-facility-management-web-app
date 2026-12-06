@@ -20,6 +20,7 @@ import GuestStayHistory from "./GuestStayHistory";
 import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
 import EmergencyContactsPanel from "./EmergencyContactsPanel";
 import { getSurveyPermissions } from "../../api/surveyApi";
+import { formatDate } from "../../lib/dates";
 import "./guest-profile.css";
 
 export default function GuestProfilePage() {
@@ -175,7 +176,9 @@ export default function GuestProfilePage() {
             </div>
             <div>
               <p className="guest-profile-details__label">Date of birth</p>
-              <p className="guest-profile-details__value">{guest.dateOfBirth ?? "Not recorded"}</p>
+              <p className="guest-profile-details__value">
+                {formatDate(guest.dateOfBirth, "Not recorded")}
+              </p>
             </div>
             <div>
               <p className="guest-profile-details__label">Gender</p>

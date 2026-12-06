@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { formatDate, formatTime } from "../../lib/dates";
 import { displayActivityType, getGuestActivities } from "../../api/activityApi";
 
 export default function GuestAttendanceHistory({ guestId }: { guestId: number }) {
@@ -47,8 +48,8 @@ export default function GuestAttendanceHistory({ guestId }: { guestId: number })
                 <tbody>
                   {recentActivities.map((a) => (
                     <tr key={a.id}>
-                      <td>{a.recordedAt.slice(0, 10)}</td>
-                      <td>{a.recordedAt.slice(11, 16)}</td>
+                      <td>{formatDate(a.recordedAt)}</td>
+                      <td>{formatTime(a.recordedAt)}</td>
                       <td>{displayActivityType(a.activityType)}</td>
                     </tr>
                   ))}
