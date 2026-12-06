@@ -1,4 +1,3 @@
--- The Spring Boot API connects as postgres, which bypasses RLS.
 -- Enabling RLS with no policies blocks these tables from the public REST API.
 ALTER TABLE facility ENABLE ROW LEVEL SECURITY;
 ALTER TABLE facility_settings ENABLE ROW LEVEL SECURITY;

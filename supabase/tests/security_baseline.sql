@@ -1,10 +1,10 @@
--- Issue #116: the Supabase security rules that replace the Java API's.
+-- Verify the Supabase security rules.
 --
 -- The checks need Supabase's API roles (anon, authenticated) and their default
 -- privileges, so CI runs this file in the "gateway" job against a real local
--- Supabase. On plain PostgreSQL (the "validate" job) it skips itself. Each
--- check names the Java behaviour it replaces; docs/SECURITY_REVIEW.md has the
--- full comparison.
+-- Supabase. On plain PostgreSQL (the "validate" job) it skips itself. The
+-- authentication, schema, deployment, and testing guides describe the security
+-- model and release procedures.
 
 DO $$
 DECLARE
@@ -16,8 +16,8 @@ BEGIN
         RETURN;
     END IF;
 
-    -- Java: clients could not query tables at all. Supabase: every table has
-    -- row-level security and no policies, so the REST API returns nothing.
+    -- Every table has row-level security and no policies, so the REST API
+    -- returns no rows to client roles.
     SELECT string_agg(c.relname, ', ' ORDER BY c.relname) INTO v_problem
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relrowsecurity;
@@ -40,7 +40,7 @@ BEGIN
         RAISE EXCEPTION 'Views readable through the REST API: %', v_problem;
     END IF;
 
-    -- Java: only /actuator/health was public; everything else needed sign-in.
+    -- Anonymous clients cannot execute public-schema functions.
     SELECT string_agg(p.proname, ', ' ORDER BY p.proname) INTO v_problem
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND has_function_privilege('anon', p.oid, 'EXECUTE');
@@ -48,7 +48,7 @@ BEGIN
         RAISE EXCEPTION 'Functions callable without signing in: %', v_problem;
     END IF;
 
-    -- Java: internal service methods were not endpoints.
+    -- Internal helpers and trigger functions are not client endpoints.
     SELECT string_agg(p.proname, ', ' ORDER BY p.proname) INTO v_problem
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
@@ -58,9 +58,8 @@ BEGIN
         RAISE EXCEPTION 'Internal helpers callable by signed-in users: %', v_problem;
     END IF;
 
-    -- Java: every endpoint resolved the signed-in staff member and checked a
-    -- facility permission first. Supabase: every function a signed-in user can
-    -- call runs as SECURITY DEFINER with a fixed search_path and does the same.
+    -- Callable functions run as SECURITY DEFINER with a fixed search_path and
+    -- resolve the staff member or check permissions.
     SELECT string_agg(p.proname, ', ' ORDER BY p.proname) INTO v_problem
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
@@ -82,9 +81,8 @@ BEGIN
         RAISE EXCEPTION 'SECURITY DEFINER functions without a fixed search_path: %', v_problem;
     END IF;
 
-    -- Java @PreAuthorize permission for each endpoint, and the function that
-    -- replaced it. Every overload must check the same permission.
-    WITH java(function_name, permission_code) AS (VALUES
+    -- Each listed function and every overload must check its required permission.
+    WITH required_permissions(function_name, permission_code) AS (VALUES
         ('record_activity', 'ACTIVITY_CREATE'), ('remove_activity', 'ACTIVITY_CREATE'),
         ('list_activities_on', 'GUEST_READ'), ('list_guest_activities', 'GUEST_READ'),
         ('get_facility_configuration', 'FACILITY_CONFIGURE'), ('update_facility_configuration', 'FACILITY_CONFIGURE'),
@@ -106,16 +104,16 @@ BEGIN
         ('update_facility_staff_roles', 'STAFF_ROLE_MANAGE'), ('remove_staff_from_facility', 'STAFF_ROLE_MANAGE'),
         ('list_storage_bin_inventory', 'STORAGE_BIN_MANAGE'), ('mark_storage_bin_clean', 'STORAGE_BIN_MANAGE')
     )
-    SELECT string_agg(java.function_name || ' (' || java.permission_code || ')', ', ' ORDER BY java.function_name)
+    SELECT string_agg(required_permissions.function_name || ' (' || required_permissions.permission_code || ')', ', ' ORDER BY required_permissions.function_name)
     INTO v_problem
-    FROM java
-    WHERE NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.proname = java.function_name)
+    FROM required_permissions
+    WHERE NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.proname = required_permissions.function_name)
        OR EXISTS (
             SELECT 1 FROM pg_proc p
-            WHERE p.proname = java.function_name
-              AND p.prosrc !~ ('(bvoa_require_permission|bvoa_has_permission)\s*\([^;]*''' || java.permission_code || ''''));
+            WHERE p.proname = required_permissions.function_name
+              AND p.prosrc !~ ('(bvoa_require_permission|bvoa_has_permission)\s*\([^;]*''' || required_permissions.permission_code || ''''));
     IF v_problem IS NOT NULL THEN
-        RAISE EXCEPTION 'Functions missing or not checking the Java endpoint permission: %', v_problem;
+        RAISE EXCEPTION 'Functions missing or not checking the required permission: %', v_problem;
     END IF;
 
     -- Functions added by later migrations must not become callable without

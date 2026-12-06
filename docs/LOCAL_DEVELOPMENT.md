@@ -4,9 +4,9 @@ This guide starts the whole app on your own computer: the React frontend plus
 a private copy of Supabase (Postgres, Auth and the API the browser calls). Your
 local database is empty, separate from the hosted one, and safe to break.
 
-The app no longer needs the Java server. The browser signs in with Supabase
-Auth and calls database functions with `supabase.rpc()`; see
-[DEPLOYMENT.md](DEPLOYMENT.md) for how the same pieces run in production.
+The browser signs in with Supabase Auth and calls database functions with
+`supabase.rpc()`. See [DEPLOYMENT.md](DEPLOYMENT.md) for how these components
+run in production.
 
 ```mermaid
 flowchart LR
@@ -28,8 +28,7 @@ flowchart LR
 - **Windows:** `winget install OpenJS.NodeJS.LTS Git.Git Docker.DockerDesktop`, then restart the terminal. Docker Desktop needs WSL 2, which its installer sets up.
 
 You do not install the Supabase CLI separately: every command below runs it
-with `npx supabase@2`, which downloads it on first use. You do not need Java
-unless you work on the legacy backend ([last section](#optional-the-legacy-java-backend)).
+with `npx supabase@2`, which downloads it on first use.
 
 ## 2. Get the code
 
@@ -90,8 +89,7 @@ VITE_FACILITY_ID=1
 ```
 
 Compare them with what `supabase start` printed and change them in `.env` if
-yours differ. These are local-only values, not secrets. The other variables in
-the file are for the legacy Java backend and can stay as they are.
+yours differ. These are local-only values, not secrets.
 
 ## 5. Start the frontend
 
@@ -143,8 +141,12 @@ afterwards.
    and the browser reaches data only through `SECURITY DEFINER` functions that
    call `bvoa_require_permission(...)` first and are granted to
    `authenticated` (follow `20261031000000_move_api_into_supabase_functions.sql`).
+   Set a fixed `search_path`, revoke `EXECUTE` from `PUBLIC` and `anon`, and
+   never grant client access to internal `bvoa_*` helpers or trigger functions.
 3. Run `npx supabase@2 db reset` to apply all migrations from scratch and test
-   the change in the app.
+   the change in the app. Run the relevant SQL regression suite. The gateway
+   CI job also runs `supabase/tests/security_baseline.sql` against local
+   Supabase to catch RLS and function-grant regressions.
 4. Never edit a migration that is already on `main`; add a new one instead.
 
 Merging a migration does **not** change the hosted database. See

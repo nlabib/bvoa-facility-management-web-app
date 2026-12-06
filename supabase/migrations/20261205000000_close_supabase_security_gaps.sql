@@ -1,11 +1,8 @@
--- Issue #116: make the Supabase setup at least as strict as the retired Java API.
+-- Protect the Supabase database access boundary.
 --
--- The Java API exposed only /api/** to signed-in staff, and every endpoint
--- checked a facility permission before touching data. Internal helpers were
--- plain Java methods that no client could call. On Supabase the same rules
--- rely on three things: row-level security on every table (with no policies),
--- no function executable by the anonymous role, and signed-in users executing
--- only the endpoint functions that check permissions themselves.
+-- Access controls rely on row-level security without policies on every table,
+-- no function execution by the anonymous role, and permission checks in the
+-- endpoint functions available to signed-in users.
 --
 -- A review against a database with Supabase's default privileges found:
 --   1. facility_events was created without row-level security, so Supabase's

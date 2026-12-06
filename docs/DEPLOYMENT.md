@@ -36,14 +36,13 @@ sequenceDiagram
 
 - Vercel only serves files. Once the page is loaded, the browser talks to
   Supabase directly; Vercel never sees guest data.
-- Every call goes to a `SECURITY DEFINER` function in
-  `20261031000000_move_api_into_supabase_functions.sql`. Each one is a
-  translation of a former Spring Boot endpoint and checks the caller's facility
-  permission first (`bvoa_require_permission`) using the roles, permissions and
-  per-user overrides in the database.
-- Every table has row-level security with no policies, and only those
-  functions are executable by signed-in users, so the public key in the browser
-  cannot read tables directly.
+- Calls go to `SECURITY DEFINER` functions defined in the migrations. Facility
+  endpoints check the caller's permission using database roles, permissions and
+  per-user overrides.
+- Every application table has row-level security with no client-facing
+  policies, so the public key in the browser cannot read tables directly.
+  Signed-in users can execute the granted endpoint functions, but not internal
+  helpers or trigger functions.
 - Anyone can create a Supabase account, but a new staff account has no roles
   and every function returns 403 until an administrator approves it on the
   Admin page. See [AUTHENTICATION_AND_AUTHORIZATION.md](AUTHENTICATION_AND_AUTHORIZATION.md).
@@ -141,6 +140,7 @@ variable: it would be published to every visitor.
 | Site URL | Authentication > URL Configuration | `https://bvoa-facility-management-web-app.vercel.app` |
 | Redirect URLs | same page | see [Auth email links](#auth-email-links) |
 | Email confirmation | Authentication > Providers > Email | On: new staff confirm their email before signing in |
+| Password protection | Authentication > Passwords | Keep leaked-password protection and an appropriate minimum password length enabled |
 | Database password, secret keys | Project Settings > Database / API Keys | Only for people applying migrations; never commit or share in chat |
 
 ### Auth email links
@@ -206,6 +206,15 @@ later; prefer `db push`.
 Order matters when a frontend change calls a new function: apply the migration
 just before or right after merging, so production is never running code that
 calls a function the database doesn't have yet.
+
+### Security checks after a database release
+
+After applying a migration, sign in to the live app and check the affected
+pages and workflows. Then run the Supabase Dashboard's **Advisors → Security**
+check; it should not report RLS or public-function exposure warnings for the
+`public` schema. Confirm email verification remains enabled: staff accounts
+are matched by email, so disabling it could allow an unverified sign-up to
+claim an approved staff address first.
 
 ## Rolling back
 
