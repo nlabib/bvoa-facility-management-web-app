@@ -16,6 +16,7 @@ import GuestAttendanceHistory from "./GuestAttendanceHistory";
 import GuestSuspensionsPanel from "./GuestSuspensionsPanel";
 import GuestProfileHeader from "./GuestProfileHeader";
 import GuestSurveyPanel from "./GuestSurveyPanel";
+import VerificationLetterPanel from "./VerificationLetterPanel";
 import GuestDocumentsPanel from "./GuestDocumentsPanel";
 import GuestStayHistory from "./GuestStayHistory";
 import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
@@ -267,9 +268,7 @@ export default function GuestProfilePage() {
       )}
 
       {visibleTab === "Third Party Verification Letter" && (
-        <div className="ui-panel guest-profile-placeholder">
-          This section is reserved for the next approved workflow.
-        </div>
+        <VerificationLetterPanel guestId={guest.id} />
       )}
 
       {visibleTab === "Delete" && (
