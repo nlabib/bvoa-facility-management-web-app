@@ -67,16 +67,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media print {
-  .report-print-period {
-    display: block;
-  }
-  .report-filters,
-  .report-print-button,
-  .report-error {
-    display: none;
-  }
-}
 .report-print-period {
   display: none;
   margin-top: 0.25rem;
@@ -103,6 +93,16 @@
 .report-print-button__icon {
   width: 1rem;
   height: 1rem;
+}
+@media print {
+  .report-print-period {
+    display: block;
+  }
+  .report-filters,
+  .report-print-button,
+  .report-error {
+    display: none;
+  }
 }
 .report-submit {
   border-radius: 0.25rem;
