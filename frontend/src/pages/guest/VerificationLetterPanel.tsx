@@ -1,135 +1,76 @@
-import { useId, useState } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "lucide-react";
-
-import {
-  formatLetterDate,
-  formatStayPeriod,
-  getVerificationLetter,
-  nightsLabel,
-  type VerificationLetter,
-} from "../../api/verificationLetterApi";
+import { formatLetterDate, formatStayPeriod, getVerificationLetter } from "../../api/verificationLetterApi";
 import "./verification-letter.css";
 
-function todayInEastern(): string {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-}
+const dataCoverageNote = "The above information represents data from December 12, 2026 to present.";
 
-function LetterBody({ letter }: { letter: VerificationLetter }) {
-  const range = letter.from
-    ? `between ${formatLetterDate(letter.from)} and ${formatLetterDate(letter.to)}`
-    : `through ${formatLetterDate(letter.to)}`;
-  const born = letter.dateOfBirth ? ` (date of birth ${formatLetterDate(letter.dateOfBirth)})` : "";
-
-  return (
-    <article className="verification-letter">
-      <header className="verification-letter__letterhead">
-        <p className="verification-letter__facility">{letter.facilityName}</p>
-        {letter.facilityAddress && <p>{letter.facilityAddress}</p>}
-      </header>
-      <p>{formatLetterDate(letter.issuedOn)}</p>
-      <p>To whom it may concern:</p>
-      {letter.totalNights > 0 ? (
-        <>
-          <p>
-            This letter verifies that <strong>{letter.guestName}</strong>
-            {born} stayed overnight at {letter.facilityName} for{" "}
-            <strong>{nightsLabel(letter.totalNights)}</strong> {range}. Their first recorded night
-            in this period was {formatLetterDate(letter.firstNight!)} and their most recent was{" "}
-            {formatLetterDate(letter.lastNight!)}.
-          </p>
-          <p>Nights stayed:</p>
-          <ul className="verification-letter__periods">
-            {letter.periods.map((period) => (
-              <li key={period.from}>{formatStayPeriod(period)}</li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p>
-          Our records show no overnight stays at {letter.facilityName} for{" "}
-          <strong>{letter.guestName}</strong>
-          {born} {range}.
-        </p>
-      )}
-      <p>These dates come from the shelter's nightly check-in records.</p>
-      <div className="verification-letter__signature">
-        <p>Sincerely,</p>
-        <p className="verification-letter__line">Signature</p>
-        <p className="verification-letter__line">Name and title</p>
-        <p className="verification-letter__line">Phone or email</p>
-      </div>
-      <p className="verification-letter__footer">
-        Prepared by {letter.issuedBy} on {formatLetterDate(letter.issuedOn)} · Guest ID{" "}
-        {letter.guestId}
-      </p>
-    </article>
-  );
+function numericDate(value: string | null): string {
+  if (!value) return "not available";
+  const [year, month, day] = value.split("-");
+  return `${month}/${day}/${year}`;
 }
 
 export default function VerificationLetterPanel({ guestId }: { guestId: number }) {
   const ids = useId();
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState(todayInEastern);
-  const invalidRange = from !== "" && to !== "" && from > to;
+  const [email, setEmail] = useState("");
+  const [agency, setAgency] = useState("");
   const letter = useQuery({
-    queryKey: ["verification-letter", guestId, from, to],
-    queryFn: () => getVerificationLetter(guestId, from, to),
-    enabled: !invalidRange,
+    queryKey: ["verification-letter", guestId],
+    queryFn: () => getVerificationLetter(guestId, null, null),
   });
 
-  return (
-    <div className="ui-panel verification-letter-panel">
-      <div className="verification-letter-panel__controls">
-        <div>
-          <h2 className="verification-letter-panel__title">Third Party Verification Letter</h2>
-          <p className="verification-letter-panel__hint">
-            A printable letter confirming the nights this guest stayed here, for housing programs,
-            benefits offices or employers. Leave "From" blank to include every stay.
-          </p>
-        </div>
-        <div className="verification-letter-panel__fields">
-          <label htmlFor={`${ids}-from`}>
-            From
-            <input
-              id={`${ids}-from`}
-              type="date"
-              value={from}
-              max={to || undefined}
-              onChange={(event) => setFrom(event.target.value)}
-            />
-          </label>
-          <label htmlFor={`${ids}-to`}>
-            To
-            <input
-              id={`${ids}-to`}
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={(event) => setTo(event.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            disabled={!letter.data || invalidRange}
-            className="verification-letter-panel__print"
-          >
-            <Printer size={16} />
-            Print letter
-          </button>
-        </div>
-      </div>
+  function emailLetter(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!letter.data) return;
+    const data = letter.data;
+    const salutation = agency.trim() || "Agency Name";
+    const history = data.periods.length
+      ? data.periods.map((period) => formatStayPeriod(period)).join("\n")
+      : "No recorded stays.";
+    const body = [
+      `To whom it may concern at ${salutation},`,
+      data.totalNights > 0
+        ? `${data.guestName} has been a guest of Bigger Vision ${data.totalNights} time(s). Their first instance as a guest was ${numericDate(data.firstNight)} and last instance was ${numericDate(data.lastNight)}. A list of all stays is included below.`
+        : `There are no recorded stays at Bigger Vision for ${data.guestName}.`,
+      "Bigger Vision's guests are provided evening and morning meals, showers and laundry services, along with personal hygiene and laundry products, and a bed each day they stay with us.",
+      `Note: ${dataCoverageNote}`,
+      "Sincerely,\nAndrew Wilkin\nExecutive Director\nBigger Vision of Athens\ndirector@bvoa.org\n(706) 621-6611 ext. 9",
+      `List of stays\n${history}`,
+    ].join("\n\n");
+    window.location.href = `mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent("Third Party Verification Letter")}&body=${encodeURIComponent(body)}`;
+  }
 
-      {invalidRange ? (
-        <p
-          role="alert"
-          className="verification-letter-panel__error"
+  return (
+    <div className="verification-letter-panel">
+      <form
+        className="verification-letter-panel__email"
+        onSubmit={emailLetter}
+      >
+        <label htmlFor={`${ids}-email`}>Recipient email</label>
+        <input
+          id={`${ids}-email`}
+          type="email"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          placeholder="name@agency.org"
+        />
+        <button
+          type="submit"
+          disabled={!letter.data}
         >
-          "From" must be on or before "To".
-        </p>
-      ) : letter.isPending ? (
+          Email Letter
+        </button>
+        <button type="button" disabled={!letter.data} onClick={() => window.print()}>
+          Save as PDF
+        </button>
+      </form>
+      <p className="verification-letter-panel__hint">
+        Save the letter as a PDF, then attach it to the email draft to include the logo and formatting.
+      </p>
+      {letter.isPending ? (
         <p className="verification-letter-panel__hint">Preparing letter…</p>
       ) : letter.isError ? (
         <p
@@ -142,7 +83,68 @@ export default function VerificationLetterPanel({ guestId }: { guestId: number }
         </p>
       ) : (
         <div className="verification-letter-print-root">
-          <LetterBody letter={letter.data} />
+          <article className="verification-letter">
+            <img
+              className="verification-letter__logo"
+              src="/verification-letter-logo.jpg"
+              alt="Bigger Vision of Athens"
+            />
+            <div className="verification-letter__salutation">
+              <p>
+                To whom it may concern at{" "}
+                <input
+                  aria-label="Agency name"
+                  className="verification-letter__agency"
+                  placeholder="Agency Name"
+                  value={agency}
+                  onChange={(event) => setAgency(event.target.value)}
+                />
+              </p>
+              <time dateTime={letter.data.issuedOn}>{formatLetterDate(letter.data.issuedOn)}</time>
+            </div>
+            {letter.data.totalNights > 0 ? (
+              <p>
+                {letter.data.guestName} has been a guest of Bigger Vision {letter.data.totalNights}{" "}
+                time(s). Their first instance as a guest was {numericDate(letter.data.firstNight)}{" "}
+                and last instance was {numericDate(letter.data.lastNight)}. A list of all stays is
+                available on the next page.
+              </p>
+            ) : (
+              <p>There are no recorded stays at Bigger Vision for {letter.data.guestName}.</p>
+            )}
+            <p>
+              Bigger Vision's guests are provided evening and morning meals, showers and laundry
+              services, along with personal hygiene and laundry products, and a bed each day they
+              stay with us.
+            </p>
+            <p>Note: {dataCoverageNote}</p>
+            <div className="verification-letter__signature">
+              <p>Sincerely,</p>
+              <p>
+                Andrew Wilkin
+                <br />
+                Executive Director
+                <br />
+                Bigger Vision of Athens
+                <br />
+                director@bvoa.org
+                <br />
+                (706) 621-6611 ext. 9
+              </p>
+            </div>
+          </article>
+          <section className="verification-letter verification-letter__stays">
+            <h2>List of stays</h2>
+            {letter.data.periods.length ? (
+              <ul>
+                {letter.data.periods.map((period) => (
+                  <li key={period.from}>{formatStayPeriod(period)}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>No recorded stays.</p>
+            )}
+          </section>
         </div>
       )}
     </div>

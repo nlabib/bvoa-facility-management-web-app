@@ -498,13 +498,24 @@ export function GuestListTable({
                             Apply Suspension
                           </button>
                         )}
-                        <button
-                          disabled
-                          title="Verification letters are not implemented"
-                          className="ui-compact-button ui-compact-button--muted"
-                        >
-                          Third Party Verification
-                        </button>
+                        {reservation.listedGuestId ? (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(reservation.listedGuestId) }}
+                            search={{ from: "guest-list", tab: "Third Party Verification Letter" }}
+                            className="ui-compact-button"
+                          >
+                            Third Party Verification
+                          </Link>
+                        ) : (
+                          <button
+                            disabled
+                            title="Verification letters need a linked guest profile"
+                            className="ui-compact-button ui-compact-button--muted"
+                          >
+                            Third Party Verification
+                          </button>
+                        )}
                         {reservation.listedGuestId ? (
                           <Link
                             to="/guests/$guestId"

@@ -97,13 +97,14 @@ export default function GuestSearchResults({
                         >
                           Apply Suspension
                         </Link>
-                        <button
-                          disabled
-                          title="Verification letters are not implemented"
-                          className="guest-search-results__action guest-search-results__action--disabled"
+                        <Link
+                          to="/guests/$guestId"
+                          params={{ guestId: String(guest.id) }}
+                          search={{ tab: "Third Party Verification Letter" }}
+                          className="guest-search-results__action"
                         >
                           Third Party Verification
-                        </button>
+                        </Link>
                         <button
                           disabled
                           title="Emergency contacts are not implemented"

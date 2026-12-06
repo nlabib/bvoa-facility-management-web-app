@@ -1,99 +1,79 @@
-.verification-letter-panel__controls {
+.verification-letter-panel__email {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
 }
-.verification-letter-panel__title {
-  color: #111827;
-  font-size: 1.125rem;
-  font-weight: 600;
+.verification-letter-panel__email input,
+.verification-letter__agency {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.25rem;
+  padding: 0.5rem 0.75rem;
+}
+.verification-letter__salutation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.verification-letter__salutation time {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.verification-letter-panel__email input {
+  width: min(100%, 22rem);
+}
+.verification-letter-panel__email button {
+  border-radius: 0.25rem;
+  background: #2563eb;
+  padding: 0.5rem 1rem;
+  color: white;
+}
+.verification-letter-panel__email button:disabled {
+  opacity: 0.5;
 }
 .verification-letter-panel__hint {
-  max-width: 36rem;
   color: #4b5563;
-  font-size: 0.875rem;
 }
 .verification-letter-panel__error {
   color: #b91c1c;
 }
-.verification-letter-panel__fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem;
-}
-.verification-letter-panel__fields label {
-  display: grid;
-  gap: 0.25rem;
-  color: #374151;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-.verification-letter-panel__fields input {
-  min-height: 2.75rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.25rem;
-  padding: 0 0.5rem;
-}
-.verification-letter-panel__print {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 0.375rem;
-  background: #2563eb;
-  padding: 0 1rem;
-  color: #fff;
-  font-weight: 500;
-}
-.verification-letter-panel__print:disabled {
-  opacity: 0.5;
-}
 .verification-letter {
-  max-width: 42rem;
-  margin: 0 auto;
+  max-width: 48rem;
+  margin: 0 auto 1.5rem;
   border: 1px solid #e5e7eb;
   background: #fff;
   padding: 2.5rem;
   color: #111827;
-  font-family: Georgia, "Times New Roman", serif;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 .verification-letter > * + * {
-  margin-top: 1rem;
+  margin-top: 1.25rem;
 }
-.verification-letter__letterhead {
-  border-bottom: 2px solid #111827;
-  padding-bottom: 0.75rem;
+.verification-letter__logo {
+  display: block;
+  width: min(16rem, 100%);
+  height: auto;
+  margin: 0 auto 2rem;
 }
-.verification-letter__facility {
+.verification-letter__agency {
+  width: 14rem;
+  max-width: 100%;
+}
+.verification-letter__signature p + p {
+  margin-top: 1.5rem;
+}
+.verification-letter__stays h2 {
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 600;
 }
-.verification-letter__periods {
+.verification-letter__stays ul {
   list-style: disc;
   padding-left: 1.5rem;
 }
-.verification-letter__signature > * + * {
-  margin-top: 1.75rem;
-}
-.verification-letter__line {
-  max-width: 20rem;
-  border-top: 1px solid #111827;
-  padding-top: 0.25rem;
-  color: #4b5563;
-  font-size: 0.875rem;
-}
-.verification-letter__footer {
-  color: #6b7280;
-  font-size: 0.75rem;
-}
-
 @media print {
-  /* Print only the letter, as a plain page. */
   .verification-letter-print-root,
   .verification-letter-print-root * {
     visibility: visible;
@@ -105,6 +85,14 @@
   }
   .verification-letter {
     max-width: none;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .verification-letter__stays {
+    break-before: page;
+  }
+  .verification-letter__agency {
     border: 0;
     padding: 0;
   }
