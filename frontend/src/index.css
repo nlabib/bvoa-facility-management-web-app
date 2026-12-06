@@ -214,6 +214,40 @@
   color: #9ca3af;
 }
 
+/* Give frequently used controls more room on touch screens. */
+@media (pointer: coarse) {
+  .ui-compact-button,
+  .guest-list-filter,
+  .guest-list-table a,
+  .storage-bins-filter,
+  .storage-bins-page__clean-all,
+  .storage-bins-page__print,
+  .storage-bins-table__program-select,
+  .storage-bins-table__clean-button,
+  .programs-status-filter,
+  .admin-config-button,
+  .admin-staff__button,
+  .guest-profile-back,
+  .guest-profile-tab,
+  .guest-profile-edit,
+  .auth-link-button {
+    min-height: 2.75rem;
+  }
+
+  .guest-list-table a,
+  .guest-profile-back,
+  .auth-link-button {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
 @media print {
   body * {
     visibility: hidden;

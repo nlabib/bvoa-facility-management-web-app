@@ -21,10 +21,10 @@ export function useGuestSearch(name: string, enabled: boolean = true) {
   });
 }
 
-export function useGuestPage(name: string | null, page: number, size: number) {
+export function useGuestPage(name: string | null, page: number, size: number, suspendedOnly = false) {
   return useQuery({
-    queryKey: ["guests", "page", name, page, size],
-    queryFn: () => getGuestPage(name, page, size),
+    queryKey: ["guests", "page", name, page, size, suspendedOnly],
+    queryFn: () => getGuestPage(name, page, size, suspendedOnly),
   });
 }
 

@@ -10,10 +10,7 @@ import {
   type Suspension,
 } from "../../api/suspensionApi";
 import "./guest-suspensions.css";
-
-function todayIsoDate(): string {
-  return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
+import { currentCalendarDate } from "../../features/guest-list/workflow";
 
 function getStatus(s: Suspension, today: string): "active" | "lifted" | "ended" | "scheduled" {
   if (s.active) return "active";
@@ -52,6 +49,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
 
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: ["suspensions"] });
+    queryClient.invalidateQueries({ queryKey: ["guests", "page"] });
   }
 
   const create = useMutation({
@@ -82,7 +80,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
   });
 
   const activeSuspension = suspensions?.find((s) => s.active);
-  const today = todayIsoDate();
+  const today = currentCalendarDate();
 
   function handleRuleChange(value: string) {
     create.reset();
@@ -352,7 +350,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
                       )}
                       {status === "lifted" && s.liftedAt && (
                         <span>
-                          Lifted {formatSuspensionDate(s.liftedAt.slice(0, 10))} by {s.liftedBy}
+                          Lifted {formatSuspensionDate(s.liftedAt)} by {s.liftedBy}
                         </span>
                       )}
                       {status === "ended" && <span>Ended</span>}

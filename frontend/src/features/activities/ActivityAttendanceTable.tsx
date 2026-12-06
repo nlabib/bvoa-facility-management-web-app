@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { displayActivityType, type ActivityRecord } from "../../api/activityApi";
 import { formatActivityGuestName } from "./activityDisplay";
+import { formatTime } from "../../lib/dates";
 import "./activities.css";
 
 interface Props {
@@ -24,7 +25,7 @@ export function ActivityAttendanceTable({ records, removing, onUnmark }: Props) 
         <tbody>
           {records.map((entry) => (
             <tr key={entry.id}>
-              <td>{entry.recordedAt.slice(11, 16)}</td>
+              <td>{formatTime(entry.recordedAt)}</td>
               <td>
                 <Link
                   to="/guests/$guestId"

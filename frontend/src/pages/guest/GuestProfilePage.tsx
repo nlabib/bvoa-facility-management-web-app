@@ -16,10 +16,13 @@ import GuestMergePanel from "./GuestMergePanel";
 import GuestSuspensionsPanel from "./GuestSuspensionsPanel";
 import GuestProfileHeader from "./GuestProfileHeader";
 import GuestSurveyPanel from "./GuestSurveyPanel";
+import VerificationLetterPanel from "./VerificationLetterPanel";
+import GuestDocumentsPanel from "./GuestDocumentsPanel";
 import GuestStayHistory from "./GuestStayHistory";
 import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
 import EmergencyContactsPanel from "./EmergencyContactsPanel";
 import { getSurveyPermissions } from "../../api/surveyApi";
+import { formatDate } from "../../lib/dates";
 import "./guest-profile.css";
 
 export default function GuestProfilePage() {
@@ -56,6 +59,7 @@ export default function GuestProfilePage() {
     "Suspension",
     "Third Party Verification Letter",
     "Emergency Contacts",
+    "Documents",
     ...(canUseSurvey ? ["Guest Survey"] : []),
     "Merge",
     "Delete",
@@ -175,7 +179,9 @@ export default function GuestProfilePage() {
             </div>
             <div>
               <p className="guest-profile-details__label">Date of birth</p>
-              <p className="guest-profile-details__value">{guest.dateOfBirth ?? "Not recorded"}</p>
+              <p className="guest-profile-details__value">
+                {formatDate(guest.dateOfBirth, "Not recorded")}
+              </p>
             </div>
             <div>
               <p className="guest-profile-details__label">Gender</p>
@@ -231,6 +237,8 @@ export default function GuestProfilePage() {
 
       {visibleTab === "Suspension" && <GuestSuspensionsPanel guestId={guest.id} />}
 
+      {visibleTab === "Documents" && <GuestDocumentsPanel guestId={guest.id} />}
+
       {visibleTab === "Guest Survey" && canUseSurvey && (
         <GuestSurveyPanel
           key={`survey-${guest.id}`}
@@ -239,9 +247,7 @@ export default function GuestProfilePage() {
       )}
 
       {visibleTab === "Third Party Verification Letter" && (
-        <div className="ui-panel guest-profile-placeholder">
-          This section is reserved for the next approved workflow.
-        </div>
+        <VerificationLetterPanel guestId={guest.id} />
       )}
 
       {visibleTab === "Delete" && (

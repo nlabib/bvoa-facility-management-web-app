@@ -84,11 +84,12 @@ staff can still sign in after a full restore.
   than being overwritten. `released_at`, `ended_on`, and reservation status
   describe the current state.
 - The database has Row Level Security (RLS) enabled for application tables.
-  Browser access is through `SECURITY DEFINER` RPC functions that first check
-  the caller's facility permission; do not grant direct table access to the
-  browser client.
+  There are no client-facing policies, so browser roles cannot access tables
+  directly. Browser access is through `SECURITY DEFINER` RPC functions with a
+  fixed `search_path` that first check the caller's facility permission; do
+  not grant direct table access to the browser client.
 - Treat guest, intake-survey, reservation, staff, and `auth` data as
-  confidential. Do not place real exports in git, Jira, issue comments, chat,
+  confidential. Do not place real exports in git, Jira, public comments, chat,
   or screenshots.
 
 ## Making a schema change
@@ -105,7 +106,10 @@ Supabase stack until the hosted-apply step.
 2. Write the forward-only SQL in the new file under `supabase/migrations/`.
    Do not edit a migration that has reached `main` or a hosted database.
    For a new table, enable RLS and expose required browser operations through
-   permission-checking `SECURITY DEFINER` functions.
+   permission-checking `SECURITY DEFINER` functions with a fixed
+   `search_path`. Revoke `EXECUTE` from `PUBLIC` and `anon`; explicitly grant
+   only public endpoint functions to `authenticated`. Keep internal helpers
+   under the `bvoa_*` prefix and revoke them from client roles.
 3. Validate from an empty local schema:
 
    ```bash
@@ -114,7 +118,9 @@ Supabase stack until the hosted-apply step.
    ```
 
 4. Review the migration in a pull request. The Supabase CI workflow also
-   applies the migration set to disposable PostgreSQL.
+   applies the migration set to disposable PostgreSQL. Its gateway job runs
+   `supabase/tests/security_baseline.sql` against local Supabase to check RLS,
+   function exposure, and endpoint permission guards.
 5. Before applying a risky production change, make a backup. After approval,
    use the documented hosted-database process:
 
