@@ -16,6 +16,7 @@ import GuestAttendanceHistory from "./GuestAttendanceHistory";
 import GuestSuspensionsPanel from "./GuestSuspensionsPanel";
 import GuestProfileHeader from "./GuestProfileHeader";
 import GuestSurveyPanel from "./GuestSurveyPanel";
+import GuestDocumentsPanel from "./GuestDocumentsPanel";
 import GuestStayHistory from "./GuestStayHistory";
 import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
 import EmergencyContactsPanel from "./EmergencyContactsPanel";
@@ -58,6 +59,7 @@ export default function GuestProfilePage() {
     "Suspension",
     "Third Party Verification Letter",
     "Emergency Contacts",
+    "Documents",
     ...(canUseSurvey ? ["Guest Survey"] : []),
     "Merge",
     "Delete",
@@ -254,6 +256,8 @@ export default function GuestProfilePage() {
       )}
 
       {visibleTab === "Suspension" && <GuestSuspensionsPanel guestId={guest.id} />}
+
+      {visibleTab === "Documents" && <GuestDocumentsPanel guestId={guest.id} />}
 
       {visibleTab === "Guest Survey" && canUseSurvey && (
         <GuestSurveyPanel

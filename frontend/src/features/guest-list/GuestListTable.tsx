@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { Reservation, ReservationInput, StorageBinOption } from "../../api/reservationApi";
 import type { RoomListItem } from "../../api/roomApi";
 import { getActiveSuspensions } from "../../api/suspensionApi";
+import { getRulesAgreementStatus } from "../../api/guestDocumentsApi";
 import type { ActivityRecord } from "../../api/activityApi";
 import { GuestListEntryEditor } from "./GuestListEntryEditor";
 import {
@@ -272,6 +273,12 @@ export function GuestListTable({
   const suspendedGuestIds = new Set(
     (activeSuspensions.data ?? []).map((suspension) => suspension.guestId),
   );
+  const rulesAgreements = useQuery({
+    queryKey: ["guests", "rules-agreement-status", guestIds],
+    queryFn: () => getRulesAgreementStatus(guestIds),
+    enabled: guestIds.length > 0,
+  });
+  const signedRulesGuestIds = new Set(rulesAgreements.data ?? []);
 
   return (
     <div className="guest-list-table-wrap">
@@ -307,6 +314,17 @@ export function GuestListTable({
                             (Currently suspended)
                           </span>
                         )}
+                      {reservation.listedGuestId !== null &&
+                        rulesAgreements.isSuccess &&
+                        (signedRulesGuestIds.has(reservation.listedGuestId) ? (
+                          <span className="guest-list-rules guest-list-rules--signed">
+                            Rules signed ✓
+                          </span>
+                        ) : (
+                          <span className="guest-list-rules guest-list-rules--missing">
+                            Rules not signed
+                          </span>
+                        ))}
                       {reservation.guestProfileDeleted && (
                         <span className="guest-list-profile-deleted">(Guest profile deleted)</span>
                       )}
