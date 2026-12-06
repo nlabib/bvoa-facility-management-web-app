@@ -14,6 +14,7 @@ import {
 } from "../../api/guestDocumentsApi";
 import { guestDocumentsQueryKey } from "./guestDocumentsQuery";
 import "./guest-documents.css";
+import "./guest-dialog.css";
 
 function errorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<{ message?: string }>(error)) {
@@ -82,7 +83,7 @@ function DocumentCard({
   };
 
   const pending = upload.isPending || remove.isPending;
-  const error = upload.error ?? remove.error;
+  const error = upload.error;
 
   return (
     <section
@@ -163,36 +164,18 @@ function DocumentCard({
               <Download size={16} />
               Download
             </button>
-            {confirmDelete ? (
-              <>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => remove.mutate()}
-                  className="guest-document__button guest-document__button--danger"
-                >
-                  {remove.isPending ? "Deleting…" : "Confirm delete"}
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => setConfirmDelete(false)}
-                  className="guest-document__button"
-                >
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => setConfirmDelete(true)}
-                className="guest-document__button guest-document__button--danger"
-              >
-                <Trash2 size={16} />
-                Delete
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                remove.reset();
+                setConfirmDelete(true);
+              }}
+              className="guest-document__button guest-document__button--danger"
+            >
+              <Trash2 size={16} />
+              Delete
+            </button>
           </>
         )}
       </div>
@@ -203,6 +186,57 @@ function DocumentCard({
         >
           {openError ?? errorMessage(error, "Something went wrong. Please try again.")}
         </p>
+      )}
+      {confirmDelete && document && (
+        <div className="guest-dialog-overlay">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby={`${ids}-delete-title`}
+            aria-describedby={`${ids}-delete-description`}
+            className="guest-dialog"
+          >
+            <h2
+              id={`${ids}-delete-title`}
+              className="guest-dialog__title"
+            >
+              Delete {title}?
+            </h2>
+            <p
+              id={`${ids}-delete-description`}
+              className="guest-dialog__copy"
+            >
+              Are you sure you want to delete <strong>{document.fileName}</strong>? This action
+              cannot be undone.
+            </p>
+            {remove.isError && (
+              <p
+                role="alert"
+                className="guest-dialog__error"
+              >
+                {errorMessage(remove.error, "The document could not be deleted.")}
+              </p>
+            )}
+            <div className="guest-dialog__actions">
+              <button
+                type="button"
+                disabled={remove.isPending}
+                onClick={() => setConfirmDelete(false)}
+                className="guest-dialog__button"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={remove.isPending}
+                onClick={() => remove.mutate()}
+                className="guest-dialog__button guest-dialog__button--danger"
+              >
+                {remove.isPending ? "Deleting…" : "Delete"}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </section>
   );

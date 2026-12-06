@@ -10,6 +10,7 @@ import { currentServiceDate } from "../features/guest-list/workflow";
 import GuestSuspensionDialog from "./guest/GuestSuspensionDialog";
 import { displayGuestListName } from "../api/guestDisplay";
 import { getActiveSuspensions } from "../api/suspensionApi";
+import DashboardSuspendedGuests from "./DashboardSuspendedGuests";
 import "../features/guest-list/guest-list.css";
 import "./dashboard.css";
 
@@ -170,7 +171,7 @@ export default function DashboardPage() {
                     key={r.reservationId}
                     className="dashboard-guest-row"
                   >
-                    <div>
+                    <div className="dashboard-guest-identity">
                       {guestId != null ? (
                         <Link
                           to="/guests/$guestId"
@@ -183,7 +184,7 @@ export default function DashboardPage() {
                         <span>{guestName(r)}</span>
                       )}
                       {guestId != null && suspendedGuestIds.has(guestId) && (
-                        <span className="guest-list-suspension-status">(Currently suspended)</span>
+                        <span className="guest-list-suspension-status">Suspended</span>
                       )}
                     </div>
                     <div className="dashboard-guest-actions">
@@ -214,6 +215,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="dashboard-secondary">
+          <DashboardSuspendedGuests />
           <Panel title="Linen Tracking">
             <ul className="dashboard-detail">
               <li className="dashboard-detail-row">
