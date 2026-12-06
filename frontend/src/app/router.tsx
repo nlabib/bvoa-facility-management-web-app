@@ -135,7 +135,8 @@ const guestProfileRoute = createRoute({
       search.tab === "Delete" ||
       search.tab === "Guest Survey" ||
       search.tab === "Third Party Verification Letter" ||
-      search.tab === "Emergency Contacts"
+      search.tab === "Emergency Contacts" ||
+      search.tab === "Documents"
         ? search.tab
         : undefined,
   }),

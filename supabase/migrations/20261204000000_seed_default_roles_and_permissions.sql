@@ -1,5 +1,4 @@
--- Default roles and permissions for every database, including production
--- (issue #114).
+-- Default roles and permissions for every database, including production.
 --
 -- Until now the base permissions and the ADMIN role only existed in
 -- supabase/seed.sql, which runs on LOCAL databases only. A freshly migrated
