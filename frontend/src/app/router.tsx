@@ -126,7 +126,13 @@ const guestProfileRoute = createRoute({
     search: Record<string, unknown>,
   ): {
     from?: "guest-list";
-    tab?: "Suspension" | "Delete" | "Guest Survey" | "Emergency Contacts" | "Third Party Verification Letter";
+    tab?:
+      | "Suspension"
+      | "Delete"
+      | "Guest Survey"
+      | "Emergency Contacts"
+      | "Third Party Verification Letter"
+      | "Documents";
   } => ({
     from: search.from === "guest-list" ? "guest-list" : undefined,
     // Lets "Apply Suspension" buttons elsewhere open the profile on that tab.
