@@ -22,5 +22,10 @@ BEGIN
     'totalElements', v_total, 'totalPages', ceil(v_total::numeric / p_size)::int));
 END $$;
 REVOKE ALL ON FUNCTION search_suspended_guests(bigint, text, integer, integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION search_suspended_guests(bigint, text, integer, integer) TO authenticated;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    GRANT EXECUTE ON FUNCTION search_suspended_guests(bigint, text, integer, integer) TO authenticated;
+  END IF;
+END $$;
 NOTIFY pgrst, 'reload schema';
