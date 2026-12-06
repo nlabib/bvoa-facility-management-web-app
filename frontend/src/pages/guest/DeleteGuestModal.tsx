@@ -52,7 +52,8 @@ export default function DeleteGuestModal({
           className="guest-dialog__copy"
         >
           Are you sure you want to delete <strong>{guestName}</strong>? This action cannot be
-          undone.
+          undone. Their profile, any profiles merged into it, and associated guest records will
+          be permanently deleted. Reservation history will remain without the guest's name or notes.
         </p>
 
         {errorMessage && (

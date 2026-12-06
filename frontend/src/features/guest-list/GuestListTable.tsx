@@ -545,13 +545,20 @@ export function GuestListTable({
                             Intake Survey
                           </button>
                         )}
-                        <button
-                          disabled
-                          title="Profile merging is out of scope"
-                          className="ui-compact-button ui-compact-button--muted"
-                        >
-                          Merge
-                        </button>
+                        {reservation.listedGuestId ? (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(reservation.listedGuestId) }}
+                            search={{ from: "guest-list", tab: "Merge" }}
+                            className="ui-compact-button"
+                          >
+                            Merge
+                          </Link>
+                        ) : (
+                          <button disabled title="Merging needs a linked guest profile" className="ui-compact-button ui-compact-button--muted">
+                            Merge
+                          </button>
+                        )}
                         {reservation.listedGuestId ? (
                           <Link
                             to="/guests/$guestId"

@@ -128,12 +128,18 @@ export function useMergeGuest() {
     mutationFn: ({
       sourceGuestId,
       targetGuestId,
+      surveyChoices,
     }: {
       sourceGuestId: number;
       targetGuestId: number;
-    }) => mergeGuest(sourceGuestId, targetGuestId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["guests"] });
+      surveyChoices: Record<string, number>;
+    }) => mergeGuest(sourceGuestId, targetGuestId, surveyChoices),
+    onSuccess: (guest) => {
+      // The source profile is retired by the merge. Mark guest queries stale
+      // without refetching the still-mounted source while navigation completes.
+      queryClient.invalidateQueries({ queryKey: ["guests"], refetchType: "none" });
+      queryClient.setQueryData(["guests", guest.id], guest);
+      queryClient.invalidateQueries({ queryKey: ["reservations"] });
     },
   });
 }

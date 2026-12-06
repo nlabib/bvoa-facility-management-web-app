@@ -3,9 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 
 import { formatGuestSearchName } from "../../api/guestDisplay";
-import { searchGuests, type Guest } from "../../features/guests/guestApi";
+import { getMergeSurveyConflicts, searchGuests, type Guest } from "../../features/guests/guestApi";
 import { usePotentialDuplicates } from "../../features/guests/useGuests";
 import { MERGED_RECORDS, mergeErrorMessage } from "./guestMerge";
+import { surveySections } from "./surveyQuestions";
 import "./guest-dialog.css";
 import "./guest-profile.css";
 
@@ -13,7 +14,8 @@ interface GuestMergePanelProps {
   guest: Guest;
   isPending: boolean;
   /** Merges this profile into the target; rejects with the server's error. */
-  onMerge: (target: Guest) => Promise<void>;
+  onMerge: (target: Guest, surveyChoices: Record<string, number>) => Promise<void>;
+  onMerged: (target: Guest) => void;
 }
 
 function describe(guest: Guest) {
@@ -56,11 +58,23 @@ function CandidateList({
   );
 }
 
-export default function GuestMergePanel({ guest, isPending, onMerge }: GuestMergePanelProps) {
+export default function GuestMergePanel({
+  guest,
+  isPending,
+  onMerge,
+  onMerged,
+}: GuestMergePanelProps) {
   const potentialDuplicates = usePotentialDuplicates(guest.id);
   const [term, setTerm] = useState("");
   const [target, setTarget] = useState<Guest | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [surveyChoices, setSurveyChoices] = useState<Record<string, number>>({});
+  const conflicts = useQuery({
+    queryKey: ["guests", guest.id, "merge-survey-conflicts", target?.id],
+    queryFn: () => getMergeSurveyConflicts(guest.id, target!.id),
+    enabled: target !== null,
+    retry: false,
+  });
   const trimmed = term.trim();
   const search = useQuery({
     queryKey: ["guests", "merge-search", trimmed],
@@ -71,6 +85,7 @@ export default function GuestMergePanel({ guest, isPending, onMerge }: GuestMerg
 
   const pick = (candidate: Guest) => {
     setError(null);
+    setSurveyChoices({});
     setTarget(candidate);
   };
 
@@ -78,7 +93,9 @@ export default function GuestMergePanel({ guest, isPending, onMerge }: GuestMerg
     if (!target) return;
     setError(null);
     try {
-      await onMerge(target);
+      await onMerge(target, surveyChoices);
+      setTarget(null);
+      onMerged(target);
     } catch (mergeError) {
       setError(mergeErrorMessage(mergeError));
     }
@@ -133,7 +150,7 @@ export default function GuestMergePanel({ guest, isPending, onMerge }: GuestMerg
             aria-modal="true"
             aria-labelledby="merge-guest-title"
             aria-describedby="merge-guest-description"
-            className="guest-dialog"
+            className="guest-dialog guest-dialog--wide guest-merge__dialog"
           >
             <div className="guest-dialog__header">
               <h2
@@ -152,6 +169,47 @@ export default function GuestMergePanel({ guest, isPending, onMerge }: GuestMerg
                 <X size={20} />
               </button>
             </div>
+            {conflicts.isPending && <p>Checking surveys…</p>}
+            {conflicts.isError && (
+              <p role="alert" className="guest-dialog__error">
+                Survey conflicts could not be reviewed. Check survey review access and whether legacy surveys have been assigned to a facility.
+              </p>
+            )}
+            {conflicts.data?.map((conflict) => (
+              <fieldset key={conflict.facilityId} className="guest-merge__survey">
+                <legend>Choose the survey to keep for {conflict.facilityName}</legend>
+                <p>The other survey will be permanently removed.</p>
+                {([["source", guest], ["target", target]] as const).map(([side, profile]) => {
+                  const survey = conflict[side];
+                  return (
+                    <div key={survey.id} className="guest-merge__survey-option">
+                      <label>
+                        <input
+                          type="radio"
+                          name={`survey-${conflict.facilityId}`}
+                          checked={surveyChoices[conflict.facilityId] === survey.id}
+                          onChange={() => setSurveyChoices((previous) => ({ ...previous, [conflict.facilityId]: survey.id }))}
+                        />{" "}
+                        {formatGuestSearchName(profile)} (ID {profile.id})
+                      </label>
+                      <details>
+                        <summary>Review responses</summary>
+                        <dl>
+                          {surveySections.flatMap((section) => section.questions)
+                            .filter((question) => survey.responses[question.id] != null && survey.responses[question.id] !== "")
+                            .map((question) => (
+                              <div key={question.id}>
+                                <dt>{question.label}</dt>
+                                <dd>{Array.isArray(survey.responses[question.id]) ? (survey.responses[question.id] as unknown[]).join(", ") : String(survey.responses[question.id])}</dd>
+                              </div>
+                            ))}
+                        </dl>
+                      </details>
+                    </div>
+                  );
+                })}
+              </fieldset>
+            ))}
             <div
               id="merge-guest-description"
               className="guest-dialog__copy"
@@ -185,7 +243,7 @@ export default function GuestMergePanel({ guest, isPending, onMerge }: GuestMerg
               <button
                 type="button"
                 onClick={confirm}
-                disabled={isPending}
+                disabled={isPending || conflicts.isFetching || !conflicts.isSuccess || conflicts.data.some((conflict) => !surveyChoices[conflict.facilityId])}
                 className="guest-dialog__button guest-dialog__button--danger"
               >
                 {isPending ? "Merging..." : "Merge profiles"}

@@ -86,13 +86,13 @@ export default function GuestProfilePage() {
     }
   }
 
-  async function handleMerge(targetGuestId: number) {
-    await mergeGuest.mutateAsync({ sourceGuestId: id, targetGuestId });
+  function handleMerged(targetGuestId: number) {
     setActiveTab("Profile");
-    await navigate({
+    void navigate({
       to: "/guests/$guestId",
       params: { guestId: String(targetGuestId) },
       search: { from },
+      replace: true,
     });
   }
 
@@ -219,10 +219,13 @@ export default function GuestProfilePage() {
 
       {visibleTab === "Merge" && (
         <GuestMergePanel
-          key={guest.id}
+          key={`merge-${guest.id}`}
           guest={guest}
           isPending={mergeGuest.isPending}
-          onMerge={(target) => handleMerge(target.id)}
+          onMerge={async (target, surveyChoices) => {
+            await mergeGuest.mutateAsync({ sourceGuestId: id, targetGuestId: target.id, surveyChoices });
+          }}
+          onMerged={(target) => handleMerged(target.id)}
         />
       )}
 
@@ -256,7 +259,7 @@ export default function GuestProfilePage() {
       )}
 
       <EditGuestModal
-        key={guest.id}
+        key={`edit-${guest.id}`}
         guest={guest}
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}

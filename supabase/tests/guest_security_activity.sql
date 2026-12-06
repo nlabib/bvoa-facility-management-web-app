@@ -16,7 +16,7 @@ BEGIN
     BEGIN PERFORM mark_storage_bin_clean(94001, other_bin); EXCEPTION WHEN SQLSTATE 'P0001' THEN failed := true; END;
     IF NOT failed OR (SELECT linens_fresh FROM storage_bin WHERE id=other_bin) THEN RAISE EXCEPTION 'Another facility bin was modified'; END IF;
     g := create_guest(94001, '{"firstName":"Morgan","lastName":"Smith"}');
-    updated := update_guest(94001, (g->>'id')::bigint, '{"firstName":"Morgan","preferredName":"MJ","middleNames":"Jordan","lastName":"Smith","dateOfBirth":"1990-01-02","gender":"Non-binary","disabilityAffectsMovement":true,"mobilityDisabilityDetails":"Uses a cane","profilePhotoUrl":"https://example.org/morgan.jpg"}');
+    updated := update_guest(94001, (g->>'id')::bigint, '{"firstName":"Morgan","preferredName":"MJ","middleNames":"Jordan","lastName":"Smith","dateOfBirth":"1990-01-02","gender":"Non-binary","disabilityAffectsMovement":true,"mobilityDisabilityDetails":"Uses a cane"}');
     IF updated->>'name' IS DISTINCT FROM 'Morgan Jordan Smith' OR updated->>'mobilityDisabilityDetails' IS DISTINCT FROM 'Uses a cane' THEN RAISE EXCEPTION 'Profile update failed: %', updated; END IF;
     FOREACH term IN ARRAY ARRAY['Morgan','MJ','Jordan','Smith','Morgan Smith','MJ Smith','MJ Morgan Jordan Smith','Smith Jordan Morgan MJ'] LOOP
         result := search_guests(94001, term);

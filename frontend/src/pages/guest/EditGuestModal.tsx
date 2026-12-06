@@ -40,7 +40,6 @@ export default function EditGuestModal({ guest, isOpen, onClose }: EditGuestModa
           mobilityDisabilityDetails: disabilityAffectsMovement
             ? String(fields.get("mobilityDisabilityDetails") ?? "").trim() || null
             : null,
-          profilePhotoUrl: String(fields.get("profilePhotoUrl") ?? "").trim() || null,
         },
       });
       onClose();
@@ -187,16 +186,6 @@ export default function EditGuestModal({ guest, isOpen, onClose }: EditGuestModa
                 />
               </label>
             )}
-            <label className="guest-dialog__label guest-dialog__grid-span">
-              Profile photo URL
-              <input
-                name="profilePhotoUrl"
-                type="url"
-                defaultValue={guest.profilePhotoUrl ?? ""}
-                placeholder="https://example.org/photo.jpg"
-                className="guest-dialog__input"
-              />
-            </label>
           </div>
 
           {updateGuest.isError && (

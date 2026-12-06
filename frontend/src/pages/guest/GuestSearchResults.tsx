@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import type { Guest } from "../../features/guests/guestApi";
 import { formatGuestSearchName } from "../../api/guestDisplay";
 import { formatSuspensionDate, getActiveSuspensions } from "../../api/suspensionApi";
+import { getSurveyPermissions } from "../../api/surveyApi";
 
 interface GuestSearchResultsProps {
   guests: Guest[];
@@ -22,6 +23,12 @@ export default function GuestSearchResults({
     queryKey: ["suspensions", "active", guestIds],
     queryFn: () => getActiveSuspensions(guestIds),
   });
+  const surveyPermissions = useQuery({
+    queryKey: ["survey-permissions"],
+    queryFn: getSurveyPermissions,
+    retry: false,
+  });
+  const canUseSurvey = surveyPermissions.data?.canAdminister === true || surveyPermissions.data?.canRead === true;
   const suspensionByGuest = new Map(
     (activeSuspensions.data ?? []).map((suspension) => [suspension.guestId, suspension]),
   );
@@ -104,27 +111,31 @@ export default function GuestSearchResults({
                         >
                           Third Party Verification
                         </button>
-                        <button
-                          disabled
-                          title="Emergency contacts are not implemented"
-                          className="guest-search-results__action guest-search-results__action--disabled"
+                        <Link
+                          to="/guests/$guestId"
+                          params={{ guestId: String(guest.id) }}
+                          search={{ tab: "Emergency Contacts" }}
+                          className="guest-search-results__action"
                         >
                           Emergency Contacts
-                        </button>
-                        <button
-                          disabled
-                          title="Intake surveys are not implemented"
-                          className="guest-search-results__action guest-search-results__action--disabled"
-                        >
-                          Intake Survey ✕
-                        </button>
-                        <button
-                          disabled
-                          title="Profile merging is available from the profile page"
-                          className="guest-search-results__action guest-search-results__action--disabled"
+                        </Link>
+                        {canUseSurvey ? (
+                          <Link to="/guests/$guestId" params={{ guestId: String(guest.id) }} search={{ tab: "Guest Survey" }} className="guest-search-results__action">
+                            Intake Survey
+                          </Link>
+                        ) : (
+                          <button disabled title={surveyPermissions.isPending ? "Checking survey permissions" : "Survey access is unavailable"} className="guest-search-results__action guest-search-results__action--disabled">
+                            Intake Survey
+                          </button>
+                        )}
+                        <Link
+                          to="/guests/$guestId"
+                          params={{ guestId: String(guest.id) }}
+                          search={{ tab: "Merge" }}
+                          className="guest-search-results__action"
                         >
                           Merge
-                        </button>
+                        </Link>
                         <Link
                           to="/guests/$guestId"
                           params={{ guestId: String(guest.id) }}
