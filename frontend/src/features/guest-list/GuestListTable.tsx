@@ -10,7 +10,6 @@ import { GuestListEntryEditor } from "./GuestListEntryEditor";
 import {
   canSelectBin,
   currentServiceDate,
-  displayGuestListName,
   formatLateArrivalReason,
   formatStatus,
   selectableStatuses,

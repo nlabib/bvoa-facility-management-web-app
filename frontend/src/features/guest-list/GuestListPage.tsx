@@ -13,6 +13,7 @@ import {
 import type { Reservation, ReservationInput } from "../../api/reservationApi";
 import { assignGuestToRoom, getRooms } from "../../api/roomApi";
 import { getAdminAccess } from "../../api/adminAccessApi";
+import { displayGuestListName } from "../../api/guestDisplay";
 import { Printer } from "lucide-react";
 import { updateRoomAssignmentCache } from "../../hooks/roomAssignmentCache";
 import { GuestListSearch } from "./GuestListSearch";
@@ -22,7 +23,6 @@ import { GuestListPrintTable, GuestListTable } from "./GuestListTable";
 import {
   currentServiceDate,
   displayDate,
-  displayGuestListName,
   formatStatus,
   statusClearsBin,
   today,

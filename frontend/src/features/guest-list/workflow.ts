@@ -86,11 +86,3 @@ export function formatLateArrivalReason(reason: string | null) {
   const formatted = reason.toLowerCase();
   return `${formatted[0].toUpperCase()}${formatted.slice(1)}`;
 }
-import type { Reservation } from "../../api/reservationApi";
-
-export function displayGuestListName(reservation: Reservation) {
-  if (!reservation.preferredName) return reservation.requestedName;
-  return reservation.lastName
-    ? `“${reservation.preferredName}” ${reservation.lastName}`
-    : `“${reservation.preferredName}”`;
-}
