@@ -10,6 +10,7 @@ import { GuestListEntryEditor } from "./GuestListEntryEditor";
 import {
   canSelectBin,
   currentServiceDate,
+  displayGuestListName,
   formatLateArrivalReason,
   formatStatus,
   selectableStatuses,
@@ -36,13 +37,6 @@ interface Props {
   onSaveNotes: (reservation: Reservation, notes: string) => Promise<void>;
   onOpenAttendance: (reservation: Reservation) => void;
   onRequestRemoval: (reservation: Reservation) => void;
-}
-
-function displayGuestListName(reservation: Reservation) {
-  if (!reservation.preferredName) return reservation.requestedName;
-  return reservation.lastName
-    ? `“${reservation.preferredName}” ${reservation.lastName}`
-    : `“${reservation.preferredName}”`;
 }
 
 function displayGuestListInfo(reservation: Reservation) {
