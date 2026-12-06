@@ -2,7 +2,9 @@
 
 Run `npm test`, `npm run lint`, and `npm run build` in `frontend/` for frontend
 checks. The Supabase workflow applies migrations to disposable PostgreSQL and
-runs all SQL files under `supabase/tests/` with `ON_ERROR_STOP` enabled.
+runs the SQL files under `supabase/tests/` with `ON_ERROR_STOP` enabled. The
+security baseline requires Supabase API roles, so it runs in the gateway job
+against local Supabase and skips the plain PostgreSQL job.
 
 The SQL suites are grouped by the behaviors they exercise:
 
@@ -14,6 +16,7 @@ The SQL suites are grouped by the behaviors they exercise:
 | `guest_activity_suspension_bins.sql` | Guest creation, attendance, suspensions and bin cleaning |
 | `guest_reservation_staff_configuration.sql` | Reservation and check-in flow, staff roles, facility and room configuration |
 | `guest_security_activity.sql` | Guest access, profile search, activity history and facility isolation |
+| `security_baseline.sql` | RLS, client table access, RPC grants, fixed search paths and permission guards |
 | `service_date.sql` | Eastern service-date boundaries |
 | `staff_delegation.sql` | Permission ceilings, scoped role edits and administrator continuity |
 | `staff_delegation_acl.sql` | Browser-role access to delegation RPCs and internal helpers |

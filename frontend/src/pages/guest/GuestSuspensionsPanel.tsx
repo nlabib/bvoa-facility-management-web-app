@@ -49,6 +49,7 @@ export default function GuestSuspensionsPanel({ guestId }: { guestId: number }) 
 
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: ["suspensions"] });
+    queryClient.invalidateQueries({ queryKey: ["guests", "page"] });
   }
 
   const create = useMutation({
