@@ -11,6 +11,12 @@ describe("formatDate", () => {
     expect(formatDate("2026-12-04T23:30:00")).toBe("Dec 4, 2026");
   });
 
+  it("converts offset-bearing timestamps to the Eastern calendar date", () => {
+    expect(formatDate("2026-12-05T02:30:00Z")).toBe("Dec 4, 2026");
+    expect(formatDate("2026-12-05T02:30:00+00")).toBe("Dec 4, 2026");
+    expect(formatDate("2026-07-05T03:30:00+00:00")).toBe("Jul 4, 2026");
+  });
+
   it("shows the fallback for missing dates", () => {
     expect(formatDate(null)).toBe("—");
     expect(formatDate(undefined, "Never")).toBe("Never");
@@ -23,6 +29,11 @@ describe("formatTime", () => {
     expect(formatTime("2026-12-04T19:05:00")).toBe("7:05 PM");
     expect(formatTime("00:15")).toBe("12:15 AM");
     expect(formatTime("12:00")).toBe("12:00 PM");
+  });
+
+  it("converts offset-bearing timestamps to Eastern time", () => {
+    expect(formatTime("2026-12-05T02:30:00Z")).toBe("9:30 PM");
+    expect(formatTime("2026-07-05T03:30:00+00:00")).toBe("11:30 PM");
   });
 });
 

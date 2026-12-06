@@ -8,6 +8,7 @@ import {
   type FacilityEvent,
   type FacilityEventInput,
 } from "../../api/eventApi";
+import { formatTime } from "../../lib/dates";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const blankEvent = (): FacilityEventInput => ({
@@ -195,7 +196,7 @@ export default function EventManagement() {
                     {event.active ? "Active" : "Inactive"} ·{" "}
                     {event.daysOfWeek.map((day) => weekdays[day]).join(", ")} ·{" "}
                     {event.attendanceMode === "AUTOMATIC"
-                      ? `Automatic at ${event.scheduledTime}`
+                      ? `Automatic at ${formatTime(event.scheduledTime)}`
                       : "Manual attendance"}
                   </p>
                 </div>
