@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   getSurveyPermissions,
   getIntakeSurvey,
+  INTAKE_SURVEY_STATUS_QUERY_KEY,
   submitIntakeSurvey,
   type SurveyPermissions,
 } from "../../api/surveyApi";
@@ -12,9 +13,11 @@ import "./guest-survey.css";
 
 type Props = {
   guestId: number;
+  /** Called after responses are saved, for example to close a dialog. */
+  onSaved?: () => void;
 };
 
-export default function GuestSurveyPanel({ guestId }: Props) {
+export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
   const queryClient = useQueryClient();
   const [responses, setResponses] = useState<SurveyResponses>({});
   const [originalResponses, setOriginalResponses] = useState<SurveyResponses>({});
@@ -183,6 +186,8 @@ export default function GuestSurveyPanel({ guestId }: Props) {
 
       setMessage("Survey responses saved successfully.");
       setConfirming(false);
+      void queryClient.invalidateQueries({ queryKey: INTAKE_SURVEY_STATUS_QUERY_KEY });
+      onSaved?.();
     } catch {
       setMessage("Unable to save survey responses. Check your access and try again.");
     } finally {
