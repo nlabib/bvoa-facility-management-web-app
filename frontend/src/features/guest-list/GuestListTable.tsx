@@ -11,6 +11,7 @@ import type { ActivityRecord } from "../../api/activityApi";
 import { GuestListEntryEditor } from "./GuestListEntryEditor";
 import {
   canSelectBin,
+  compareBinOptions,
   currentServiceDate,
   formatLateArrivalReason,
   formatStatus,
@@ -62,22 +63,6 @@ function binIsReservedForAnotherProgram(bin: StorageBinOption, reservation: Rese
     hourCycle: "h23",
   }).format(new Date());
   return now < bin.checkInDeadline.slice(0, 5);
-}
-
-function compareBinOptions(first: StorageBinOption, second: StorageBinOption) {
-  const freshnessOrder = Number(second.linensFresh === true) - Number(first.linensFresh === true);
-  if (freshnessOrder !== 0) return freshnessOrder;
-
-  // A bin which has never been used belongs at the top of its freshness group.
-  const firstLastUsed = first.lastUsedDate
-    ? Date.parse(`${first.lastUsedDate}T00:00:00Z`)
-    : Number.NEGATIVE_INFINITY;
-  const secondLastUsed = second.lastUsedDate
-    ? Date.parse(`${second.lastUsedDate}T00:00:00Z`)
-    : Number.NEGATIVE_INFINITY;
-  if (firstLastUsed !== secondLastUsed) return firstLastUsed - secondLastUsed;
-
-  return first.label - second.label;
 }
 
 function displayEventAttendance(reservation: Reservation, activities: ActivityRecord[]) {

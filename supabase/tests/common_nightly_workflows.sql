@@ -75,6 +75,9 @@ BEGIN
      OR NOT (v_list @> jsonb_build_array(jsonb_build_object('reservationId', r_bobby, 'status', 'CALLED_IN', 'requestedName', 'Bobby Nightly'))) THEN
     RAISE EXCEPTION 'Tonight''s list after call-in is wrong: %', v_list;
   END IF;
+  IF NOT (v_list @> jsonb_build_array(jsonb_build_object('reservationId', r_bobby, 'confirmationCount', 0))) THEN
+    RAISE EXCEPTION 'A call-in should start with zero station confirmations';
+  END IF;
 
   -- 2. A late arrival is recorded with a structured reason.
   v_item := update_reservation(98701, r_maria, NULL, NULL, 'work', 'Shift ends at 11');
@@ -101,6 +104,13 @@ BEGIN
     RAISE EXCEPTION 'All three bins should be free before check-in: %', v_options;
   END IF;
   PERFORM update_reservation_status(98701, r_bobby, 'CHECKED_IN');
+  PERFORM update_reservation_status(98701, r_bobby, 'CHECKED_IN');
+  v_item := (SELECT e FROM jsonb_array_elements(list_reservations(98701, v_today)) e WHERE (e->>'reservationId')::bigint = r_bobby);
+  IF (v_item->>'confirmationCount')::int IS DISTINCT FROM 1
+     OR NOT EXISTS (SELECT 1 FROM check_in_confirmations WHERE reservation_id = r_bobby AND station = 'FRONT_ENTRANCE') THEN
+    RAISE EXCEPTION 'Front entrance should create exactly one confirmation: %', v_item;
+  END IF;
+  UPDATE storage_bin SET linen_cleaning_count = 3 WHERE id = 98701;
   PERFORM update_reservation_bin(98701, r_bobby, 98701);
   PERFORM update_reservation_status(98701, r_casey, 'CHECKED_IN');
   PERFORM update_reservation_bin(98701, r_casey, 98702);
@@ -109,6 +119,12 @@ BEGIN
   IF v_item->>'status' <> 'CHECKED_IN' OR (v_item->>'assignedBinId')::bigint <> 98701
      OR (v_item->>'confirmationCount')::int <> 2 OR (v_item->>'checkedInGuestId')::bigint <> v_bobby THEN
     RAISE EXCEPTION 'Check-in did not record both stations and the bin: %', v_item;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM check_in_confirmations WHERE reservation_id = r_bobby AND station = 'STORAGE_AREA') THEN
+    RAISE EXCEPTION 'Storage-area confirmation was not recorded';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM storage_bin WHERE id = 98701 AND linen_cleaning_count = 0 AND linens_fresh = false) THEN
+    RAISE EXCEPTION 'Bin assignment did not reset its linen counter and mark linens used';
   END IF;
   IF NOT (list_bin_options(98701) @> '[{"id":98701,"available":false},{"id":98702,"available":false},{"id":98703,"available":true}]'::jsonb) THEN
     RAISE EXCEPTION 'Bins in use are still offered as free: %', list_bin_options(98701);
@@ -145,7 +161,9 @@ BEGIN
   PERFORM submit_intake_survey(98701, v_bobby,
     '{"dateOfBirth":"1980-04-02","gender":"Man","disabilityAffectsMovement":"Yes","mobilityDisabilityDetails":"Uses a cane","veteran":"Yes"}', true);
   IF NOT EXISTS (SELECT 1 FROM guests WHERE id = v_bobby AND date_of_birth = '1980-04-02' AND gender = 'Man'
-                 AND disability_affects_movement AND mobility_disability_details = 'Uses a cane') THEN
+                 AND disability_affects_movement AND mobility_disability_details = 'Uses a cane'
+                 AND first_name = 'Robert' AND middle_names = 'Lee'
+                 AND last_name = 'Nightly' AND preferred_name = 'Bobby') THEN
     RAISE EXCEPTION 'Survey answers did not fill in the profile';
   END IF;
   -- ...but baseline staff cannot read the confidential answers back.

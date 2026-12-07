@@ -102,7 +102,7 @@ function AdminConfigurationForm({
       name: form.name.trim(),
       address: form.address.trim() || null,
       binCount: form.binCount === "" ? null : Number(form.binCount),
-      dinnerCutoffTime: null,
+      dinnerCutoffTime: initial.dinnerCutoffTime,
       suspensionRules: form.suspensionRules
         .filter((rule) => rule.reason.trim() !== "" || rule.durationDays !== "")
         .map((rule) => ({
@@ -172,6 +172,7 @@ function AdminConfigurationForm({
             <input
               id="facility-bin-count"
               type="number"
+              required
               min={0}
               max={1000}
               value={form.binCount}
@@ -180,7 +181,15 @@ function AdminConfigurationForm({
                 setForm((prev) => ({ ...prev, binCount: e.target.value }));
               }}
               className="admin-config-input"
+              aria-describedby="facility-bin-count-help"
             />
+            <p
+              id="facility-bin-count-help"
+              className="admin-config-section__description"
+            >
+              Reducing capacity retires available, unallocated bins and preserves their history.
+              Bins in use or assigned to a program must be released first.
+            </p>
           </div>
         </div>
       </section>
@@ -362,9 +371,14 @@ export default function AdminPage() {
 
   const mutation = useMutation({
     mutationFn: updateFacilityConfiguration,
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
       queryClient.setQueryData(["facility-configuration"], saved);
       queryClient.setQueryData(["suspension-rules"], saved.suspensionRules);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["storage-bins"] }),
+        queryClient.invalidateQueries({ queryKey: ["storage-bin-inventory"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard", "bin-summary"] }),
+      ]);
       setFormKey((k) => k + 1);
     },
   });

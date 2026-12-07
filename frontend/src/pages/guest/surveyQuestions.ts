@@ -8,6 +8,11 @@ export type SurveyQuestion = {
 };
 export type SurveySection = { title: string; questions: SurveyQuestion[] };
 const yesNo = ["No", "Yes"] as const;
+export const otherSurveyGender = "Another Identity Not Listed";
+
+export function isOtherSurveyGender(value: string | undefined): boolean {
+  return value?.trim().toLowerCase() === otherSurveyGender.toLowerCase();
+}
 
 /** Data-driven so the intake form can be amended without changing storage. */
 export const surveySections: SurveySection[] = [
@@ -29,7 +34,7 @@ export const surveySections: SurveySection[] = [
           "Non-Binary",
           "Transgender Male",
           "Transgender Female",
-          "Another Identity Not Listed",
+          otherSurveyGender,
         ],
       },
       { id: "genderOther", label: "Another Gender Identity", type: "text" },

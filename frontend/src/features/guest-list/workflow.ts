@@ -1,4 +1,18 @@
 import { formatDate } from "../../lib/dates";
+import type { StorageBinOption } from "../../api/reservationApi";
+
+export function compareBinOptions(first: StorageBinOption, second: StorageBinOption) {
+  const firstLastUsed = first.lastUsedDate
+    ? Date.parse(`${first.lastUsedDate}T00:00:00Z`)
+    : Number.NEGATIVE_INFINITY;
+  const secondLastUsed = second.lastUsedDate
+    ? Date.parse(`${second.lastUsedDate}T00:00:00Z`)
+    : Number.NEGATIVE_INFINITY;
+  if (firstLastUsed !== secondLastUsed) return firstLastUsed - secondLastUsed;
+  const freshnessOrder = Number(second.linensFresh === true) - Number(first.linensFresh === true);
+  if (freshnessOrder !== 0) return freshnessOrder;
+  return first.label - second.label;
+}
 
 /**
  * The newest Guest List staff may open. A date's list opens at 12:00 PM

@@ -59,6 +59,8 @@ pnpm-debug.log*
 # =================)
 # Node.js
 node_modules/
+frontend/test-results/
+frontend/playwright-report/
 jspm_packages/
 
 # Python

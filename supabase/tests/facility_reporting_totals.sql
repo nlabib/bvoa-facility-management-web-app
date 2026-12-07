@@ -37,6 +37,11 @@ VALUES
     (91004, 'Drew Other Facility')
 ON CONFLICT (id) DO NOTHING;
 
+UPDATE guests SET date_of_birth = DATE '1980-01-01', gender = 'Man' WHERE id = 91001;
+UPDATE guests SET date_of_birth = DATE '2000-01-01', gender = 'Woman' WHERE id = 91003;
+INSERT INTO guest_intake_survey (facility_id, guest_id, responses_json, submitted_at, submitted_by_staff_user_id, updated_at)
+VALUES (91001, 91001, '{"lastPermanentResidenceCounty":"Example","lastPermanentResidenceState":"VA"}', now(), 91001, now());
+
 INSERT INTO reservation_requests (
     id, facility_id, service_date, requested_name, requested_name_normalized,
     outcome, created_by_staff_user_id
@@ -120,6 +125,26 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Daily totals did not match the fixture: %', report -> 'days';
     END IF;
+
+    IF report->'stayStatistics' <> '{"mean":1,"median":1,"mode":1}'::jsonb
+       OR (report #>> '{ageStatistics,mean}')::numeric <> 36
+       OR (report #>> '{ageStatistics,median}')::numeric <> 36
+       OR report #>> '{genderBreakdown,Man,unique_guests}' <> '1'
+       OR NOT report->'stayDistribution' @> '[{"bucket":"1","guestCount":2,"percentage":100}]'::jsonb
+       OR NOT report->'returningGuestCohorts' @> '[{"year":2025,"guestCount":1}]'::jsonb
+       OR NOT report->'surveyOrigins' @> '[{"county":"Example","state":"VA","guestCount":1}]'::jsonb THEN
+        RAISE EXCEPTION 'Advanced reporting measures did not match the fixture: %', report;
+    END IF;
+    report := get_facility_reporting_summary(NULL, DATE '2026-01-01', DATE '2026-01-03');
+    IF report->>'stayCount' <> '2' THEN
+        RAISE EXCEPTION 'All-facility report included an unauthorized facility: %', report;
+    END IF;
+    BEGIN
+        PERFORM get_facility_reporting_summary(91001, DATE '2026-01-03', DATE '2026-01-01');
+        RAISE EXCEPTION 'Reversed report range was accepted';
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+        IF SQLERRM = 'Reversed report range was accepted' THEN RAISE; END IF;
+    END;
 END;
 $$;
 

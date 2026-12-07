@@ -191,6 +191,7 @@ interface BinReassignmentProps {
   nextBinLabel: number | null;
   pending: boolean;
   isError: boolean;
+  errorMessage: string;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -200,6 +201,7 @@ export function BinReassignmentDialog({
   nextBinLabel,
   pending,
   isError,
+  errorMessage,
   onCancel,
   onConfirm,
 }: BinReassignmentProps) {
@@ -252,7 +254,7 @@ export function BinReassignmentDialog({
         </p>
         {isError && (
           <p className="guest-list-dialog-error">
-            Could not update the bin assignment. Please try again.
+            {errorMessage}
           </p>
         )}
         <div className="guest-list-dialog-actions">

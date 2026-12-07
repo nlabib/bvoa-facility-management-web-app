@@ -1,5 +1,10 @@
 # Guest Intake Survey - Acceptance Testing
 
+> Historical test record for the November 19 build, not current stakeholder
+> acceptance. The permission behavior has since changed: `SURVEY_READ` permits
+> reviewing and correcting answers. See `survey_role_workflow.sql` and the
+> pending [workflow acceptance checklist](WORKFLOW_ACCEPTANCE_CHECKLIST.md).
+
 ## Feature Information
 
 - **Jira ticket:** Build survey entry screens and validation

@@ -7,8 +7,13 @@ import {
   submitIntakeSurvey,
   type SurveyPermissions,
 } from "../../api/surveyApi";
-import { surveySections } from "./surveyQuestions";
+import { isOtherSurveyGender, otherSurveyGender, surveySections } from "./surveyQuestions";
 import { validateSurvey, type SurveyResponses } from "./surveyValidation";
+import {
+  clearableProfileFields,
+  isInactiveDependent,
+  surveyResponsesForSubmission,
+} from "./surveySubmission";
 import "./guest-dialog.css";
 import "./guest-survey.css";
 
@@ -51,7 +56,9 @@ export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
           if (survey) {
             for (const [key, value] of Object.entries(survey.responses)) {
               if (typeof value === "string" || typeof value === "number") {
-                savedResponses[key] = String(value);
+                const answer = String(value);
+                savedResponses[key] =
+                  key === "gender" && isOtherSurveyGender(answer) ? otherSurveyGender : answer;
               }
             }
           }
@@ -84,9 +91,7 @@ export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
     setResponses((previous) => ({
       ...previous,
       [questionId]: value,
-      ...(questionId === "gender" && value !== "Another identity not listed"
-        ? { genderOther: "" }
-        : {}),
+      ...(questionId === "gender" && !isOtherSurveyGender(value) ? { genderOther: "" } : {}),
       ...(questionId === "veteran" && value !== "Yes" ? { militaryBranch: "" } : {}),
       ...(questionId === "physicalDisability" && value !== "Yes"
         ? { disabilityAffectsMovement: "", mobilityDisabilityDetails: "" }
@@ -125,26 +130,20 @@ export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
 
     // Submit the completed response set. The database merges it with answers
     // that an administering staff member is not allowed to read.
-    const clearableProfileFields = new Set(["middleNames", "lastName", "preferredName"]);
-    const changedResponses = Object.fromEntries(
-      Object.entries(responses).filter(
-        ([questionId, value]) =>
-          value.trim() !== "" ||
-          (clearableProfileFields.has(questionId) &&
-            Boolean(originalResponses[questionId]?.trim())),
-      ),
-    ) as SurveyResponses;
+    const changedResponses = surveyResponsesForSubmission(responses, originalResponses);
 
     const validationErrors = validateSurvey(changedResponses);
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) {
       setMessage("Please correct the highlighted fields.");
+      setConfirming(false);
       return;
     }
 
     if (Object.keys(changedResponses).length === 0) {
       setMessage("Please provide at least one new or updated response.");
+      setConfirming(false);
       return;
     }
 
@@ -152,12 +151,14 @@ export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
       for (const question of section.questions) {
         if (
           !clearableProfileFields.has(question.id) &&
+          !isInactiveDependent(question.id, responses) &&
           originalResponses[question.id]?.trim() &&
           !responses[question.id]?.trim()
         ) {
           setMessage(
             "Existing answers cannot be cleared. Please restore the answer before saving.",
           );
+          setConfirming(false);
           return;
         }
       }
@@ -176,6 +177,9 @@ export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
         const updatedResponses = {
           ...originalResponses,
           ...changedResponses,
+          ...(changedResponses.physicalDisability && changedResponses.physicalDisability !== "Yes"
+            ? { disabilityAffectsMovement: "No" }
+            : {}),
         };
 
         setResponses(updatedResponses);
@@ -191,6 +195,7 @@ export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
       onSaved?.();
     } catch {
       setMessage("Unable to save survey responses. Check your access and try again.");
+      setConfirming(false);
     } finally {
       setSaving(false);
     }
@@ -257,8 +262,7 @@ export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
             <div className="guest-survey__questions">
               {section.questions.map((question) => {
                 if (
-                  (question.id === "genderOther" &&
-                    responses.gender !== "Another identity not listed") ||
+                  (question.id === "genderOther" && !isOtherSurveyGender(responses.gender)) ||
                   (question.id === "militaryBranch" && responses.veteran !== "Yes") ||
                   (question.id === "disabilityAffectsMovement" &&
                     responses.physicalDisability !== "Yes") ||
@@ -266,7 +270,9 @@ export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
                     responses.disabilityAffectsMovement !== "Yes") ||
                   (question.id === "marriedGuestName" &&
                     responses.relationshipStatus !== "Married") ||
-                  (question.id === "childrenAreGuests" && Number(responses.childrenCount ?? 0) <= 0)
+                  ((question.id === "childrenAreGuests" ||
+                    question.id === "childrenRelationship") &&
+                    Number(responses.childrenCount ?? 0) <= 0)
                 ) {
                   return null;
                 }

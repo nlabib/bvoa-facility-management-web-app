@@ -30,6 +30,7 @@ import {
 import { useCreateGuest } from "../guests/useGuests";
 import { getActivitiesOn } from "../../api/activityApi";
 import { getSurveyPermissions } from "../../api/surveyApi";
+import { binAssignmentErrorMessage } from "./binAssignmentError";
 import "./guest-list.css";
 
 const GUEST_LIST_REFRESH_INTERVAL_MS = 5_000;
@@ -211,6 +212,7 @@ export default function GuestListPage() {
   }
 
   function changeBin(reservation: Reservation, storageBinId: number | null) {
+    bin.reset();
     const replacesActiveBin =
       reservation.assignedBinId !== null && reservation.assignedBinId !== storageBinId;
     const reassignsAfterRelease =
@@ -380,6 +382,14 @@ export default function GuestListPage() {
                   )}
                 </div>
               </div>
+              {bin.isError && !binChangeCandidate && (
+                <p
+                  role="alert"
+                  className="guest-list-error guest-list-error--before-table"
+                >
+                  {binAssignmentErrorMessage(bin.error)}
+                </p>
+              )}
               <GuestListTable
                 reservations={visibleReservations}
                 bins={binOptions}
@@ -542,7 +552,11 @@ export default function GuestListPage() {
           }
           pending={bin.isPending}
           isError={bin.isError}
-          onCancel={() => setBinChangeCandidate(null)}
+          errorMessage={binAssignmentErrorMessage(bin.error)}
+          onCancel={() => {
+            bin.reset();
+            setBinChangeCandidate(null);
+          }}
           onConfirm={() =>
             bin.mutate(
               {
