@@ -157,6 +157,13 @@ BEGIN
         WHERE id = p_target_guest_id;
     END IF;
 
+    -- Keep the kept profile's photo link; fall back to the duplicate's.
+    UPDATE guests
+    SET profile_photo_url = NULLIF(BTRIM(v_source.profile_photo_url), '')
+    WHERE id = p_target_guest_id
+      AND NULLIF(BTRIM(profile_photo_url), '') IS NULL
+      AND NULLIF(BTRIM(v_source.profile_photo_url), '') IS NOT NULL;
+
     UPDATE guests SET merged_into_guest_id = p_target_guest_id, merged_at = now() WHERE id = p_source_guest_id;
 
     RETURN (SELECT bvoa_guest_json(g) FROM guests g WHERE g.id = p_target_guest_id);

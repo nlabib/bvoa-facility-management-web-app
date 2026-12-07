@@ -12,6 +12,7 @@ export interface Guest {
   gender?: string | null;
   disabilityAffectsMovement: boolean;
   mobilityDisabilityDetails?: string | null;
+  profilePhotoUrl?: string | null;
   assignedRoom?: string | null;
 }
 

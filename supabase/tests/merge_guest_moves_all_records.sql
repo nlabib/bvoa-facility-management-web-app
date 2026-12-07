@@ -33,6 +33,7 @@ BEGIN
         (98541, 98542, v_source, v_date - 3, 98541),
         (98541, 98541, v_target, v_date - 1, 98541);
     INSERT INTO guest_intake_survey (guest_id, facility_id, responses_json) VALUES (v_source, 98541, '{"q":"dup"}');
+    UPDATE guests SET profile_photo_url = 'https://example.org/dup.jpg' WHERE id = v_source;
 
     PERFORM merge_guest(98541, v_source, v_target);
 
@@ -51,6 +52,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM guest_intake_survey WHERE guest_id = v_target AND responses_json->>'q' = 'dup') THEN
         RAISE EXCEPTION 'Intake survey did not follow the merged profile';
     END IF;
+    IF (SELECT profile_photo_url FROM guests WHERE id = v_target) IS DISTINCT FROM 'https://example.org/dup.jpg' THEN
+        RAISE EXCEPTION 'The duplicate''s photo link should fill in a kept profile that has none';
+    END IF;
     IF (SELECT merged_into_guest_id FROM guests WHERE id = v_source) <> v_target THEN
         RAISE EXCEPTION 'Source profile was not marked merged';
     END IF;
@@ -59,6 +63,7 @@ BEGIN
     -- one to keep, and the chosen (kept profile's) survey is the one retained.
     v_source := (create_guest(98541, '{"firstName":"Second","lastName":"Dup"}')->>'id')::bigint;
     INSERT INTO guest_intake_survey (guest_id, facility_id, responses_json) VALUES (v_source, 98541, '{"q":"second"}');
+    UPDATE guests SET profile_photo_url = 'https://example.org/second.jpg' WHERE id = v_source;
     SELECT id INTO v_kept_survey FROM guest_intake_survey WHERE guest_id = v_target AND facility_id = 98541;
     BEGIN
         PERFORM merge_guest(98541, v_source, v_target);
@@ -73,6 +78,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM guest_intake_survey WHERE guest_id = v_target AND responses_json->>'q' = 'dup')
         OR (SELECT count(*) FROM guest_intake_survey WHERE guest_id = v_target) <> 1 THEN
         RAISE EXCEPTION 'Kept profile survey should win';
+    END IF;
+    IF (SELECT profile_photo_url FROM guests WHERE id = v_target) IS DISTINCT FROM 'https://example.org/dup.jpg' THEN
+        RAISE EXCEPTION 'The kept profile''s photo link should not be replaced';
     END IF;
 
     -- Both profiles on the same night's list: refused, nothing changes.
