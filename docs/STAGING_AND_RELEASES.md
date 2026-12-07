@@ -3,7 +3,13 @@
 This is the checklist for shipping a change to the live app, plus how to back
 up and restore the database. Anyone on the team with the access listed below
 should be able to follow it without help. For how the pieces fit together, see
-[DEPLOYMENT.md](DEPLOYMENT.md).
+[DEPLOYMENT.md](DEPLOYMENT.md); for the overview of all operations (health
+checks, logs, routine tasks, incidents), see [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md).
+
+> **Staging status (2026-12-05):** the `bvoa-staging` Supabase project and the
+> Vercel Preview variables are not set up yet, so previews use the production
+> database. Until [One-time staging setup](#one-time-staging-setup) is done,
+> treat previews as live and skip release step 2.
 
 ## The three environments
 
@@ -50,8 +56,8 @@ the PR description and tick it as you go.
 ### 1. Open the pull request
 
 Push your branch to this repository (not a fork: forks get no preview) and open
-a PR into `main`. Wait for the checks (`frontend`, `backend`, and
-`validate`, from the **Supabase migrations** workflow, if you touched `supabase/`) and for the **Vercel deploy** workflow
+a PR into `main`. Wait for the checks (`frontend`, plus `validate` and
+`gateway` from the **Supabase migrations** workflow if you touched `supabase/`) and for the **Vercel deploy** workflow
 to comment `Preview deployed: https://...` on the PR. That URL is staging.
 
 ### 2. Apply new migrations to staging
@@ -119,7 +125,9 @@ and **Deployments** (`Production`).
 Repeat step 3 on <https://bvoa-facility-management-web-app.vercel.app>, but
 do not create test guests in production: only check that sign-in, the guest
 list and tonight's list load, and look at the changed feature without saving
-anything. Note "Released" in the PR or Jira ticket.
+anything. Then run `scripts/health-check.sh` (or Actions > **Health check** >
+Run workflow) and confirm every line says PASS. Note "Released" in the PR or
+Jira ticket.
 
 ### If something goes wrong
 
@@ -245,3 +253,20 @@ This exact sequence was tested on 2026-11-17 against a local stack with all
 migrations up to `20261031000000`: after the restore, the original account
 signed in with its original password, `list_guests` returned the backed-up
 guests, and new rows continued the ID numbering.
+
+### Verify current migrations and restore integrity
+
+For a repeatable check using only fictional data, run this from the repository
+root. It applies every current migration to a fresh local database, creates a
+linked facility/guest/room/program/reservation fixture, backs it up, restores
+it into a schema-only local database, and asserts the relationships and a
+post-restore ID sequence.
+
+```bash
+scripts/verify-migration-restore.sh
+```
+
+This resets the local database twice and retains the generated local backup in
+`backups/`. It requires Docker and the Supabase CLI; the local database
+container supplies `psql` when it is not installed on the host. It never
+connects to a hosted database or uses real guest data.

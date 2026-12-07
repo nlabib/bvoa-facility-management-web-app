@@ -1,0 +1,2 @@
+# Bash parses a CR character as part of an option or command name on Windows.
+*.sh text eol=lf

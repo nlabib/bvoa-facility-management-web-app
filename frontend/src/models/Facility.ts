@@ -1,6 +1,5 @@
 /**
  * Facility model for the frontend.
- * Mirrors the backend Facility.java.
  */
 export interface Facility {
   id: number;

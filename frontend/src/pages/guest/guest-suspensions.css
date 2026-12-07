@@ -1,0 +1,121 @@
+.suspension-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+@media (min-width: 768px) {
+  .suspension-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.suspension-dialog-button,
+.suspension-lift-button {
+  min-height: 2.5rem;
+  border-radius: 0.25rem;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+.suspension-dialog-button {
+  border: 1px solid #d1d5db;
+}
+.suspension-dialog-button--primary,
+.suspension-dialog-button--danger {
+  border: 0;
+}
+.suspension-dialog-button:hover {
+  background: #f9fafb;
+}
+.suspension-dialog-button--primary,
+.suspension-lift-button {
+  background: #1d4ed8;
+  color: #fff;
+}
+.suspension-dialog-button--primary:hover,
+.suspension-lift-button:hover {
+  background: #1e40af;
+}
+.suspension-dialog-button--danger {
+  background: #b91c1c;
+  color: #fff;
+}
+.suspension-dialog-button--danger:hover {
+  background: #991b1b;
+}
+.suspension-lift-button {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #1d4ed8;
+  border-radius: 0.375rem;
+}
+.suspension-lift-button:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.suspension-dialog-button:disabled,
+.suspension-lift-button:disabled {
+  opacity: 0.5;
+}
+.suspension-lift-button:disabled {
+  cursor: not-allowed;
+}
+.suspension-active-notice {
+  border: 1px solid #fecaca;
+  border-radius: 0.5rem;
+  background: #fef2f2;
+  padding: 1rem;
+  color: #7f1d1d;
+}
+.suspension-section-title {
+  margin-bottom: 1rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+.suspension-duration {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.suspension-indefinite {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.suspension-date-hint {
+  margin-top: 0.25rem;
+  color: #6b7280;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.suspension-notes {
+  width: 100%;
+  margin-top: 0.25rem;
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+}
+.suspension-dialog-copy {
+  margin-top: 0.75rem;
+  color: #374151;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.suspension-history th {
+  padding-bottom: 0.5rem;
+  font-weight: 500;
+}
+.suspension-history td {
+  padding: 0.5rem 0.5rem 0.5rem 0;
+}
+.suspension-history td:last-child {
+  padding-right: 0;
+}
+.suspension-history__actions {
+  text-align: right;
+}

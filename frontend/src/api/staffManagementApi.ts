@@ -15,6 +15,7 @@ export interface RoleView {
 export interface StaffMemberView {
   email: string;
   roles: string[];
+  canManage: boolean;
   /** Explicit facility-only exceptions; omitted permissions inherit from roles. */
   permissionOverrides: Record<string, boolean>;
 }
@@ -23,6 +24,8 @@ export interface StaffManagementData {
   staff: StaffMemberView[];
   roles: RoleView[];
   permissions: PermissionView[];
+  delegablePermissions: string[];
+  canAssignAdmin: boolean;
 }
 
 export function getStaffManagement(): Promise<StaffManagementData> {

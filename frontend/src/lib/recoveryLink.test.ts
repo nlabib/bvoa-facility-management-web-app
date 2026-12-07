@@ -9,13 +9,15 @@ describe("recoveryRedirectTarget", () => {
   });
 
   it("handles recovery links on /login and in the query string", () => {
-    expect(recoveryRedirectTarget({ pathname: "/login", search: "?type=recovery&code=c", hash: "" })).toBe(
-      "/reset-password?type=recovery&code=c",
-    );
+    expect(
+      recoveryRedirectTarget({ pathname: "/login", search: "?type=recovery&code=c", hash: "" }),
+    ).toBe("/reset-password?type=recovery&code=c");
   });
 
   it("leaves other links and pages alone", () => {
-    expect(recoveryRedirectTarget({ pathname: "/", search: "", hash: "#access_token=x&type=signup" })).toBeNull();
+    expect(
+      recoveryRedirectTarget({ pathname: "/", search: "", hash: "#access_token=x&type=signup" }),
+    ).toBeNull();
     expect(recoveryRedirectTarget({ pathname: "/login", search: "", hash: "" })).toBeNull();
     expect(
       recoveryRedirectTarget({ pathname: "/reset-password", search: "", hash: "#type=recovery" }),

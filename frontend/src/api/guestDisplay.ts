@@ -1,4 +1,12 @@
 import type { Guest } from "../features/guests/guestApi";
+import type { Reservation } from "./reservationApi";
+
+export function displayGuestListName(reservation: Reservation) {
+  if (!reservation.preferredName) return reservation.requestedName;
+  return reservation.lastName
+    ? `“${reservation.preferredName}” ${reservation.lastName}`
+    : `“${reservation.preferredName}”`;
+}
 
 /** A concise search label that distinguishes a preferred name from the legal name. */
 export function formatGuestSearchName(guest: Guest) {
@@ -8,7 +16,9 @@ export function formatGuestSearchName(guest: Guest) {
     guest.firstName?.trim(),
     middleInitial ? `${middleInitial}.` : undefined,
     guest.lastName?.trim(),
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
   const legacyName = guest.name?.trim();
 
   if (preferredName && legalName) return `“${preferredName}” — ${legalName}`;

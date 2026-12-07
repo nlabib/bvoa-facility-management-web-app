@@ -1,17 +1,22 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { ChevronDown, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import {
   createPartnerProgram,
   deletePartnerProgram,
   listShelterPrograms,
-  updatePartnerProgram,
+  savePartnerProgramWithBins,
   type ShelterProgram,
 } from "./programApi";
 import { getAdminAccess } from "../../api/adminAccessApi";
+import { formatTime } from "../../lib/dates";
 import { RoomActionsMenu } from "../../components/rooms/RoomActionsMenu";
-import { getStorageBinInventory, setPartnerProgramBinAllocation, type StorageBinInventoryItem } from "../../api/storageBinApi";
+import {
+  getStorageBinInventory,
+  setPartnerProgramBinAllocation,
+  type StorageBinInventoryItem,
+} from "../../api/storageBinApi";
 import "./programs.css";
 
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
@@ -28,20 +33,27 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
   const [code, setCode] = useState(program?.code ?? "");
   const [displayName, setDisplayName] = useState(program?.displayName ?? "");
   const [description, setDescription] = useState(program?.description ?? "");
-  const [programType, setProgramType] = useState<"INTERNAL" | "EXTERNAL">(program?.programType ?? "INTERNAL");
+  const [programType, setProgramType] = useState<"INTERNAL" | "EXTERNAL">(
+    program?.programType ?? "INTERNAL",
+  );
   const [allocatedBins, setAllocatedBins] = useState(String(program?.allocatedBins ?? 0));
   const [enabled, setEnabled] = useState(program?.enabled ?? true);
-  const [hasCheckInDeadline, setHasCheckInDeadline] = useState(program?.checkInDeadline !== null && program?.checkInDeadline !== undefined);
-  const [checkInDeadline, setCheckInDeadline] = useState(program?.checkInDeadline?.slice(0, 5) ?? "");
+  const [hasCheckInDeadline, setHasCheckInDeadline] = useState(
+    program?.checkInDeadline !== null && program?.checkInDeadline !== undefined,
+  );
+  const [checkInDeadline, setCheckInDeadline] = useState(
+    program?.checkInDeadline?.slice(0, 5) ?? "",
+  );
   const bins = useQuery({
     queryKey: ["storage-bin-inventory"],
     queryFn: getStorageBinInventory,
   });
   const [selectedBinIdsOverride, setSelectedBinIdsOverride] = useState<number[] | null>(null);
   const initiallyAllocatedBinIds = useMemo(
-    () => program
-      ? (bins.data ?? []).filter((bin) => bin.programId === program.id).map((bin) => bin.id)
-      : [],
+    () =>
+      program
+        ? (bins.data ?? []).filter((bin) => bin.programId === program.id).map((bin) => bin.id)
+        : [],
     [bins.data, program],
   );
   const selectedBinIds = selectedBinIdsOverride ?? initiallyAllocatedBinIds;
@@ -53,25 +65,28 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
     mutationFn: async () => {
       const targetCount = Number(allocatedBins);
       if (program) {
-        await setPartnerProgramBinAllocation(program.id, selectedBinIds, targetCount);
-        await updatePartnerProgram(program.id, {
-          displayName: displayName.trim(),
-          description: description.trim(),
-          programType,
-          allocatedBins: targetCount,
-          enabled,
-          checkInDeadline: hasCheckInDeadline ? checkInDeadline : null,
-        });
+        await savePartnerProgramWithBins(
+          program.id,
+          {
+            displayName: displayName.trim(),
+            description: description.trim(),
+            programType,
+            allocatedBins: targetCount,
+            enabled,
+            checkInDeadline: hasCheckInDeadline ? checkInDeadline : null,
+          },
+          selectedBinIds,
+        );
         return;
       }
       const created = await createPartnerProgram({
-          code: code.trim(),
-          displayName: displayName.trim(),
-          description: description.trim(),
-          programType,
-          allocatedBins: 0,
-          checkInDeadline: hasCheckInDeadline ? checkInDeadline : null,
-        });
+        code: code.trim(),
+        displayName: displayName.trim(),
+        description: description.trim(),
+        programType,
+        allocatedBins: 0,
+        checkInDeadline: hasCheckInDeadline ? checkInDeadline : null,
+      });
       await setPartnerProgramBinAllocation(created.id, selectedBinIds, targetCount);
     },
     onSuccess: async () => {
@@ -98,8 +113,18 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
         className="program-modal"
       >
         <div className="program-modal__header">
-          <h2 id="program-form-title" className="program-modal__title">{program ? "Edit Program" : "Add Program"}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="program-modal__close-button">
+          <h2
+            id="program-form-title"
+            className="program-modal__title"
+          >
+            {program ? "Edit Program" : "Add Program"}
+          </h2>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="program-modal__close-button"
+          >
             <X size={20} />
           </button>
         </div>
@@ -115,7 +140,9 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
               Program code
               <input
                 value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_"))}
+                onChange={(event) =>
+                  setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_"))
+                }
                 required
                 maxLength={100}
                 pattern="[A-Z][A-Z0-9_]{1,99}"
@@ -137,14 +164,28 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
           <fieldset className="program-form__fieldset">
             <legend className="program-form__legend">Check-in deadline</legend>
             <label className="program-form__checkbox-label">
-              <input type="checkbox" checked={!hasCheckInDeadline} onChange={(event) => setHasCheckInDeadline(!event.target.checked)} />
+              <input
+                type="checkbox"
+                checked={!hasCheckInDeadline}
+                onChange={(event) => setHasCheckInDeadline(!event.target.checked)}
+              />
               No check-in deadline — keep the program’s bed/bin reserved
             </label>
-            {hasCheckInDeadline && <label className="program-form__label program-form__label--deadline">
-              Guests must check in by
-              <input type="time" value={checkInDeadline} onChange={(event) => setCheckInDeadline(event.target.value)} required className="program-form__input" />
-              <span className="program-form__hint">Un-checked-in guests are released at this facility-local time.</span>
-            </label>}
+            {hasCheckInDeadline && (
+              <label className="program-form__label program-form__label--deadline">
+                Guests must check in by
+                <input
+                  type="time"
+                  value={checkInDeadline}
+                  onChange={(event) => setCheckInDeadline(event.target.value)}
+                  required
+                  className="program-form__input"
+                />
+                <span className="program-form__hint">
+                  Un-checked-in guests are released at this facility-local time.
+                </span>
+              </label>
+            )}
           </fieldset>
           <label className="program-form__label">
             Description
@@ -178,22 +219,30 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
               className="program-form__input"
             />
             <span className="program-form__hint">
-              Select exactly this many physical bins below. A program cannot enroll more participants than its allocated bins.
+              Select exactly this many physical bins below. A program cannot enroll more
+              participants than its allocated bins.
             </span>
           </label>
           {bins.isPending && <p className="program-form__hint">Loading available bins…</p>}
           {bins.isError && (
-            <p role="alert" className="program-form__error">Could not load storage bins.</p>
+            <p
+              role="alert"
+              className="program-form__error"
+            >
+              Could not load storage bins.
+            </p>
           )}
           {bins.isSuccess && (
             <fieldset className="program-form__fieldset">
               <legend className="program-form__legend">Allocate physical bins</legend>
               <p className="program-form__hint">
-                {selectedBinIds.length} of {allocatedBins === "" ? 0 : Number(allocatedBins)} bins selected
+                {selectedBinIds.length} of {allocatedBins === "" ? 0 : Number(allocatedBins)} bins
+                selected
               </p>
               <div className="program-form__bins">
                 {bins.data.map((bin: StorageBinInventoryItem) => {
-                  const assignedToAnotherProgram = bin.programId !== null && bin.programId !== program?.id;
+                  const assignedToAnotherProgram =
+                    bin.programId !== null && bin.programId !== program?.id;
                   const checked = selectedBinIds.includes(bin.id);
                   const checkedButInUse = checked && !bin.available;
                   return (
@@ -205,17 +254,23 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
                         type="checkbox"
                         checked={checked}
                         disabled={
-                          assignedToAnotherProgram
-                          || checkedButInUse
-                          || update.isPending
-                          || (selectedBinIds.length >= Number(allocatedBins) && !checked)
+                          assignedToAnotherProgram ||
+                          checkedButInUse ||
+                          update.isPending ||
+                          (selectedBinIds.length >= Number(allocatedBins) && !checked)
                         }
-                        onChange={(event) => setSelectedBinIds((current) => event.target.checked
-                          ? [...current, bin.id]
-                          : current.filter((id) => id !== bin.id))}
+                        onChange={(event) =>
+                          setSelectedBinIds((current) =>
+                            event.target.checked
+                              ? [...current, bin.id]
+                              : current.filter((id) => id !== bin.id),
+                          )
+                        }
                       />
                       <span>{bin.binNumber ?? `Bin ${bin.id}`}</span>
-                      {assignedToAnotherProgram && <small>{bin.programName ?? "Assigned program"}</small>}
+                      {assignedToAnotherProgram && (
+                        <small>{bin.programName ?? "Assigned program"}</small>
+                      )}
                       {checkedButInUse && <small>In use — cannot remove</small>}
                     </label>
                   );
@@ -224,24 +279,37 @@ function ProgramFormModal({ program, onClose }: { program?: ShelterProgram; onCl
             </fieldset>
           )}
           <label className="program-form__checkbox-label">
-            <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
+            <input
+              type="checkbox"
+              checked={enabled}
+              onChange={(event) => setEnabled(event.target.checked)}
+            />
             Active
           </label>
           {update.isError && (
-            <p role="alert" className="program-form__error">
+            <p
+              role="alert"
+              className="program-form__error"
+            >
               {getErrorMessage(update.error, "Could not update the program.")}
             </p>
           )}
           <div className="program-form__actions">
-            <button type="button" onClick={onClose} className="program-button program-button--secondary">Cancel</button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="program-button program-button--secondary"
+            >
+              Cancel
+            </button>
             <button
               type="submit"
               disabled={
-                update.isPending
-                || !displayName.trim()
-                || allocatedBins === ""
-                || selectedBinIds.length !== Number(allocatedBins)
-                || (hasCheckInDeadline && !checkInDeadline)
+                update.isPending ||
+                !displayName.trim() ||
+                allocatedBins === "" ||
+                selectedBinIds.length !== Number(allocatedBins) ||
+                (hasCheckInDeadline && !checkInDeadline)
               }
               className="program-button program-button--primary"
             >
@@ -281,16 +349,17 @@ export default function PartnerProgramsPage() {
       setProgramToDelete(null);
     },
   });
-  const filteredPrograms = useMemo(() => {
+  const searchedPrograms = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    return (programs.data ?? []).filter((program) => {
-      const matchesSearch = !term
-        || program.displayName.toLocaleLowerCase().includes(term);
-      const matchesStatus = statusFilter === "ALL"
-        || (statusFilter === "ACTIVE" ? program.enabled : !program.enabled);
-      return matchesSearch && matchesStatus;
-    });
-  }, [programs.data, search, statusFilter]);
+    return (programs.data ?? []).filter(
+      (program) => !term || program.displayName.toLocaleLowerCase().includes(term),
+    );
+  }, [programs.data, search]);
+  const activeCount = searchedPrograms.filter((program) => program.enabled).length;
+  const filteredPrograms = searchedPrograms.filter(
+    (program) =>
+      statusFilter === "ALL" || (statusFilter === "ACTIVE" ? program.enabled : !program.enabled),
+  );
   const canManagePrograms = access.data?.canManagePrograms === true;
 
   return (
@@ -298,7 +367,9 @@ export default function PartnerProgramsPage() {
       <header className="programs-page__header">
         <div>
           <h1 className="programs-page__title">Partner Programs</h1>
-          <p className="programs-page__intro">View internal and external programs, enrollment, and bin usage.</p>
+          <p className="programs-page__intro">
+            View internal and external programs, enrollment, and bin usage.
+          </p>
         </div>
         {canManagePrograms && (
           <button
@@ -312,7 +383,10 @@ export default function PartnerProgramsPage() {
         )}
       </header>
 
-      <section aria-label="Program filters" className="programs-filters">
+      <section
+        aria-label="Program filters"
+        className="programs-filters"
+      >
         <label className="programs-filters__label">
           Search programs
           <input
@@ -323,30 +397,40 @@ export default function PartnerProgramsPage() {
             className="programs-filters__input"
           />
         </label>
-        <label className="programs-filters__label programs-filters__label--status">
-          Status
-          <span className="relative mt-1 block">
-            <select
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
-            className="programs-filters__select"
-            >
-              <option value="ALL">All statuses</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              size={16}
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
-            />
-          </span>
-        </label>
       </section>
+      <div
+        className="programs-status-filters"
+        role="group"
+        aria-label="Filter programs by status"
+      >
+        <p className="programs-status-filters__copy">Filter programs by status.</p>
+        <div className="programs-status-filters__list">
+          {(
+            [
+              ["ALL", "All", searchedPrograms.length],
+              ["ACTIVE", "Active", activeCount],
+              ["INACTIVE", "Inactive", searchedPrograms.length - activeCount],
+            ] as [StatusFilter, string, number][]
+          ).map(([status, label, count]) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              aria-pressed={statusFilter === status}
+              className={`programs-status-filter${statusFilter === status ? " programs-status-filter--active" : ""}`}
+            >
+              {label} · {count}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {programs.isPending && <p className="programs-page__loading">Loading programs…</p>}
       {programs.isError && (
-        <p role="alert" className="programs-page__error">
+        <p
+          role="alert"
+          className="programs-page__error"
+        >
           {getErrorMessage(programs.error, "Could not load programs.")}
         </p>
       )}
@@ -357,19 +441,41 @@ export default function PartnerProgramsPage() {
         <p className="programs-page__empty">No programs match these filters.</p>
       )}
       {filteredPrograms.length > 0 && (
-        <div className="programs-table-wrap"><table className="programs-table"><thead>
+        <div className="programs-table-wrap">
+          <table className="programs-table">
+            <thead>
               <tr>
-                <th scope="col">Program Name</th><th scope="col">Type</th><th scope="col">Description</th><th scope="col">Enrolled Participants</th><th scope="col">Allocated Bins</th><th scope="col">Bins Occupied</th><th scope="col">Check-In Deadline</th><th scope="col">Status</th><th scope="col">Actions</th>
+                <th scope="col">Program Name</th>
+                <th scope="col">Type</th>
+                <th scope="col">Description</th>
+                <th scope="col">Enrolled Participants</th>
+                <th scope="col">Allocated Bins</th>
+                <th scope="col">Bins Occupied</th>
+                <th scope="col">Check-In Deadline</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredPrograms.map((program) => (
                 <tr key={program.id}>
                   <td className="programs-table__name">{program.displayName}</td>
-                  <td className="programs-table__text">{program.programType === "INTERNAL" ? "Internal" : "External"}</td>
+                  <td className="programs-table__text">
+                    {program.programType === "INTERNAL" ? "Internal" : "External"}
+                  </td>
                   <td className="programs-table__description">{program.description || "—"}</td>
-                  <td className="programs-table__text">{program.enrolledParticipants}</td><td className="programs-table__text">{program.allocatedBins}</td><td className="programs-table__text">{program.binsOccupied}</td><td className="programs-table__text">{program.checkInDeadline ? `${program.checkInDeadline.slice(0, 5)} local` : "No deadline"}</td>
-                  <td><span className={`programs-status ${program.enabled ? "programs-status--active" : "programs-status--inactive"}`}>
+                  <td className="programs-table__text">{program.enrolledParticipants}</td>
+                  <td className="programs-table__text">{program.allocatedBins}</td>
+                  <td className="programs-table__text">{program.binsOccupied}</td>
+                  <td className="programs-table__text">
+                    {program.checkInDeadline
+                      ? `${formatTime(program.checkInDeadline)} Eastern`
+                      : "No deadline"}
+                  </td>
+                  <td>
+                    <span
+                      className={`programs-status ${program.enabled ? "programs-status--active" : "programs-status--inactive"}`}
+                    >
                       {program.enabled ? "Active" : "Inactive"}
                     </span>
                   </td>
@@ -392,31 +498,45 @@ export default function PartnerProgramsPage() {
         </div>
       )}
 
-      {programToEdit && <ProgramFormModal program={programToEdit} onClose={() => setProgramToEdit(null)} />}
+      {programToEdit && (
+        <ProgramFormModal
+          program={programToEdit}
+          onClose={() => setProgramToEdit(null)}
+        />
+      )}
       {isCreateOpen && <ProgramFormModal onClose={() => setIsCreateOpen(false)} />}
       {programToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="ui-dialog-backdrop">
           <section
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-program-title"
-            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+            className="ui-dialog"
           >
-            <h2 id="delete-program-title" className="text-xl font-semibold">Delete {programToDelete.displayName}?</h2>
-            <p className="mt-3 text-sm text-gray-600">
-              This will permanently delete the program, its bin allocations, participant records, and guest-list history. Do you want to continue?
+            <h2
+              id="delete-program-title"
+              className="ui-dialog-title"
+            >
+              Delete {programToDelete.displayName}?
+            </h2>
+            <p className="ui-dialog-copy">
+              This will permanently delete the program, its bin allocations, participant records,
+              and guest-list history. Do you want to continue?
             </p>
             {remove.isError && (
-              <p role="alert" className="mt-3 text-sm text-red-600">
+              <p
+                role="alert"
+                className="ui-feedback-error"
+              >
                 {getErrorMessage(remove.error, "Could not delete the program.")}
               </p>
             )}
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="ui-dialog-actions--spaced">
               <button
                 type="button"
                 disabled={remove.isPending}
                 onClick={() => setProgramToDelete(null)}
-                className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+                className="ui-button-secondary"
               >
                 No, keep program
               </button>
@@ -424,7 +544,7 @@ export default function PartnerProgramsPage() {
                 type="button"
                 disabled={remove.isPending}
                 onClick={() => remove.mutate(programToDelete.id)}
-                className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
+                className="ui-button-danger"
               >
                 {remove.isPending ? "Deleting…" : "Yes, delete program"}
               </button>

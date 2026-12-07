@@ -122,10 +122,29 @@ const guestProfileRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/guests/$guestId",
   component: GuestProfilePage,
-  validateSearch: (search: Record<string, unknown>): { from?: "guest-list"; tab?: "Suspension" | "Delete" } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    from?: "guest-list";
+    tab?:
+      | "Suspension"
+      | "Delete"
+      | "Guest Survey"
+      | "Emergency Contacts"
+      | "Third Party Verification Letter"
+      | "Documents";
+  } => ({
     from: search.from === "guest-list" ? "guest-list" : undefined,
     // Lets "Apply Suspension" buttons elsewhere open the profile on that tab.
-    tab: search.tab === "Suspension" || search.tab === "Delete" ? search.tab : undefined,
+    tab:
+      search.tab === "Suspension" ||
+      search.tab === "Delete" ||
+      search.tab === "Guest Survey" ||
+      search.tab === "Third Party Verification Letter" ||
+      search.tab === "Emergency Contacts" ||
+      search.tab === "Documents"
+        ? search.tab
+        : undefined,
   }),
 });
 
@@ -174,11 +193,7 @@ const partnerProgramsRoute = createRoute({
 // Combine routes
 const routeTree = rootRoute.addChildren([
   indexRoute,
-  authLayoutRoute.addChildren([
-    loginRoute,
-    resetPasswordRoute,
-    facilitySelectionRoute,
-  ]),
+  authLayoutRoute.addChildren([loginRoute, resetPasswordRoute, facilitySelectionRoute]),
   mainLayoutRoute.addChildren([
     dashboardRoute,
     reportingRoute,

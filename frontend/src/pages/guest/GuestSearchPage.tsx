@@ -11,6 +11,7 @@ import "./guest-search.css";
 export default function GuestSearchPage() {
   const [searchInput, setSearchInput] = useState("");
   const [searchName, setSearchName] = useState<string | null>(null);
+  const [suspendedOnly, setSuspendedOnly] = useState(false);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [expandedGuestId, setExpandedGuestId] = useState<number | null>(null);
@@ -18,24 +19,19 @@ export default function GuestSearchPage() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
 
-  const {
-    data,
-    isLoading,
-    isError,
-    isFetching,
-    error,
-  } = useGuestPage(searchName, page, pageSize);
+  const { data, isLoading, isError, isFetching, error } = useGuestPage(searchName, page, pageSize, suspendedOnly);
 
   const guests = data?.guests ?? [];
   const firstGuestNumber = data && guests.length > 0 ? data.page * data.pageSize + 1 : 0;
   const lastGuestNumber = data && guests.length > 0 ? firstGuestNumber + guests.length - 1 : 0;
 
   const errorStatus = axios.isAxiosError(error) ? error.response?.status : undefined;
-  const errorMessage = errorStatus === 401
-    ? "You are not authorized to view guests. Please sign in again."
-    : errorStatus === 403
-      ? "You are not authorized to view the guest list. Your account does not have the required permissions."
-      : "Failed to load guests.";
+  const errorMessage =
+    errorStatus === 401
+      ? "You are not authorized to view guests. Please sign in again."
+      : errorStatus === 403
+        ? "You are not authorized to view the guest list. Your account does not have the required permissions."
+        : "Failed to load guests.";
 
   function handleSearch(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -78,50 +74,53 @@ export default function GuestSearchPage() {
           className="guest-search-page__create-button"
         >
           <Plus size={18} />
-          <span className="guest-search-page__create-label">
-            Create Guest
-          </span>
+          <span className="guest-search-page__create-label">Create Guest</span>
         </button>
       </div>
 
       {/* Guest Results */}
       <div className="guest-search-page__results">
-        <h2 className="guest-search-page__heading">
-          Guests
-        </h2>
+        <div className="guest-search-page__results-header">
+          <h2 className="guest-search-page__heading">Guests</h2>
+          <button type="button" className="guest-search-page__filter-button" aria-pressed={suspendedOnly} onClick={() => { setSuspendedOnly((value) => !value); setPage(0); setExpandedGuestId(null); }}>
+            Suspended only
+          </button>
+        </div>
 
-        {isLoading && (
-          <p className="guest-search-page__loading">
-            Loading guests...
-          </p>
-        )}
+        {isLoading && <p className="guest-search-page__loading">Loading guests...</p>}
 
         {isError && (
-          <p role="alert" className="guest-search-page__error">
+          <p
+            role="alert"
+            className="guest-search-page__error"
+          >
             {errorMessage}
           </p>
         )}
 
         {!isLoading && !isError && guests.length === 0 && (
-          <p className="guest-search-page__empty">
-            No guests found.
-          </p>
+          <p className="guest-search-page__empty">No guests found.</p>
         )}
 
-        {!isLoading && !isError && guests.length > 0 && <GuestSearchResults
-          guests={guests}
-          expandedGuestId={expandedGuestId}
-          onToggleGuest={(guestId) => setExpandedGuestId(expandedGuestId === guestId ? null : guestId)}
-        />}
+        {!isLoading && !isError && guests.length > 0 && (
+          <GuestSearchResults
+            guests={guests}
+            expandedGuestId={expandedGuestId}
+            onToggleGuest={(guestId) =>
+              setExpandedGuestId(expandedGuestId === guestId ? null : guestId)
+            }
+          />
+        )}
 
         {isFetching && !isLoading && (
-          <p className="guest-search-page__refreshing">
-            Refreshing guests...
-          </p>
+          <p className="guest-search-page__refreshing">Refreshing guests...</p>
         )}
 
         {!isLoading && !isError && data && data.totalGuests > 0 && (
-          <nav aria-label="Guest pages" className="guest-search-page__pagination">
+          <nav
+            aria-label="Guest pages"
+            className="guest-search-page__pagination"
+          >
             <span>
               Showing {firstGuestNumber}–{lastGuestNumber} of {data.totalGuests} guests
             </span>
@@ -172,10 +171,7 @@ export default function GuestSearchPage() {
       </div>
 
       {/* Create Guest Modal */}
-      {isCreateOpen && (
-        <CreateGuestModal onClose={() => setIsCreateOpen(false)} />
-      )}
-
+      {isCreateOpen && <CreateGuestModal onClose={() => setIsCreateOpen(false)} />}
     </div>
   );
 }

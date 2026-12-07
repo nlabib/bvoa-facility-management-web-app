@@ -1,5 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createGuest, deleteGuest, getEmergencyContacts, getGuest, getGuestPage, getGuests, getPotentialDuplicates, mergeGuest, searchGuests, updateGuest } from "./guestApi";
+import {
+  createEmergencyContact,
+  createGuest,
+  deleteGuest,
+  getEmergencyContacts,
+  getGuest,
+  getGuestPage,
+  getGuests,
+  getPotentialDuplicates,
+  mergeGuest,
+  searchGuests,
+  updateGuest,
+} from "./guestApi";
 
 export function useGuestSearch(name: string, enabled: boolean = true) {
   return useQuery({
@@ -9,10 +21,10 @@ export function useGuestSearch(name: string, enabled: boolean = true) {
   });
 }
 
-export function useGuestPage(name: string | null, page: number, size: number) {
+export function useGuestPage(name: string | null, page: number, size: number, suspendedOnly = false) {
   return useQuery({
-    queryKey: ["guests", "page", name, page, size],
-    queryFn: () => getGuestPage(name, page, size),
+    queryKey: ["guests", "page", name, page, size, suspendedOnly],
+    queryFn: () => getGuestPage(name, page, size, suspendedOnly),
   });
 }
 
@@ -68,7 +80,8 @@ export function useUpdateGuest() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, guest }: { id: number; guest: Parameters<typeof updateGuest>[1] }) => updateGuest(id, guest),
+    mutationFn: ({ id, guest }: { id: number; guest: Parameters<typeof updateGuest>[1] }) =>
+      updateGuest(id, guest),
     onSuccess: (guest) => {
       queryClient.setQueryData(["guests", guest.id], guest);
       queryClient.invalidateQueries({ queryKey: ["guests"] });
@@ -92,12 +105,33 @@ export function useEmergencyContacts(id: number) {
   });
 }
 
+export function useCreateEmergencyContact() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      guestId,
+      contact,
+    }: {
+      guestId: number;
+      contact: Parameters<typeof createEmergencyContact>[1];
+    }) => createEmergencyContact(guestId, contact),
+    onSuccess: (_contact, { guestId }) =>
+      queryClient.invalidateQueries({ queryKey: ["guests", guestId, "emergency-contacts"] }),
+  });
+}
+
 export function useMergeGuest() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ sourceGuestId, targetGuestId }: { sourceGuestId: number; targetGuestId: number }) =>
-      mergeGuest(sourceGuestId, targetGuestId),
+    mutationFn: ({
+      sourceGuestId,
+      targetGuestId,
+    }: {
+      sourceGuestId: number;
+      targetGuestId: number;
+    }) => mergeGuest(sourceGuestId, targetGuestId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["guests"] });
     },

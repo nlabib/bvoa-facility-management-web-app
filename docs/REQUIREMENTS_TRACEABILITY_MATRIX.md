@@ -2,7 +2,7 @@
 
 **Project:** BVoA Facility Management Web App  
 **Version:** 1.0
-**Updated:** November 17, 2026
+**Updated:** November 20, 2026
 **Status convention:** `Planned — not verified` means the requirement is in the approved working baseline but has not yet been verified as delivered. `Implemented — pending acceptance` means code and targeted automated evidence exist, but release/feature acceptance remains outstanding.
 
 ## Purpose and scope
@@ -51,6 +51,14 @@ intake-survey APIs, and facility reporting. The implementation and acceptance
 evidence for each requirement must still be verified against the status in this
 matrix.
 
+## Implementation update — November 20, 2026
+
+Recent merged work added administrator-managed recurring events (active state, weekday schedules, manual or automatic attendance, and retained attendance history). The Activity and Guest List workflows now use those facility-specific events rather than a hard-coded activity list. This implements the configuration portion of FR-13 and the scheduling portion of FR-NTH-02, pending the listed authorization and acceptance tests.
+
+The Storage Bins/Linens screen now supports a printable wash list and bulk marking of available bins as clean. Guest List bin choices prioritize clean linens and then the least-recently-used bin. These changes implement FR-18 and FR-NTH-04 in code, with acceptance evidence still required.
+
+Intake survey entry, safe profile updates, survey-origin reporting, expanded facility-report totals, and event-attendance reporting were also merged. The survey and reporting requirements remain in progress until their role-boundary and end-to-end acceptance cases are executed.
+
 ## Status values
 
 | Value | Meaning |
@@ -77,12 +85,12 @@ matrix.
 | FR-10 | The system supports configurable reservation rules for program participants with special benefits. | Core | SRC-02 Program-Specific Operating Rules | AT-FR-10 program-rule application test | Planned — not verified |
 | FR-11 | Staff can record participation in services and activities. | Core | SRC-01 | AT-FR-11 activity recording and invalid-entry test; activity screen and Guest List attendance panel | Implemented — pending acceptance |
 | FR-12 | Staff can view guest activity and attendance histories. | Core | SRC-01; SRC-04 activity scenarios | AT-FR-12 history accuracy and guest-isolation test; `ActivityHistoryTests` targeted evidence | Implemented — pending acceptance |
-| FR-13 | Administrators can configure additional activity and service types. | Core | SRC-01 | AT-FR-13 authorized activity-type configuration | Planned — not verified |
+| FR-13 | Administrators can configure additional activity and service types. | Core | SRC-01 | AT-FR-13 authorized activity-type configuration; facility-managed recurring-event controls | Implemented — pending acceptance |
 | FR-14 | The system supports multiple shelter locations. | Core | SRC-01; SRC-05 architecture | AT-FR-14 location-specific data and capacity test; facility selector and facility-scoped RPCs | Implemented — pending acceptance |
 | FR-15 | Administrators can configure capacity, rooms, and storage spaces. | Core | SRC-02 Storage and Linen | AT-FR-15 authorized resource configuration test; storage-bin inventory management is implemented | In progress |
 | FR-16 | Staff can assign, update, and reassign guest storage bins. | Core | SRC-02 Storage and Linen | AT-FR-16 assignment, reassignment, and availability test | Implemented — pending acceptance |
 | FR-17 | Staff can record linen usage and identify linens requiring washing. | Core | SRC-02 Storage and Linen | AT-FR-17 counter/threshold and reassignment-reset test; storage-bin inventory and cleaning-state updates | Implemented — pending acceptance |
-| FR-18 | Staff can print a wash list and bulk-mark linens clean after laundering. | Core | SRC-02 Storage and Linen | AT-FR-18 printable list and bulk-clean test | Planned — not verified |
+| FR-18 | Staff can print a wash list and bulk-mark linens clean after laundering. | Core | SRC-02 Storage and Linen | AT-FR-18 printable list and bulk-clean test; Storage Bins/Linens print and clean-all controls | Implemented — pending acceptance |
 | FR-19 | Staff can record suspensions with reason and applicable period. | Core | SRC-02 Guest Profile and Intake | AT-FR-19 suspension creation and audit-visible details; `GuestSuspensionTests` targeted evidence | Implemented — pending acceptance |
 | FR-20 | Administrators can configure and modify suspension rules. | Core | SRC-01 | AT-FR-20 authorization and rule-change effect test; facility rule configuration and suspension tests | Implemented — pending acceptance |
 | FR-21 | Authorized users can see suspension information and earliest return date. | Core | SRC-02 Call-In workflow | AT-FR-21 suspension display and date calculation test; `GuestSuspensionTests` targeted evidence | Implemented — pending acceptance |
@@ -139,9 +147,9 @@ These items are explicitly optional. Promote an item to a committed release scop
 | ID | Requirement / concise acceptance outcome | Delivery scope | Business-rule trace | Planned verification | Status |
 | --- | --- | --- | --- | --- | --- |
 | FR-NTH-01 | Staff can identify and merge duplicate profiles. | Nice-to-have | SRC-01; SRC-02 duplicate detection | AT-NTH-01 duplicate merge/history-preservation test; suspension-transfer coverage in `GuestSuspensionTests` | Implemented — pending acceptance |
-| FR-NTH-02 | Administrators can schedule activity days and show only today’s activities. | Nice-to-have | SRC-01; SRC-02 Activity Tracking | AT-NTH-02 schedule-driven activity display test | Planned — not verified |
+| FR-NTH-02 | Administrators can schedule activity days and show only today’s activities. | Nice-to-have | SRC-01; SRC-02 Activity Tracking | AT-NTH-02 schedule-driven activity display test; recurring facility-event scheduling | Implemented — pending acceptance |
 | FR-NTH-03 | Administrators can configure room accessibility and occupancy restrictions. | Nice-to-have | SRC-01 | AT-NTH-03 room-attribute configuration test | Planned — not verified |
-| FR-NTH-04 | Storage-bin selection prioritizes prior usage and linen cleanliness. | Nice-to-have | SRC-01; SRC-02 Storage and Linen | AT-NTH-04 ordered-bin recommendation test | Planned — not verified |
+| FR-NTH-04 | Storage-bin selection prioritizes prior usage and linen cleanliness. | Nice-to-have | SRC-01; SRC-02 Storage and Linen | AT-NTH-04 ordered-bin recommendation test; Guest List clean-first, least-recently-used ordering | Implemented — pending acceptance |
 | FR-NTH-05 | Administrators can create, edit, and remove shelter programs. | Nice-to-have | SRC-01 | AT-NTH-05 program lifecycle/authorization test; Partner Programs create, edit, and guarded deletion controls | Implemented — pending acceptance |
 | FR-NTH-06 | Partner users can submit reserved-placement information without broad profile/history access. | Nice-to-have | SRC-01; SRC-02 separate partner possibility | AT-NTH-06 partner least-privilege test | Planned — not verified |
 | FR-NTH-07 | Administrators can modify guest intake surveys. | Nice-to-have | SRC-01; SRC-02 intake-survey note | AT-NTH-07 survey-version/configuration test | Planned — not verified |
@@ -151,7 +159,7 @@ These items are explicitly optional. Promote an item to a committed release scop
 
 ## Release-gate checklist
 
-Before marking a requirement `Accepted`, link the evidence (PR, test record, screenshot with fictional data, or automated-test result) in the relevant row or issue and confirm:
+Before marking a requirement `Accepted`, link the evidence (PR, test record, screenshot with fictional data, or automated-test result) in the relevant row and confirm:
 
 - The related acceptance test passed, including invalid and unauthorized scenarios where applicable.
 - Applicable frontend build/lint and backend tests were run per [TESTING.md](TESTING.md), with known failures recorded rather than ignored.

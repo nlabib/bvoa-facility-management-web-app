@@ -4,9 +4,9 @@ This guide starts the whole app on your own computer: the React frontend plus
 a private copy of Supabase (Postgres, Auth and the API the browser calls). Your
 local database is empty, separate from the hosted one, and safe to break.
 
-The app no longer needs the Java server. The browser signs in with Supabase
-Auth and calls database functions with `supabase.rpc()`; see
-[DEPLOYMENT.md](DEPLOYMENT.md) for how the same pieces run in production.
+The browser signs in with Supabase Auth and calls database functions with
+`supabase.rpc()`. See [DEPLOYMENT.md](DEPLOYMENT.md) for how these components
+run in production.
 
 ```mermaid
 flowchart LR
@@ -15,6 +15,35 @@ flowchart LR
     api --> db[(Local Postgres<br/>127.0.0.1:54322)]
     api --> mail[Mailpit<br/>127.0.0.1:54324]
 ```
+
+## Quick start
+
+Two ways to get the same result without following every step below:
+
+- **One command (your own computer).** With Node.js 22 and Docker Desktop
+  running, from the repository root (Windows: Git Bash):
+
+  ```bash
+  scripts/dev-up.sh
+  ```
+
+  It checks your tools, creates `.env` from `.env.example` if missing, starts
+  the local Supabase stack (migrations + seed), installs frontend dependencies
+  when needed and starts Vite. Stop with Ctrl+C, then `npx supabase@2 stop`.
+
+- **Dev container (nothing installed but Docker and VS Code).** Install the VS
+  Code **Dev Containers** extension, open the repository, choose **Reopen in
+  Container**, then run `scripts/dev-up.sh` in the container's terminal.
+  [`.devcontainer/devcontainer.json`](../.devcontainer/devcontainer.json) pins
+  Node 22 and adds Docker, the Supabase CLI, `psql` and the GitHub CLI, and
+  forwards the app (5173), API (54321), Studio (54323) and Mailpit (54324)
+  ports to your computer, so <http://localhost:5173> works in your normal
+  browser. The first build takes several minutes. (GitHub Codespaces also
+  opens it, but there the browser cannot reach `127.0.0.1:54321`, so set
+  `VITE_SUPABASE_URL` in `.env` to the forwarded 54321 URL.)
+
+Either way, sign in as described in [step 6](#6-sign-in-as-the-local-administrator).
+The steps below are what the script does, for when something goes wrong.
 
 ## 1. Install the tools (once)
 
@@ -28,8 +57,7 @@ flowchart LR
 - **Windows:** `winget install OpenJS.NodeJS.LTS Git.Git Docker.DockerDesktop`, then restart the terminal. Docker Desktop needs WSL 2, which its installer sets up.
 
 You do not install the Supabase CLI separately: every command below runs it
-with `npx supabase@2`, which downloads it on first use. You do not need Java
-unless you work on the legacy backend ([last section](#optional-the-legacy-java-backend)).
+with `npx supabase@2`, which downloads it on first use.
 
 ## 2. Get the code
 
@@ -90,8 +118,7 @@ VITE_FACILITY_ID=1
 ```
 
 Compare them with what `supabase start` printed and change them in `.env` if
-yours differ. These are local-only values, not secrets. The other variables in
-the file are for the legacy Java backend and can stay as they are.
+yours differ. These are local-only values, not secrets.
 
 ## 5. Start the frontend
 
@@ -143,8 +170,12 @@ afterwards.
    and the browser reaches data only through `SECURITY DEFINER` functions that
    call `bvoa_require_permission(...)` first and are granted to
    `authenticated` (follow `20261031000000_move_api_into_supabase_functions.sql`).
+   Set a fixed `search_path`, revoke `EXECUTE` from `PUBLIC` and `anon`, and
+   never grant client access to internal `bvoa_*` helpers or trigger functions.
 3. Run `npx supabase@2 db reset` to apply all migrations from scratch and test
-   the change in the app.
+   the change in the app. Run the relevant SQL regression suite. The gateway
+   CI job also runs `supabase/tests/security_baseline.sql` against local
+   Supabase to catch RLS and function-grant regressions.
 4. Never edit a migration that is already on `main`; add a new one instead.
 
 Merging a migration does **not** change the hosted database. See
@@ -184,19 +215,3 @@ see [Auth email links in DEPLOYMENT.md](DEPLOYMENT.md#auth-email-links).
 | "Waiting for approval" as `admin@example.com` | The seed did not run. Run `npx supabase@2 db reset`, then sign up again. |
 | `You do not have permission to do that at this facility` | `VITE_FACILITY_ID` must be `1` (the facility the seed creates). |
 | Sign-up says the email is already registered | Sign in instead, or `db reset` to start over. |
-
-## Optional: the legacy Java backend
-
-`backend/` holds the former Spring Boot API. It is not deployed and the
-frontend no longer calls it; it is kept for reference and its tests still run in
-CI. You only need it if you change Java code. Install Java 21, then:
-
-```bash
-cd backend
-./mvnw verify          # Windows: .\mvnw.cmd verify
-```
-
-To run it as a server, start its own Postgres with `docker compose up -d
-postgres` (port 5432, separate from Supabase's 54322) and run
-`SPRING_PROFILES_ACTIVE=local LOCAL_ADMIN_PASSWORD=... ./mvnw spring-boot:run`
-from `backend/`. It listens on <http://localhost:8080>.

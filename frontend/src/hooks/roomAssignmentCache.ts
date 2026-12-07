@@ -21,18 +21,22 @@ export function updateRoomAssignmentCache(
   update: RoomAssignmentCacheUpdate,
 ) {
   const rooms = queryClient.getQueryData<RoomListItem[]>(["rooms"]) ?? [];
-  const nextRoomName = update.roomId === null
-    ? null
-    : update.roomName ?? rooms.find((room) => room.id === update.roomId)?.name ?? null;
+  const nextRoomName =
+    update.roomId === null
+      ? null
+      : (update.roomName ?? rooms.find((room) => room.id === update.roomId)?.name ?? null);
 
   queryClient.setQueriesData<Reservation[]>({ queryKey: ["reservations"] }, (reservations) =>
-    reservations?.map((reservation) => reservation.reservationId === update.reservationId
-      ? {
-          ...reservation,
-          assignedRoomId: update.roomId,
-          assignedRoomName: nextRoomName,
-        }
-      : reservation));
+    reservations?.map((reservation) =>
+      reservation.reservationId === update.reservationId
+        ? {
+            ...reservation,
+            assignedRoomId: update.roomId,
+            assignedRoomName: nextRoomName,
+          }
+        : reservation,
+    ),
+  );
 
   if (update.previousRoomId !== update.roomId) {
     queryClient.setQueryData<RoomListItem[]>(["rooms"], (currentRooms) =>
@@ -40,15 +44,17 @@ export function updateRoomAssignmentCache(
         ...room,
         occupancyCount: Math.max(
           0,
-          room.occupancyCount
-            + (room.id === update.roomId ? 1 : 0)
-            - (room.id === update.previousRoomId ? 1 : 0),
+          room.occupancyCount +
+            (room.id === update.roomId ? 1 : 0) -
+            (room.id === update.previousRoomId ? 1 : 0),
         ),
-      })));
+      })),
+    );
   }
 
   queryClient.setQueryData<Guest>(["guests", update.guestId], (guest) =>
-    guest ? { ...guest, assignedRoom: nextRoomName } : guest);
+    guest ? { ...guest, assignedRoom: nextRoomName } : guest,
+  );
 
   queryClient.setQueriesData<RoomDetails>({ queryKey: ["room"] }, (room) => {
     if (!room || (room.id !== update.previousRoomId && room.id !== update.roomId)) return room;
@@ -69,9 +75,11 @@ export function updateRoomAssignmentCache(
 
   queryClient.setQueriesData<RoomAssignmentCandidate[]>(
     { queryKey: ["room-assignment-candidates"] },
-    (candidates) => candidates?.map((candidate) =>
-      candidate.reservationId === update.reservationId
-        ? { ...candidate, currentRoomId: update.roomId, currentRoomName: nextRoomName }
-        : candidate),
+    (candidates) =>
+      candidates?.map((candidate) =>
+        candidate.reservationId === update.reservationId
+          ? { ...candidate, currentRoomId: update.roomId, currentRoomName: nextRoomName }
+          : candidate,
+      ),
   );
 }

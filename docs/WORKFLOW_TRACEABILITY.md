@@ -2,14 +2,14 @@
 
 **Project:** BVoA Facility Management Web App  
 **Version:** 1.0
-**Updated:** November 17, 2026
+**Updated:** November 20, 2026
 **Complements:** [REQUIREMENTS_TRACEABILITY_MATRIX.md](REQUIREMENTS_TRACEABILITY_MATRIX.md)
 
 ## Purpose
 
-This document provides a bidirectional trace between operational workflows and the requirements defined in the RTM. The signed Service Level Agreement v1.1 dated October 30, 2026 is the governing requirements baseline; all numbered FRs and NFRs are committed scope, while only FR-NTH items are optional. It resolves GitHub issues **#28** (requirements-to-workflow and workflow-to-requirements tracing) and **#29** (tracking remaining features/workflows to be added, traced to their requirement/origin). Unlike the RTM, which maps each requirement to its verification plan, this document groups requirements into the end-to-end workflows that staff actually perform, making it easier to identify which workflows are complete, which are partially implemented, and which have not yet begun.
+This document provides a bidirectional trace between operational workflows and the requirements defined in the RTM. The signed Service Level Agreement v1.1 dated October 30, 2026 is the governing requirements baseline; all numbered FRs and NFRs are committed scope, while only FR-NTH items are optional. Unlike the RTM, which maps each requirement to its verification plan, this document groups requirements into the end-to-end workflows that staff actually perform, making it easier to identify which workflows are complete, which are partially implemented, and which have not yet begun.
 
-**How to maintain:** Update this document when (a) a workflow's steps, screens, or APIs change; (b) a PR that affects a workflow is merged; or (c) a GitHub issue related to a workflow is opened or closed. Keep the RTM as the authoritative source for requirement IDs and statuses; this document only references those IDs.
+**How to maintain:** Update this document when a workflow's steps, screens, or APIs change, or when a PR affecting a workflow is merged. Keep the RTM as the authoritative source for requirement IDs and statuses; this document only references those IDs.
 
 ---
 
@@ -22,13 +22,13 @@ This document provides a bidirectional trace between operational workflows and t
 | WF-03 | Two-Station Check-In | Front-entrance confirmation (entry authorization, profile link); storage-area confirmation (belongings deposited); display 0/2, 1/2, or Fully checked-in; flag discrepancy | `POST …/check-in/front-entrance`; `POST …/check-in/storage-area`; Guest List confirmation display | FR-08, NFR-02, NFR-21 | Implemented — pending acceptance |
 | WF-04 | Reservation Status and Notes | Record outcome; add stay notes; change status (No-show, Cancelled Early, Cancelled Late, Left Early, Left Late); release space without deleting entry; logical removal from list. Facility capacity display remains incomplete. | Reservation status and update RPCs; Guest List notes panel; Remove action | FR-06, FR-07, NFR-08, NFR-09 | In progress |
 | WF-05 | No-Show and Late-Arrival Processing | 7:45 PM reserved-placement no-show (County initiative); 8:00 PM ordinary no-show; exclude approved late-arrival reasons (Education, Religion, Work) and Community Impact participants; apply distinct penalty treatment | Scheduled/manual processing service; `PATCH …/reservations/{id}/status` | FR-09, FR-10, FR-24, FR-26 | Planned — not verified |
-| WF-06 | Storage Bin Assignment | Allocate physical bins to programs; select an available bin (ordered by longest unused) and see its program label; assign to reservation after front-entrance check-in; reassign; release on status change; reset linen counter on reassignment | Storage Bins page; Guest List bin selector; facility-scoped bin and program APIs | FR-16, FR-NTH-04 | Implemented — pending acceptance |
-| WF-07 | Linen Tracking and Wash List | Record linen state per bin and identify bins requiring washing. The Storage Bins page can mark an available bin clean individually; printable wash lists and bulk cleaning remain incomplete. | Storage Bins page; storage-bin inventory and cleaning RPCs | FR-17, FR-18 | In progress |
+| WF-06 | Storage Bin Assignment | Allocate physical bins to programs; select an available bin with clean linens prioritized and then the longest-unused bin; see its program label; assign after front-entrance check-in; reassign; release on status change; reset linen counter on reassignment | Storage Bins page; Guest List bin selector; facility-scoped bin and program APIs | FR-16, FR-NTH-04 | Implemented — pending acceptance |
+| WF-07 | Linen Tracking and Wash List | Record linen state per bin and identify bins requiring washing; mark an available bin clean individually or bulk-mark available bins clean; print the current wash list. | Storage Bins/Linens page; storage-bin inventory and cleaning RPCs | FR-17, FR-18 | Implemented — pending acceptance |
 | WF-08 | Suspension Management | Initiate, view, and lift suspensions from a guest profile; record reason, period, notes, and return date; configure standard suspension rules; show active suspension indicators on the nightly list. Reservations for dates covered by an active suspension are blocked server-side. | Guest Profile suspension tab; Admin page; facility-scoped suspension API; `GuestSuspensionTests` | FR-19, FR-20, FR-21, FR-22, FR-23 | Implemented — pending acceptance |
-| WF-09 | Activity and Event Attendance | Record guest participation; view guest activity and attendance history; configure activity types and schedule days | Activity page; Guest List attendance panel; Guest Profile activity history | FR-11, FR-12, FR-13, FR-NTH-02 | In progress |
-| WF-10 | Intake Survey Administration | Administer intake survey with actual questionnaire; record demographics and operational data; review/modify survey data per permissions; enforce role separation between administration and review | Intake-survey RPCs; Guest Survey action (issue #21) | FR-28, FR-29, FR-30, FR-31, FR-NTH-07 | In progress |
+| WF-09 | Activity and Event Attendance | Record guest participation; view guest activity and attendance history; administrators create, edit, activate, schedule, and remove recurring manual/automatic events; show only scheduled active events for the service date | Activity page; Guest List attendance panel; Guest Profile activity history; Admin Events controls | FR-11, FR-12, FR-13, FR-NTH-02 | Implemented — pending acceptance |
+| WF-10 | Intake Survey Administration | Administer intake survey with actual questionnaire; record demographics and operational data; review/modify survey data per permissions; enforce role separation between administration and review | Intake-survey RPCs; Guest Survey action | FR-28, FR-29, FR-30, FR-31, FR-NTH-07 | In progress |
 | WF-11 | Program Management and Rules | Search program names and filter a unified internal/external program table; view participant enrollment and physical bin allocation/occupancy; create, edit, and delete programs; add/remove participants from guest profiles; apply program-specific reservation rules | Partner Programs page; Guest Profile page; Storage Bins page; shelter program, bin allocation, and participation APIs | FR-24, FR-25, FR-26, FR-27, FR-NTH-05 | In progress |
-| WF-12 | Administrative Configuration | Configure basic facility settings (name, address, bin count, dinner cutoff), suspension rules, rooms (name, optional gender, and capacity), program allocations, and staff roles/permissions. Rooms can be edited or deleted when unreferenced; current checked-in occupancy is visible in room list and details, and room assignment is optional from the Guest List and room details. Activity-type configuration, storage-space lifecycle controls, and room accessibility restrictions remain outstanding. | Admin page; Rooms list/details, Partner Programs, Guest List assignment, and room management API; facility configuration API; staff-role management API | FR-13, FR-14, FR-15, FR-20, FR-27, FR-36, FR-NTH-03, NFR-04, NFR-05, NFR-06, NFR-23 | In progress |
+| WF-12 | Administrative Configuration | Configure basic facility settings (name, address, bin count, dinner cutoff), suspension rules, rooms (name, optional gender, and capacity), program allocations, staff roles/permissions, and recurring events. Rooms can be edited or deleted when unreferenced; current checked-in occupancy is visible in room list and details, and room assignment is optional from the Guest List and room details. Storage-space lifecycle controls and room accessibility restrictions remain outstanding. | Admin page; Admin Events; Rooms list/details, Partner Programs, Guest List assignment, and room management API; facility configuration API; staff-role management API | FR-13, FR-14, FR-15, FR-20, FR-27, FR-36, FR-NTH-03, NFR-04, NFR-05, NFR-06, NFR-23 | In progress |
 | WF-13 | Reporting | Select date ranges; generate facility-scoped totals for stays, repeat visits, occupancy, reservation outcomes, call-ins, and activity participation. Advanced comparisons and geographic reports remain optional. | Facility Reporting page (`/reporting`); `get_facility_reporting_summary` RPC | FR-32, FR-33, FR-34, FR-35, FR-NTH-08, FR-NTH-09 | In progress |
 | WF-14 | Authentication and Authorization | Supabase Auth sign-in; bearer-token verification; facility-scoped permission checks; role-based access control; staff/role/permission administration; least-privilege enforcement | Login; protected API routes; Admin role-management screen; `GuestSecurityTests` | FR-37, FR-38, NFR-13, NFR-14, NFR-15, NFR-16, NFR-17, FR-NTH-10 | Implemented — pending acceptance |
 
@@ -50,12 +50,12 @@ This document provides a bidirectional trace between operational workflows and t
 | FR-10 | Configurable reservation rules for program participants | Planned — not verified | WF-05, WF-11 |
 | FR-11 | Record participation in services and activities | Implemented — pending acceptance | WF-09 |
 | FR-12 | View guest activity and attendance histories | Implemented — pending acceptance | WF-09 |
-| FR-13 | Configure additional activity and service types | Planned — not verified | WF-09, WF-12 |
+| FR-13 | Configure additional activity and service types | Implemented — pending acceptance | WF-09, WF-12 |
 | FR-14 | Support multiple shelter locations | Implemented — pending acceptance | WF-12 |
 | FR-15 | Configure capacity, rooms, storage spaces | In progress | WF-12 |
 | FR-16 | Assign, update, reassign storage bins | Implemented — pending acceptance | WF-06 |
 | FR-17 | Record linen usage; identify linens requiring washing | Implemented — pending acceptance | WF-07 |
-| FR-18 | Print wash list; bulk-mark linens clean | Planned — not verified | WF-07 |
+| FR-18 | Print wash list; bulk-mark linens clean | Implemented — pending acceptance | WF-07 |
 | FR-19 | Record suspensions with reason and period | Implemented — pending acceptance | WF-08 |
 | FR-20 | Configure and modify suspension rules | Implemented — pending acceptance | WF-08, WF-12 |
 | FR-21 | See suspension info and earliest return date | Implemented — pending acceptance | WF-08 |
@@ -100,9 +100,9 @@ This document provides a bidirectional trace between operational workflows and t
 | NFR-22 | Rule acknowledgements do not require electronic signing | Implemented — pending acceptance | WF-01 |
 | NFR-23 | New services, fields, programs, rules without major redevelopment | In progress | WF-12 |
 | FR-NTH-01 | Identify and merge duplicate profiles | Implemented — pending acceptance | WF-02 |
-| FR-NTH-02 | Schedule activity days; show only today's activities | Planned — not verified | WF-09 |
+| FR-NTH-02 | Schedule activity days; show only today's activities | Implemented — pending acceptance | WF-09 |
 | FR-NTH-03 | Configure room accessibility and occupancy restrictions | Planned — not verified | WF-12 |
-| FR-NTH-04 | Bin selection prioritizes prior usage and linen cleanliness | Planned — not verified | WF-06 |
+| FR-NTH-04 | Bin selection prioritizes prior usage and linen cleanliness | Implemented — pending acceptance | WF-06 |
 | FR-NTH-05 | Create, edit, remove shelter programs | Implemented — pending acceptance | WF-11 |
 | FR-NTH-06 | Partner users submit reserved-placement info with limited access | Planned — not verified | No workflow yet |
 | FR-NTH-07 | Administrators modify guest intake surveys | Planned — not verified | WF-10 |
@@ -114,28 +114,28 @@ This document provides a bidirectional trace between operational workflows and t
 
 ## Remaining features and workflows
 
-| Feature / workflow | Origin | Related WF | Next step |
+| Feature / workflow | Requirements / origin | Related WF | Next step |
 |---|---|---|---|
-| Guest Profile editing (more editable fields) | Issue #20; FR-01 | WF-02 | Profile foundation is merged; gather acceptance evidence and identify any remaining fields. |
-| Guest Search Buttons (Profile, Suspension, Third Party Verification Letter, Emergency Contacts, Survey, Merge, Delete) | Issue #21; FR-01, FR-19, FR-23, FR-28, FR-NTH-01 | WF-02, WF-08, WF-10 | Profile, suspension, emergency-contact, and merge actions are available. Verification letters and intake surveys remain outstanding. |
-| Missing guest profile name fields (preferred, middle); search by any three names | Issue #22; FR-01, FR-02 | WF-02 | Preferred and middle names are delivered; verify the intended multi-name search acceptance case. |
-| Guest event attendance tracking per guest | Issue #23; FR-11, FR-12 | WF-09 | Activity recording and profile history are available; gather acceptance evidence. |
-| Log activity (Shower, Laundry, Movie, Art) via Guest List | Issue #24; FR-11 | WF-09 | Guest List attendance panel is available; gather acceptance evidence. |
-| Activity/Event page makeover (edit events, view prior events) | Issue #25; FR-11, FR-13, FR-NTH-02 | WF-09 | Not started — design needed |
-| Storage bins available on the Guest List | Issue #26; FR-16 | WF-06 | Delivered; gather acceptance evidence for assignment, reassignment, and release behavior. |
-| Admin page + admin tools (suspension rules, basic configuration) | Issue #27; FR-13, FR-15, FR-20, FR-27, FR-36 | WF-08, WF-11, WF-12 | Facility settings, suspension rules, staff-role administration, and program allocation are available. Activity-type configuration and storage-space lifecycle controls remain outstanding. |
-| Tablet layout support | Issue #30; NFR-01, NFR-20 | WF-01, WF-03 | Not started — design needed |
+| Guest Profile editing (more editable fields) | FR-01 | WF-02 | Profile foundation is merged; gather acceptance evidence and identify any remaining fields. |
+| Guest Search Buttons (Profile, Suspension, Third Party Verification Letter, Emergency Contacts, Survey, Merge, Delete) | FR-01, FR-19, FR-23, FR-28, FR-NTH-01 | WF-02, WF-08, WF-10 | Profile, suspension, emergency-contact, and merge actions are available. Verification letters and intake surveys remain outstanding. |
+| Missing guest profile name fields (preferred, middle); search by any three names | FR-01, FR-02 | WF-02 | Preferred and middle names are delivered; verify the intended multi-name search acceptance case. |
+| Guest event attendance tracking per guest | FR-11, FR-12 | WF-09 | Activity recording and profile history are available; gather acceptance evidence. |
+| Log activity (Shower, Laundry, Movie, Art) via Guest List | FR-11 | WF-09 | Guest List attendance panel is available; gather acceptance evidence. |
+| Activity/Event page makeover (edit events, view prior events) | FR-11, FR-13, FR-NTH-02 | WF-09 | Recurring event administration and date-based attendance/history are delivered; gather acceptance evidence for scheduling and automatic-attendance behavior. |
+| Storage bins available on the Guest List | FR-16 | WF-06 | Delivered; gather acceptance evidence for assignment, reassignment, and release behavior. |
+| Admin page + admin tools (suspension rules, basic configuration) | FR-13, FR-15, FR-20, FR-27, FR-36 | WF-08, WF-11, WF-12 | Facility settings, suspension rules, staff-role administration, program allocation, and recurring-event configuration are available. Storage-space lifecycle controls remain outstanding. |
+| Tablet layout support | NFR-01, NFR-20 | WF-01, WF-03 | Not started — design needed |
 | FR-03: Attach signed documents; signed indicator | RTM FR-03; Milestone-1 Call-In | WF-01 | Not started |
 | FR-06: Record reservation outcome; see spaces available | RTM FR-06; Milestone-1 Emergency shelter | WF-04 | Not started |
 | FR-09: Late arrivals; separate no-show processes | RTM FR-09; Milestone-1 No-Show Processing | WF-04, WF-05 | Not started |
 | FR-10: Configurable reservation rules for program participants | RTM FR-10; Milestone-1 Program-Specific Rules | WF-05, WF-11 | Not started |
 | FR-11: Record participation in services and activities | RTM FR-11 | WF-09 | Activity recording is available from the Activity page and Guest List; gather stakeholder acceptance evidence. |
 | FR-12: View guest activity and attendance histories | RTM FR-12 | WF-09 | Profile attendance history is available and has automated history coverage; gather stakeholder acceptance evidence. |
-| FR-13: Configure additional activity and service types | RTM FR-13; Milestone-1 Activity Tracking | WF-09, WF-12 | Not started |
+| FR-13: Configure additional activity and service types | RTM FR-13; Milestone-1 Activity Tracking | WF-09, WF-12 | Facility-managed recurring events replace the hard-coded activity list; gather authorization and acceptance evidence. |
 | FR-14: Support multiple shelter locations | RTM FR-14; signed SLA | WF-12 | The facility selector limits staff to their assigned facilities, and facility-scoped RPCs preserve data boundaries; gather stakeholder acceptance evidence. |
 | FR-15: Configure capacity, rooms, storage spaces | RTM FR-15; Rooms list/details and room management API | WF-12 | Room list/create/details with gender and capacity; current-stay assignment is optional; storage-space configuration remains |
 | FR-17: Record linen usage; identify linens requiring washing | RTM FR-17; signed SLA | WF-07 | Bin assignment and release update linen state, and the Storage Bins page identifies bins needing cleaning; gather stakeholder acceptance evidence. |
-| FR-18: Print wash list; bulk-mark linens clean | RTM FR-18; Milestone-1 Storage and Linen | WF-07 | Not started |
+| FR-18: Print wash list; bulk-mark linens clean | RTM FR-18; Milestone-1 Storage and Linen | WF-07 | Printable wash list and bulk clean-all-available action are delivered; gather acceptance evidence. |
 | FR-19: Record suspensions with reason and period | RTM FR-19; signed SLA | WF-08 | Guest-profile suspension creation and history are available and covered by targeted tests; gather stakeholder acceptance evidence. |
 | FR-20: Configure and modify suspension rules | RTM FR-20; signed SLA | WF-08, WF-12 | Admin-managed suspension rules are available; gather authorization and rule-effect acceptance evidence. |
 | FR-21: See suspension info and earliest return date | RTM FR-21; signed SLA | WF-08 | Suspension details and return date are available in the profile and nightly-list indicator; gather stakeholder acceptance evidence. |
@@ -171,9 +171,9 @@ This document provides a bidirectional trace between operational workflows and t
 | NFR-21: Workflows are staff-assisted; guests need no device | RTM NFR-21; signed SLA | WF-01, WF-03 | Call-in and check-in are staff-operated workflows; gather stakeholder acceptance evidence with an assisted-use scenario. |
 | NFR-22: Rule acknowledgements do not require electronic signing | RTM NFR-22; signed SLA | WF-01 | The application has no guest-facing electronic-signing prerequisite; gather stakeholder acceptance evidence for the paper/offline acknowledgement process. |
 | FR-NTH-01: Identify and merge duplicate profiles | RTM FR-NTH-01; signed SLA | WF-02 | Duplicate list and merge action exist on the profile page; suspension-history transfer has automated coverage. |
-| FR-NTH-02: Schedule activity days; show only today's activities | RTM FR-NTH-02; Milestone-1 Activity Tracking | WF-09 | Not started (nice-to-have) |
+| FR-NTH-02: Schedule activity days; show only today's activities | RTM FR-NTH-02; Milestone-1 Activity Tracking | WF-09 | Active recurring events are scheduled by weekday and only applicable events appear for the selected service date; gather acceptance evidence. |
 | FR-NTH-03: Configure room accessibility and occupancy restrictions | RTM FR-NTH-03 | WF-12 | Not started (nice-to-have) |
-| FR-NTH-04: Bin selection prioritizes prior usage and linen cleanliness | RTM FR-NTH-04; Milestone-1 Storage and Linen | WF-06 | Not started (nice-to-have) |
+| FR-NTH-04: Bin selection prioritizes prior usage and linen cleanliness | RTM FR-NTH-04; Milestone-1 Storage and Linen | WF-06 | Guest List bin options now order clean linens first, then least recently used; gather ordered-selection acceptance evidence. |
 | FR-NTH-05: Create, edit, remove shelter programs | RTM FR-NTH-05; signed SLA | WF-11 | Create, edit, and guarded deletion are available in the Partner Programs page; gather stakeholder acceptance evidence. |
 | FR-NTH-06: Partner users submit reserved-placement info with limited access | RTM FR-NTH-06; Milestone-1 County initiative nice-to-have | No workflow yet | Not started (nice-to-have) |
 | FR-NTH-07: Administrators modify guest intake surveys | RTM FR-NTH-07; Milestone-1 intake-survey note | WF-10 | Not started (nice-to-have) |

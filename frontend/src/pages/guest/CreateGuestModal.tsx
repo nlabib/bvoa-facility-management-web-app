@@ -61,7 +61,11 @@ export default function CreateGuestModal({ onClose }: Props) {
         aria-labelledby="create-guest-title"
         className="guest-dialog"
       >
-        <div className="guest-dialog__header"><h2 id="create-guest-title" className="guest-dialog__title">
+        <div className="guest-dialog__header">
+          <h2
+            id="create-guest-title"
+            className="guest-dialog__title"
+          >
             Create Guest
           </h2>
 
@@ -75,8 +79,14 @@ export default function CreateGuestModal({ onClose }: Props) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="guest-dialog__form">
-          <label htmlFor="guest-first-name" className="guest-dialog__label">
+        <form
+          onSubmit={handleSubmit}
+          className="guest-dialog__form"
+        >
+          <label
+            htmlFor="guest-first-name"
+            className="guest-dialog__label"
+          >
             First name
           </label>
 
@@ -90,7 +100,11 @@ export default function CreateGuestModal({ onClose }: Props) {
             className="guest-dialog__input"
           />
 
-          <label htmlFor="guest-preferred-name" className="guest-dialog__label">Preferred name <span className="guest-dialog__optional">(optional)</span>
+          <label
+            htmlFor="guest-preferred-name"
+            className="guest-dialog__label"
+          >
+            Preferred name <span className="guest-dialog__optional">(optional)</span>
           </label>
 
           <input
@@ -102,7 +116,11 @@ export default function CreateGuestModal({ onClose }: Props) {
             className="guest-dialog__input"
           />
 
-          <label htmlFor="guest-middle-names" className="guest-dialog__label">Middle name(s) <span className="guest-dialog__optional">(optional)</span>
+          <label
+            htmlFor="guest-middle-names"
+            className="guest-dialog__label"
+          >
+            Middle name(s) <span className="guest-dialog__optional">(optional)</span>
           </label>
 
           <input
@@ -114,7 +132,10 @@ export default function CreateGuestModal({ onClose }: Props) {
             className="guest-dialog__input"
           />
 
-          <label htmlFor="guest-last-name" className="guest-dialog__label">
+          <label
+            htmlFor="guest-last-name"
+            className="guest-dialog__label"
+          >
             Last name
           </label>
 
@@ -127,22 +148,49 @@ export default function CreateGuestModal({ onClose }: Props) {
             className="guest-dialog__input"
           />
 
-          <label htmlFor="guest-gender" className="guest-dialog__label">Gender</label>
-          <select id="guest-gender" value={gender} onChange={(e) => setGender(e.target.value)} className="guest-dialog__select">
+          <label
+            htmlFor="guest-gender"
+            className="guest-dialog__label"
+          >
+            Gender
+          </label>
+          <select
+            id="guest-gender"
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
+            className="guest-dialog__select"
+          >
             <option value="">Not recorded</option>
-            {genderOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+            {genderOptions.map((option) => (
+              <option
+                key={option}
+                value={option}
+              >
+                {option}
+              </option>
+            ))}
             <option value={otherGenderOption}>Another identity not listed</option>
           </select>
-          {gender === otherGenderOption && <>
-            <label htmlFor="guest-custom-gender" className="guest-dialog__label">Another identity not listed</label>
-            <input id="guest-custom-gender" value={customGender} onChange={(e) => setCustomGender(e.target.value)} required maxLength={50} className="guest-dialog__input" />
-          </>}
-
-          {createGuest.isError && (
-            <p className="guest-dialog__error">
-              Failed to create guest.
-            </p>
+          {gender === otherGenderOption && (
+            <>
+              <label
+                htmlFor="guest-custom-gender"
+                className="guest-dialog__label"
+              >
+                Another identity not listed
+              </label>
+              <input
+                id="guest-custom-gender"
+                value={customGender}
+                onChange={(e) => setCustomGender(e.target.value)}
+                required
+                maxLength={50}
+                className="guest-dialog__input"
+              />
+            </>
           )}
+
+          {createGuest.isError && <p className="guest-dialog__error">Failed to create guest.</p>}
 
           <div className="guest-dialog__actions">
             <button

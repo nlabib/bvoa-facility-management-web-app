@@ -2,12 +2,13 @@
  * Navbar component that renders the navigation bar for the application.
  */
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Menu, X } from "lucide-react";
+import { Home, LogOut, Menu, Repeat2, X } from "lucide-react";
 import { signOut } from "../../services/auth";
 import { getFacilityConfiguration } from "../../api/facilityConfigurationApi";
 import { clearSelectedFacility } from "../../services/rpc";
+import "./navigation.css";
 
 interface NavbarProps {
   isNavOpen: boolean;
@@ -15,6 +16,21 @@ interface NavbarProps {
 }
 
 function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
+  const navbarRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const navbar = navbarRef.current;
+    const layout = navbar?.parentElement;
+    if (!navbar || !layout) return;
+    const updateHeight = () =>
+      layout.style.setProperty("--app-navbar-height", `${navbar.offsetHeight}px`);
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(navbar);
+    return () => {
+      observer.disconnect();
+      layout.style.removeProperty("--app-navbar-height");
+    };
+  }, []);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -42,50 +58,69 @@ function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
   };
 
   return (
-    <nav className="sticky top-0 z-50 bg-gray-800 p-4 text-white">
-      <div className="flex w-full items-center justify-between">
-        <div className="flex items-center gap-2">
+    <nav
+      ref={navbarRef}
+      className="app-navbar"
+    >
+      <div className="app-navbar__content">
+        <div className="app-navbar__identity">
           <button
             type="button"
             onClick={onToggleNav}
             aria-label={isNavOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={isNavOpen}
             aria-controls="app-sidebar"
-            className="app-nav-toggle inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded hover:bg-gray-700"
+            className="app-nav-toggle"
           >
             {isNavOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
-          <div className="flex items-center gap-2">
+          <div className="app-navbar__identity">
             <img
               src="/bvoa-logo.png"
               alt="Bigger Vision of Athens"
-              className="h-10 w-10 object-contain"
+              className="app-navbar__logo"
             />
             <div>
-              <div className="text-lg">
-                <span className="font-bold">BVoA Facility Management</span>
-                {facility?.name && <span className="font-normal text-gray-200"> — {facility.name}</span>}
+              <div className="app-navbar__title">
+                <strong>BVoA Facility Management</strong>
+                {facility?.name && (
+                  <span className="app-navbar__facility">
+                    <span className="app-navbar__separator"> — </span>
+                    {facility.name}
+                  </span>
+                )}
               </div>
-              {facility?.address && <div className="text-xs font-normal text-gray-300">{facility.address}</div>}
+              {facility?.address && <div className="app-navbar__address">{facility.address}</div>}
             </div>
           </div>
         </div>
-        <ul className="flex space-x-4">
-          <li className="cursor-pointer">
+        <ul className="app-navbar__actions">
+          <li>
             <Link
               to="/dashboard"
-              className="inline-flex items-center min-h-11 px-2 hover:text-gray-400"
+              className="app-navbar__action"
             >
-              Home
+              <Home
+                className="app-navbar__action-icon"
+                size={20}
+                aria-hidden="true"
+              />
+              <span className="app-navbar__action-label">Home</span>
             </Link>
           </li>
           <li>
             <button
               type="button"
               onClick={() => void handleChangeFacility()}
-              className="inline-flex min-h-11 items-center px-2 cursor-pointer hover:text-gray-400"
+              className="app-navbar__action"
+              aria-label="Change facility"
             >
-              Change facility
+              <Repeat2
+                className="app-navbar__action-icon"
+                size={20}
+                aria-hidden="true"
+              />
+              <span className="app-navbar__action-label">Change facility</span>
             </button>
           </li>
           <li>
@@ -93,9 +128,17 @@ function Navbar({ isNavOpen, onToggleNav }: NavbarProps) {
               type="button"
               onClick={handleSignOut}
               disabled={isSigningOut}
-              className="inline-flex items-center min-h-11 px-2 cursor-pointer hover:text-gray-400 disabled:cursor-not-allowed"
+              className="app-navbar__action"
+              aria-label={isSigningOut ? "Logging out" : "Logout"}
             >
-              {isSigningOut ? "Logging out…" : "Logout"}
+              <LogOut
+                className="app-navbar__action-icon"
+                size={20}
+                aria-hidden="true"
+              />
+              <span className="app-navbar__action-label">
+                {isSigningOut ? "Logging out…" : "Logout"}
+              </span>
             </button>
           </li>
         </ul>
