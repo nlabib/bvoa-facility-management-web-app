@@ -1,4 +1,4 @@
--- Issue #114: a freshly migrated database (production included) must already
+-- A freshly migrated database (production included) must already
 -- have every permission the database functions check, plus an ADMIN role that
 -- holds all of them. This runs after every migration in CI, on an empty
 -- database with no seed data.

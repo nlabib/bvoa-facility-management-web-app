@@ -7,16 +7,17 @@ INSERT INTO staff_users (id,email,enabled) VALUES
 INSERT INTO permissions(code) VALUES ('GUEST_READ'),('SURVEY_READ'),('STAFF_ROLE_MANAGE') ON CONFLICT(code) DO NOTHING;
 INSERT INTO roles(id,code,display_name,enabled) VALUES
  (98001,'DELEGATION_MANAGER','Manager',true),(98002,'DELEGATION_HIGH','Higher',true),
- (98003,'DELEGATION_SHARED','Shared',true),(98004,'ADMIN','Administrator',true);
+ (98003,'DELEGATION_SHARED','Shared',true);
 INSERT INTO role_permissions(role_id,permission_id)
  SELECT 98001,id FROM permissions WHERE code IN ('GUEST_READ','STAFF_ROLE_MANAGE');
 INSERT INTO role_permissions(role_id,permission_id)
  SELECT 98002,id FROM permissions WHERE code IN ('GUEST_READ','SURVEY_READ');
 INSERT INTO role_permissions(role_id,permission_id) SELECT 98003,id FROM permissions WHERE code='GUEST_READ';
-INSERT INTO role_permissions(role_id,permission_id) SELECT 98004,id FROM permissions WHERE code IN ('GUEST_READ','SURVEY_READ','STAFF_ROLE_MANAGE');
 INSERT INTO facility_staff_roles(staff_user_id,facility_id,role_id) VALUES
- (98001,98001,98001),(98002,98001,98003),(98003,98001,98002),(98004,98001,98004),
+ (98001,98001,98001),(98002,98001,98003),(98003,98001,98002),
  (98005,98001,98003),(98005,98002,98003);
+INSERT INTO facility_staff_roles(staff_user_id,facility_id,role_id)
+ SELECT 98004,98001,id FROM roles WHERE code='ADMIN';
 INSERT INTO facility_staff_permission_overrides(staff_user_id,facility_id,permission_id,granted)
  SELECT 98001,98001,id,false FROM permissions WHERE code='SURVEY_READ';
 SELECT set_config('request.jwt.claims','{"email":"delegation-manager@example.test"}',true);
@@ -82,16 +83,16 @@ BEGIN
  IF NOT failed THEN RAISE EXCEPTION 'Last administrator lost staff management'; END IF;
  -- The administrator's management permission might come from a separate role.
  -- Removing that role must not strand the facility even if ADMIN stays assigned.
- DELETE FROM role_permissions rp USING permissions p WHERE rp.role_id=98004 AND p.id=rp.permission_id AND p.code='STAFF_ROLE_MANAGE';
+ DELETE FROM role_permissions rp USING permissions p, roles r WHERE rp.role_id=r.id AND r.code='ADMIN' AND p.id=rp.permission_id AND p.code='STAFF_ROLE_MANAGE';
  INSERT INTO roles(id,code,display_name,enabled,owner_facility_id) VALUES (98006,'DELEGATION_ADMIN_SUPPORT','Admin support',true,98001);
  INSERT INTO role_permissions(role_id,permission_id) SELECT 98006,id FROM permissions WHERE code='STAFF_ROLE_MANAGE';
  INSERT INTO facility_staff_roles(staff_user_id,facility_id,role_id) VALUES (98004,98001,98006);
  failed:=false; BEGIN PERFORM delete_role(98001,'DELEGATION_ADMIN_SUPPORT'); EXCEPTION WHEN unique_violation THEN failed:=true; END;
  IF NOT failed OR NOT EXISTS(SELECT 1 FROM roles WHERE id=98006) THEN RAISE EXCEPTION 'Last administrator lost management access through a role edit'; END IF;
  -- Restore ADMIN's management permission before promoting another administrator.
- INSERT INTO role_permissions(role_id,permission_id) SELECT 98004,id FROM permissions WHERE code='STAFF_ROLE_MANAGE';
+ INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.code='ADMIN' AND p.code='STAFF_ROLE_MANAGE';
  PERFORM create_staff_member(98001,'delegation-peer@example.test',ARRAY['ADMIN']);
  PERFORM remove_staff_from_facility(98001,'delegation-admin@example.test');
- IF NOT EXISTS(SELECT 1 FROM facility_staff_roles WHERE staff_user_id=98002 AND facility_id=98001 AND role_id=98004) THEN RAISE EXCEPTION 'Replacement administrator missing'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM facility_staff_roles fsr JOIN roles r ON r.id=fsr.role_id WHERE fsr.staff_user_id=98002 AND fsr.facility_id=98001 AND r.code='ADMIN') THEN RAISE EXCEPTION 'Replacement administrator missing'; END IF;
 END $$;
 ROLLBACK;

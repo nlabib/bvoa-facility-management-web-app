@@ -105,12 +105,37 @@
 }
 .rooms-table__link,
 .room-details__back-link {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  background: transparent;
+  padding: 0.375rem 0.75rem;
   color: #1d4ed8;
+  font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
 }
 .rooms-table__link:hover,
 .room-details__back-link:hover {
+  background: #eff6ff;
+  text-decoration: underline;
+}
+.rooms-table__link {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.25rem;
+  text-align: left;
+}
+.rooms-table__link:focus-visible,
+.room-details__back-link:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.rooms-table__link:focus-visible {
+  background: #eff6ff;
   text-decoration: underline;
 }
 .room-dialog-overlay,
