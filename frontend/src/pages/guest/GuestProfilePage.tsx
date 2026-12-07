@@ -8,11 +8,11 @@ import {
   useEmergencyContacts,
   useGuest,
   useMergeGuest,
-  usePotentialDuplicates,
 } from "../../features/guests/useGuests";
 import DeleteGuestModal from "./DeleteGuestModal";
 import EditGuestModal from "./EditGuestModal";
 import GuestAttendanceHistory from "./GuestAttendanceHistory";
+import GuestMergePanel from "./GuestMergePanel";
 import GuestSuspensionsPanel from "./GuestSuspensionsPanel";
 import GuestProfileHeader from "./GuestProfileHeader";
 import GuestSurveyPanel from "./GuestSurveyPanel";
@@ -22,6 +22,7 @@ import GuestStayHistory from "./GuestStayHistory";
 import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
 import EmergencyContactsPanel from "./EmergencyContactsPanel";
 import { getSurveyPermissions } from "../../api/surveyApi";
+import { usePermissions } from "../../lib/usePermissions";
 import { formatDate } from "../../lib/dates";
 import "./guest-profile.css";
 
@@ -41,6 +42,8 @@ export default function GuestProfilePage() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [activeTab, setActiveTab] = useState<string>(tab ?? "Profile");
+  const { can } = usePermissions();
+  const canUpdateGuest = can("GUEST_UPDATE");
   const deleteGuest = useDeleteGuest();
   const mergeGuest = useMergeGuest();
   const surveyPermissions = useQuery({
@@ -53,7 +56,6 @@ export default function GuestProfilePage() {
 
   const { data: guest, isLoading, isError } = useGuest(id);
   const emergencyContacts = useEmergencyContacts(id);
-  const potentialDuplicates = usePotentialDuplicates(id);
 
   const profileTabs = [
     "Profile",
@@ -62,11 +64,12 @@ export default function GuestProfilePage() {
     "Emergency Contacts",
     "Documents",
     ...(canUseSurvey ? ["Guest Survey"] : []),
-    "Merge",
-    "Delete",
+    ...(canUpdateGuest ? ["Merge", "Delete"] : []),
   ];
+  // A tab the staff member can't use (for example from a link) falls back to Profile.
   const visibleTab =
-    surveyPermissions.isSuccess && !canUseSurvey && activeTab === "Guest Survey"
+    (surveyPermissions.isSuccess && !canUseSurvey && activeTab === "Guest Survey") ||
+    (!canUpdateGuest && (activeTab === "Merge" || activeTab === "Delete"))
       ? "Profile"
       : activeTab;
 
@@ -91,12 +94,13 @@ export default function GuestProfilePage() {
     }
   }
 
-  async function handleMerge(targetGuestId: number) {
-    await mergeGuest.mutateAsync({ sourceGuestId: id, targetGuestId });
-    await navigate({
+  function handleMerged(targetGuestId: number) {
+    setActiveTab("Profile");
+    void navigate({
       to: "/guests/$guestId",
       params: { guestId: String(targetGuestId) },
       search: { from },
+      replace: true,
     });
   }
 
@@ -146,7 +150,7 @@ export default function GuestProfilePage() {
 
       <GuestProfileHeader
         guest={guest}
-        onEdit={() => setShowEditModal(true)}
+        onEdit={canUpdateGuest ? () => setShowEditModal(true) : undefined}
       />
 
       <div className="guest-profile-tabs">
@@ -224,36 +228,15 @@ export default function GuestProfilePage() {
       )}
 
       {visibleTab === "Merge" && (
-        <div className="ui-panel">
-          <h2 className="guest-merge__title">Potential duplicate profiles</h2>
-          <p className="guest-merge__description">
-            Matches use first name, last name, and date of birth when recorded.
-          </p>
-          {potentialDuplicates.data?.length ? (
-            <ul className="guest-merge__list">
-              {potentialDuplicates.data.map((candidate) => (
-                <li
-                  key={candidate.id}
-                  className="guest-merge__candidate"
-                >
-                  <span>
-                    {candidate.name} · ID {candidate.id}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleMerge(candidate.id)}
-                    disabled={mergeGuest.isPending}
-                    className="guest-merge__button"
-                  >
-                    Merge into this profile
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-gray-500">No potential duplicates found.</p>
-          )}
-        </div>
+        <GuestMergePanel
+          key={`merge-${guest.id}`}
+          guest={guest}
+          isPending={mergeGuest.isPending}
+          onMerge={async (target, surveyChoices) => {
+            await mergeGuest.mutateAsync({ sourceGuestId: id, targetGuestId: target.id, surveyChoices });
+          }}
+          onMerged={(target) => handleMerged(target.id)}
+        />
       )}
 
       {visibleTab === "Suspension" && <GuestSuspensionsPanel guestId={guest.id} />}
@@ -286,7 +269,7 @@ export default function GuestProfilePage() {
       )}
 
       <EditGuestModal
-        key={guest.id}
+        key={`edit-${guest.id}`}
         guest={guest}
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}

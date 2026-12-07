@@ -4,6 +4,8 @@ import { Link } from "@tanstack/react-router";
 import type { Reservation, ReservationInput, StorageBinOption } from "../../api/reservationApi";
 import type { RoomListItem } from "../../api/roomApi";
 import { getActiveSuspensions } from "../../api/suspensionApi";
+import { getIntakeSurveyStatus, INTAKE_SURVEY_STATUS_QUERY_KEY } from "../../api/surveyApi";
+import { IntakeSurveyDialog } from "./IntakeSurveyDialog";
 import { getRulesAgreementStatus } from "../../api/guestDocumentsApi";
 import type { ActivityRecord } from "../../api/activityApi";
 import { GuestListEntryEditor } from "./GuestListEntryEditor";
@@ -273,6 +275,13 @@ export function GuestListTable({
   const suspendedGuestIds = new Set(
     (activeSuspensions.data ?? []).map((suspension) => suspension.guestId),
   );
+  const surveyStatus = useQuery({
+    queryKey: [...INTAKE_SURVEY_STATUS_QUERY_KEY, guestIds],
+    queryFn: () => getIntakeSurveyStatus(guestIds),
+    enabled: canAdministerSurvey && guestIds.length > 0,
+  });
+  const surveyedGuestIds = new Set(surveyStatus.data ?? []);
+  const [surveyGuest, setSurveyGuest] = useState<{ id: number; name: string } | null>(null);
   const rulesAgreements = useQuery({
     queryKey: ["guests", "rules-agreement-status", guestIds],
     queryFn: () => getRulesAgreementStatus(guestIds),
@@ -579,14 +588,32 @@ export function GuestListTable({
                           </button>
                         )}
                         {reservation.listedGuestId && canAdministerSurvey ? (
-                          <Link
-                            to="/guests/$guestId"
-                            params={{ guestId: String(reservation.listedGuestId) }}
-                            search={{ from: "guest-list", tab: "Guest Survey" }}
-                            className="ui-compact-button"
-                          >
-                            Intake Survey
-                          </Link>
+                          surveyedGuestIds.has(reservation.listedGuestId) ? (
+                            <Link
+                              to="/guests/$guestId"
+                              params={{ guestId: String(reservation.listedGuestId) }}
+                              search={{ from: "guest-list", tab: "Guest Survey" }}
+                              className="ui-compact-button guest-list-survey guest-list-survey--done"
+                              aria-label="Intake survey completed. Open it on the guest profile"
+                            >
+                              Intake Survey ✓
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={!surveyStatus.isSuccess}
+                              onClick={() =>
+                                setSurveyGuest({
+                                  id: reservation.listedGuestId!,
+                                  name: reservation.requestedName,
+                                })
+                              }
+                              className="ui-compact-button guest-list-survey guest-list-survey--missing"
+                              aria-label="Intake survey not completed. Administer it now"
+                            >
+                              Intake Survey ✗
+                            </button>
+                          )
                         ) : (
                           <button
                             disabled
@@ -600,13 +627,20 @@ export function GuestListTable({
                             Intake Survey
                           </button>
                         )}
-                        <button
-                          disabled
-                          title="Profile merging is out of scope"
-                          className="ui-compact-button ui-compact-button--muted"
-                        >
-                          Merge
-                        </button>
+                        {reservation.listedGuestId ? (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(reservation.listedGuestId) }}
+                            search={{ from: "guest-list", tab: "Merge" }}
+                            className="ui-compact-button"
+                          >
+                            Merge
+                          </Link>
+                        ) : (
+                          <button disabled title="Merging needs a linked guest profile" className="ui-compact-button ui-compact-button--muted">
+                            Merge
+                          </button>
+                        )}
                         {reservation.listedGuestId ? (
                           <Link
                             to="/guests/$guestId"
@@ -665,6 +699,13 @@ export function GuestListTable({
           ))}
         </tbody>
       </table>
+      {surveyGuest && (
+        <IntakeSurveyDialog
+          guestId={surveyGuest.id}
+          guestName={surveyGuest.name}
+          onClose={() => setSurveyGuest(null)}
+        />
+      )}
       {suspensionGuest && (
         <GuestSuspensionDialog
           guestId={suspensionGuest.id}

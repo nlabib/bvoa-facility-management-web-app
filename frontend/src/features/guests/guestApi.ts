@@ -168,9 +168,24 @@ export function deleteEmergencyContact(guestId: number, contactId: number): Prom
   }).then(() => undefined);
 }
 
-export function mergeGuest(sourceGuestId: number, targetGuestId: number): Promise<Guest> {
+export type MergeSurveyConflict = {
+  facilityId: number;
+  facilityName: string;
+  source: { id: number; responses: Record<string, unknown>; updatedAt: string };
+  target: { id: number; responses: Record<string, unknown>; updatedAt: string };
+};
+
+export function getMergeSurveyConflicts(sourceGuestId: number, targetGuestId: number) {
+  return rpc<MergeSurveyConflict[]>("get_guest_merge_survey_conflicts", {
+    p_source_guest_id: sourceGuestId,
+    p_target_guest_id: targetGuestId,
+  });
+}
+
+export function mergeGuest(sourceGuestId: number, targetGuestId: number, surveyChoices: Record<string, number>): Promise<Guest> {
   return rpc<Guest>("merge_guest", {
     p_source_guest_id: sourceGuestId,
     p_target_guest_id: targetGuestId,
+    p_survey_choices: surveyChoices,
   });
 }

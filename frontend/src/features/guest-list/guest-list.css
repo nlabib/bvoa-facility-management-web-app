@@ -742,6 +742,31 @@
   line-height: 2rem;
   font-weight: 600;
 }
+
+/* Intake survey button on an expanded guest: green when done, red when not (issue #126). */
+.guest-list-survey--done {
+  border-color: #15803d;
+  color: #15803d;
+}
+.guest-list-survey--missing {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+.guest-list-survey--missing:disabled {
+  opacity: 0.5;
+}
+.guest-list-survey-dialog {
+  width: min(56rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100vh - 2rem);
+  display: flex;
+  flex-direction: column;
+}
+.guest-list-survey-dialog__body {
+  overflow-y: auto;
+  min-height: 0;
+}
+
 .guest-list-print-bins {
   margin-bottom: 1rem;
   font-size: 0.875rem;

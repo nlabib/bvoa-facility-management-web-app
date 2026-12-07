@@ -1,8 +1,4 @@
-/* =============================================================
-   app.js — behavior for bed-assignment.html
-   Written in plain JavaScript with React.createElement (no JSX),
-   so it runs by just opening the HTML file in a browser.
-   ============================================================= */
+// Bed assignment behavior written with React.createElement (no JSX).
 (function () {
   "use strict";
 
