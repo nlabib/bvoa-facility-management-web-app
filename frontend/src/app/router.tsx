@@ -118,6 +118,18 @@ const guestsRoute = createRoute({
   component: GuestSearchPage,
 });
 
+/** Guest profile tabs that buttons elsewhere can open directly. */
+const guestProfileTabLinks = [
+  "Suspension",
+  "Third Party Verification Letter",
+  "Emergency Contacts",
+  "Documents",
+  "Guest Survey",
+  "Merge",
+  "Delete",
+] as const;
+type GuestProfileTabLink = (typeof guestProfileTabLinks)[number];
+
 const guestProfileRoute = createRoute({
   getParentRoute: () => mainLayoutRoute,
   path: "/guests/$guestId",
@@ -126,25 +138,11 @@ const guestProfileRoute = createRoute({
     search: Record<string, unknown>,
   ): {
     from?: "guest-list";
-    tab?:
-      | "Suspension"
-      | "Delete"
-      | "Guest Survey"
-      | "Emergency Contacts"
-      | "Third Party Verification Letter"
-      | "Documents";
+    tab?: GuestProfileTabLink;
   } => ({
     from: search.from === "guest-list" ? "guest-list" : undefined,
     // Lets "Apply Suspension" buttons elsewhere open the profile on that tab.
-    tab:
-      search.tab === "Suspension" ||
-      search.tab === "Delete" ||
-      search.tab === "Guest Survey" ||
-      search.tab === "Third Party Verification Letter" ||
-      search.tab === "Emergency Contacts" ||
-      search.tab === "Documents"
-        ? search.tab
-        : undefined,
+    tab: guestProfileTabLinks.find((tab) => tab === search.tab),
   }),
 });
 

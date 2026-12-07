@@ -6,6 +6,7 @@ import { useGuestPage } from "../../features/guests/useGuests";
 import CreateGuestModal from "./CreateGuestModal";
 import "../../features/guest-list/guest-list.css";
 import GuestSearchResults from "./GuestSearchResults";
+import { usePermissions } from "../../lib/usePermissions";
 import "./guest-search.css";
 
 export default function GuestSearchPage() {
@@ -13,6 +14,7 @@ export default function GuestSearchPage() {
   const [searchName, setSearchName] = useState<string | null>(null);
   const [suspendedOnly, setSuspendedOnly] = useState(false);
 
+  const { can } = usePermissions();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [expandedGuestId, setExpandedGuestId] = useState<number | null>(null);
 
@@ -68,14 +70,16 @@ export default function GuestSearchPage() {
           </button>
         </form>
 
-        <button
-          type="button"
-          onClick={() => setIsCreateOpen(true)}
-          className="guest-search-page__create-button"
-        >
-          <Plus size={18} />
-          <span className="guest-search-page__create-label">Create Guest</span>
-        </button>
+        {can("GUEST_CREATE") && (
+          <button
+            type="button"
+            onClick={() => setIsCreateOpen(true)}
+            className="guest-search-page__create-button"
+          >
+            <Plus size={18} />
+            <span className="guest-search-page__create-label">Create Guest</span>
+          </button>
+        )}
       </div>
 
       {/* Guest Results */}
