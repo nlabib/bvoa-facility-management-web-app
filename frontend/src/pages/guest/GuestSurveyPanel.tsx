@@ -9,6 +9,7 @@ import {
 } from "../../api/surveyApi";
 import { surveySections } from "./surveyQuestions";
 import { validateSurvey, type SurveyResponses } from "./surveyValidation";
+import "./guest-dialog.css";
 import "./guest-survey.css";
 
 type Props = {
@@ -402,7 +403,7 @@ export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
           aria-modal="true"
           aria-labelledby="finish-survey-title"
         >
-          <div className="guest-dialog">
+          <div className="guest-dialog guest-survey__confirmation">
             <h3
               id="finish-survey-title"
               className="guest-dialog__title"
