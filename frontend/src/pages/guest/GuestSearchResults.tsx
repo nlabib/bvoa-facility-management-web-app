@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import type { Guest } from "../../features/guests/guestApi";
 import { formatGuestSearchName } from "../../api/guestDisplay";
 import { formatSuspensionDate, getActiveSuspensions } from "../../api/suspensionApi";
-import { getSurveyPermissions } from "../../api/surveyApi";
+import { usePermissions } from "../../lib/usePermissions";
 
 interface GuestSearchResultsProps {
   guests: Guest[];
@@ -18,17 +18,12 @@ export default function GuestSearchResults({
   expandedGuestId,
   onToggleGuest,
 }: GuestSearchResultsProps) {
+  const { can } = usePermissions();
   const guestIds = guests.map((guest) => guest.id);
   const activeSuspensions = useQuery({
     queryKey: ["suspensions", "active", guestIds],
     queryFn: () => getActiveSuspensions(guestIds),
   });
-  const surveyPermissions = useQuery({
-    queryKey: ["survey-permissions"],
-    queryFn: getSurveyPermissions,
-    retry: false,
-  });
-  const canUseSurvey = surveyPermissions.data?.canAdminister === true || surveyPermissions.data?.canRead === true;
   const suspensionByGuest = new Map(
     (activeSuspensions.data ?? []).map((suspension) => [suspension.guestId, suspension]),
   );
@@ -96,14 +91,16 @@ export default function GuestSearchResults({
                         >
                           Guest Profile
                         </Link>
-                        <Link
-                          to="/guests/$guestId"
-                          params={{ guestId: String(guest.id) }}
-                          search={{ tab: "Suspension" }}
-                          className="guest-search-results__action"
-                        >
-                          Apply Suspension
-                        </Link>
+                        {can("GUEST_UPDATE") && (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(guest.id) }}
+                            search={{ tab: "Suspension" }}
+                            className="guest-search-results__action"
+                          >
+                            Apply Suspension
+                          </Link>
+                        )}
                         <Link
                           to="/guests/$guestId"
                           params={{ guestId: String(guest.id) }}
@@ -120,31 +117,36 @@ export default function GuestSearchResults({
                         >
                           Emergency Contacts
                         </Link>
-                        {canUseSurvey ? (
-                          <Link to="/guests/$guestId" params={{ guestId: String(guest.id) }} search={{ tab: "Guest Survey" }} className="guest-search-results__action">
+                        {can("SURVEY_ADMINISTER", "SURVEY_READ") && (
+                          <Link
+                            to="/guests/$guestId"
+                            params={{ guestId: String(guest.id) }}
+                            search={{ tab: "Guest Survey" }}
+                            className="guest-search-results__action"
+                          >
                             Intake Survey
                           </Link>
-                        ) : (
-                          <button disabled title={surveyPermissions.isPending ? "Checking survey permissions" : "Survey access is unavailable"} className="guest-search-results__action guest-search-results__action--disabled">
-                            Intake Survey
-                          </button>
                         )}
-                        <Link
-                          to="/guests/$guestId"
-                          params={{ guestId: String(guest.id) }}
-                          search={{ tab: "Merge" }}
-                          className="guest-search-results__action"
-                        >
-                          Merge
-                        </Link>
-                        <Link
-                          to="/guests/$guestId"
-                          params={{ guestId: String(guest.id) }}
-                          search={{ tab: "Delete" }}
-                          className="guest-search-results__action guest-search-results__action--delete"
-                        >
-                          Delete Guest
-                        </Link>
+                        {can("GUEST_UPDATE") && (
+                          <>
+                            <Link
+                              to="/guests/$guestId"
+                              params={{ guestId: String(guest.id) }}
+                              search={{ tab: "Merge" }}
+                              className="guest-search-results__action"
+                            >
+                              Merge
+                            </Link>
+                            <Link
+                              to="/guests/$guestId"
+                              params={{ guestId: String(guest.id) }}
+                              search={{ tab: "Delete" }}
+                              className="guest-search-results__action guest-search-results__action--delete"
+                            >
+                              Delete Guest
+                            </Link>
+                          </>
+                        )}
                       </div>
                     </div>
                   </td>

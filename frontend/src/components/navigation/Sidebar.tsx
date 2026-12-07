@@ -7,7 +7,24 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { getAdminAccess } from "../../api/adminAccessApi";
+import type { PermissionCode } from "../../api/permissionsApi";
+import { usePermissions } from "../../lib/usePermissions";
 import "./navigation.css";
+
+/**
+ * Pages in the side menu, each shown only to staff holding one of the
+ * permissions its main data needs (an empty list means everyone).
+ */
+const navigationLinks: { to: string; label: string; requires: PermissionCode[] }[] = [
+  { to: "/dashboard", label: "Dashboard", requires: [] },
+  { to: "/reservations", label: "Guest List", requires: ["RESERVATION_READ"] },
+  { to: "/storage-bins", label: "Storage Bins/Linens", requires: ["STORAGE_BIN_MANAGE"] },
+  { to: "/rooms", label: "Rooms", requires: ["GUEST_READ"] },
+  { to: "/partner-programs", label: "Programs", requires: ["RESERVATION_READ", "PROGRAM_MANAGE"] },
+  { to: "/activities", label: "Activities & Events", requires: ["GUEST_READ"] },
+  { to: "/reports", label: "Reports", requires: ["REPORT_VIEW"] },
+  { to: "/guests", label: "Search for Guests", requires: ["GUEST_READ"] },
+];
 
 interface SidebarProps {
   isOpen: boolean;
@@ -15,6 +32,7 @@ interface SidebarProps {
 }
 
 function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const { can } = usePermissions();
   const adminAccess = useQuery({
     queryKey: ["facility-admin-access"],
     queryFn: getAdminAccess,
@@ -57,83 +75,22 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </button>
         </div>
         <ul className="app-sidebar__menu">
-          <li className="app-sidebar__item">
-            <Link
-              to="/dashboard"
-              onClick={onClose}
-              className="app-sidebar__link"
-            >
-              Dashboard
-            </Link>
-          </li>
-
-          <li className="app-sidebar__item">
-            <Link
-              to="/reservations"
-              onClick={onClose}
-              className="app-sidebar__link"
-            >
-              Guest List
-            </Link>
-          </li>
-
-          <li className="app-sidebar__item">
-            <Link
-              to="/storage-bins"
-              onClick={onClose}
-              className="app-sidebar__link"
-            >
-              Storage Bins/Linens
-            </Link>
-          </li>
-
-          <li className="app-sidebar__item">
-            <Link
-              to="/rooms"
-              onClick={onClose}
-              className="app-sidebar__link"
-            >
-              Rooms
-            </Link>
-          </li>
-
-          <li className="app-sidebar__item">
-            <Link
-              to="/partner-programs"
-              onClick={onClose}
-              className="app-sidebar__link"
-            >
-              Programs
-            </Link>
-          </li>
-
-          <li className="app-sidebar__item">
-            <Link
-              to="/activities"
-              onClick={onClose}
-              className="app-sidebar__link"
-            >
-              Activities &amp; Events
-            </Link>
-          </li>
-          <li className="app-sidebar__item">
-            <Link
-              to="/reports"
-              onClick={onClose}
-              className="app-sidebar__link"
-            >
-              Reports
-            </Link>
-          </li>
-          <li className="mb-2">
-            <Link
-              to="/guests"
-              onClick={onClose}
-              className="app-sidebar__link"
-            >
-              Search for Guests
-            </Link>
-          </li>
+          {navigationLinks
+            .filter((link) => link.requires.length === 0 || can(...link.requires))
+            .map((link) => (
+              <li
+                key={link.to}
+                className="app-sidebar__item"
+              >
+                <Link
+                  to={link.to}
+                  onClick={onClose}
+                  className="app-sidebar__link"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
         </ul>
         {adminAccess.data &&
           (adminAccess.data.canConfigureFacility || adminAccess.data.canManageStaff) && (

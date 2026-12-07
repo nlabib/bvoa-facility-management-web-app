@@ -33,7 +33,8 @@ function GuestPhoto({ guest }: { guest: Guest }) {
 
 interface GuestProfileHeaderProps {
   guest: Guest;
-  onEdit: () => void;
+  /** Omit to hide the Edit button (staff without GUEST_UPDATE). */
+  onEdit?: () => void;
 }
 
 export default function GuestProfileHeader({ guest, onEdit }: GuestProfileHeaderProps) {
@@ -49,14 +50,16 @@ export default function GuestProfileHeader({ guest, onEdit }: GuestProfileHeader
           <p className="guest-profile-meta">Guest ID: {guest.id}</p>
         </div>
       </div>
-      <button
-        type="button"
-        onClick={onEdit}
-        className="guest-profile-edit"
-      >
-        <Pencil size={18} />
-        Edit Guest
-      </button>
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="guest-profile-edit"
+        >
+          <Pencil size={18} />
+          Edit Guest
+        </button>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { deleteEmergencyContact, updateEmergencyContact } from "../../features/g
 import type { CreateEmergencyContactInput, EmergencyContact } from "../../features/guests/guestApi";
 import { useCreateEmergencyContact } from "../../features/guests/useGuests";
 import "./guest-dialog.css";
+import { usePermissions } from "../../lib/usePermissions";
 
 const emptyContact: CreateEmergencyContactInput = {
   name: "",
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export default function EmergencyContactsPanel({ guestId, contacts, isLoading, isError }: Props) {
+  const canUpdateGuest = usePermissions().can("GUEST_UPDATE");
   const [contact, setContact] = useState(emptyContact);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [contactToDelete, setContactToDelete] = useState<EmergencyContact | null>(null);
@@ -103,37 +105,39 @@ export default function EmergencyContactsPanel({ guestId, contacts, isLoading, i
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
-                  <div className="emergency-contacts__actions">
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => {
-                        createContact.reset();
-                        updateContact.reset();
-                        removeContact.reset();
-                        setEditingId(savedContact.id);
-                        setContact({
-                          name: savedContact.name,
-                          relationship: savedContact.relationship,
-                          phoneNumber: savedContact.phoneNumber,
-                          email: savedContact.email,
-                          primary: savedContact.primary,
-                        });
-                      }}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => {
-                        removeContact.reset();
-                        setContactToDelete(savedContact);
-                      }}
-                    >
-                      Delete
-                    </button>
-                  </div>
+                  {canUpdateGuest && (
+                    <div className="emergency-contacts__actions">
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => {
+                          createContact.reset();
+                          updateContact.reset();
+                          removeContact.reset();
+                          setEditingId(savedContact.id);
+                          setContact({
+                            name: savedContact.name,
+                            relationship: savedContact.relationship,
+                            phoneNumber: savedContact.phoneNumber,
+                            email: savedContact.email,
+                            primary: savedContact.primary,
+                          });
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => {
+                          removeContact.reset();
+                          setContactToDelete(savedContact);
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -141,79 +145,81 @@ export default function EmergencyContactsPanel({ guestId, contacts, isLoading, i
             <p className="emergency-contacts__muted">No emergency contacts recorded.</p>
           ))}
 
-        <form
-          onSubmit={submit}
-          className="emergency-contacts__form"
-        >
-          <h3>{editingId === null ? "Add emergency contact" : "Edit emergency contact"}</h3>
-          <label>
-            Name
-            <input
-              required
-              value={contact.name}
-              onChange={(event) => update("name", event.target.value)}
-            />
-          </label>
-          <label>
-            Relationship
-            <input
-              value={contact.relationship ?? ""}
-              onChange={(event) => update("relationship", event.target.value)}
-            />
-          </label>
-          <label>
-            Phone number
-            <input
-              type="tel"
-              value={contact.phoneNumber ?? ""}
-              onChange={(event) => update("phoneNumber", event.target.value)}
-            />
-          </label>
-          <label>
-            Email
-            <input
-              type="email"
-              value={contact.email ?? ""}
-              onChange={(event) => update("email", event.target.value)}
-            />
-          </label>
-          <label className="emergency-contacts__primary">
-            <input
-              type="checkbox"
-              checked={contact.primary}
-              onChange={(event) => update("primary", event.target.checked)}
-            />
-            Primary contact
-          </label>
-          {(createContact.isError || updateContact.isError) && (
-            <p
-              role="alert"
-              className="emergency-contacts__error"
-            >
-              Could not save the emergency contact change. Please try again.
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={pending || !contact.name.trim()}
+        {canUpdateGuest && (
+          <form
+            onSubmit={submit}
+            className="emergency-contacts__form"
           >
-            {pending ? "Saving…" : editingId === null ? "Add contact" : "Save changes"}
-          </button>
-          {editingId !== null && (
+            <h3>{editingId === null ? "Add emergency contact" : "Edit emergency contact"}</h3>
+            <label>
+              Name
+              <input
+                required
+                value={contact.name}
+                onChange={(event) => update("name", event.target.value)}
+              />
+            </label>
+            <label>
+              Relationship
+              <input
+                value={contact.relationship ?? ""}
+                onChange={(event) => update("relationship", event.target.value)}
+              />
+            </label>
+            <label>
+              Phone number
+              <input
+                type="tel"
+                value={contact.phoneNumber ?? ""}
+                onChange={(event) => update("phoneNumber", event.target.value)}
+              />
+            </label>
+            <label>
+              Email
+              <input
+                type="email"
+                value={contact.email ?? ""}
+                onChange={(event) => update("email", event.target.value)}
+              />
+            </label>
+            <label className="emergency-contacts__primary">
+              <input
+                type="checkbox"
+                checked={contact.primary}
+                onChange={(event) => update("primary", event.target.checked)}
+              />
+              Primary contact
+            </label>
+            {(createContact.isError || updateContact.isError) && (
+              <p
+                role="alert"
+                className="emergency-contacts__error"
+              >
+                Could not save the emergency contact change. Please try again.
+              </p>
+            )}
             <button
-              type="button"
-              className="emergency-contacts__cancel"
-              disabled={pending}
-              onClick={() => {
-                setEditingId(null);
-                setContact(emptyContact);
-                updateContact.reset();
-              }}
+              type="submit"
+              disabled={pending || !contact.name.trim()}
             >
-              Cancel edit
+              {pending ? "Saving…" : editingId === null ? "Add contact" : "Save changes"}
             </button>
-          )}
-        </form>
+            {editingId !== null && (
+              <button
+                type="button"
+                className="emergency-contacts__cancel"
+                disabled={pending}
+                onClick={() => {
+                  setEditingId(null);
+                  setContact(emptyContact);
+                  updateContact.reset();
+                }}
+              >
+                Cancel edit
+              </button>
+            )}
+          </form>
+        )}
       </section>
       {contactToDelete && (
         <div className="guest-dialog-overlay">

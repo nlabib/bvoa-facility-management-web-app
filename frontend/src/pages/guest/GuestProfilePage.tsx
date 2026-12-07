@@ -22,6 +22,7 @@ import GuestStayHistory from "./GuestStayHistory";
 import GuestProgramsPanel from "../../features/programs/GuestProgramsPanel";
 import EmergencyContactsPanel from "./EmergencyContactsPanel";
 import { getSurveyPermissions } from "../../api/surveyApi";
+import { usePermissions } from "../../lib/usePermissions";
 import { formatDate } from "../../lib/dates";
 import "./guest-profile.css";
 
@@ -41,6 +42,8 @@ export default function GuestProfilePage() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [activeTab, setActiveTab] = useState<string>(tab ?? "Profile");
+  const { can } = usePermissions();
+  const canUpdateGuest = can("GUEST_UPDATE");
   const deleteGuest = useDeleteGuest();
   const mergeGuest = useMergeGuest();
   const surveyPermissions = useQuery({
@@ -61,11 +64,12 @@ export default function GuestProfilePage() {
     "Emergency Contacts",
     "Documents",
     ...(canUseSurvey ? ["Guest Survey"] : []),
-    "Merge",
-    "Delete",
+    ...(canUpdateGuest ? ["Merge", "Delete"] : []),
   ];
+  // A tab the staff member can't use (for example from a link) falls back to Profile.
   const visibleTab =
-    surveyPermissions.isSuccess && !canUseSurvey && activeTab === "Guest Survey"
+    (surveyPermissions.isSuccess && !canUseSurvey && activeTab === "Guest Survey") ||
+    (!canUpdateGuest && (activeTab === "Merge" || activeTab === "Delete"))
       ? "Profile"
       : activeTab;
 
@@ -146,7 +150,7 @@ export default function GuestProfilePage() {
 
       <GuestProfileHeader
         guest={guest}
-        onEdit={() => setShowEditModal(true)}
+        onEdit={canUpdateGuest ? () => setShowEditModal(true) : undefined}
       />
 
       <div className="guest-profile-tabs">
