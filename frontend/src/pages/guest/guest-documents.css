@@ -1,0 +1,107 @@
+.guest-documents {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 900px) {
+  .guest-documents {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.guest-document {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+.guest-document > * + * {
+  margin-top: 0.75rem;
+}
+.guest-document__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: #111827;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.guest-document__status {
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.guest-document__status--done {
+  background: #dcfce7;
+  color: #15803d;
+}
+.guest-document__status--missing {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.guest-document__hint,
+.guest-document__meta {
+  color: #4b5563;
+  font-size: 0.875rem;
+}
+.guest-document__preview {
+  max-height: 16rem;
+  max-width: 100%;
+  border-radius: 0.375rem;
+  object-fit: contain;
+}
+.guest-document__file {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #111827;
+}
+.guest-document__input {
+  display: none;
+}
+.guest-document__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.guest-document__button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  background: #fff;
+  padding: 0 0.875rem;
+  color: #111827;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.guest-document__button:disabled {
+  opacity: 0.5;
+}
+.guest-document__button--primary {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+.guest-document__button--danger {
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+.guest-document__error {
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+.guest-profile-photo {
+  width: 5rem;
+  height: 5rem;
+  flex: none;
+  border-radius: 9999px;
+  object-fit: cover;
+  background: #f3f4f6;
+}
+.guest-profile-header__identity {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}

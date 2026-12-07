@@ -184,7 +184,7 @@ These items are explicitly optional. Promote an item to a committed release scop
 
 ## Release-gate checklist
 
-Before marking a requirement `Accepted`, link the evidence (PR, test record, screenshot with fictional data, or automated-test result) in the relevant row or issue and confirm:
+Before marking a requirement `Accepted`, link the evidence (PR, test record, screenshot with fictional data, or automated-test result) in the relevant row and confirm:
 
 - The related acceptance test passed, including invalid and unauthorized scenarios where applicable.
 - Applicable frontend build/lint and backend tests were run per [TESTING.md](TESTING.md), with known failures recorded rather than ignored.

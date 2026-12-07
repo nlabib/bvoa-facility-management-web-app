@@ -7,9 +7,9 @@
 
 ## Purpose
 
-This document provides a bidirectional trace between operational workflows and the requirements defined in the RTM. The signed Service Level Agreement v1.1 dated October 30, 2026 is the governing requirements baseline; all numbered FRs and NFRs are committed scope, while only FR-NTH items are optional. It resolves GitHub issues **#28** (requirements-to-workflow and workflow-to-requirements tracing) and **#29** (tracking remaining features/workflows to be added, traced to their requirement/origin). Unlike the RTM, which maps each requirement to its verification plan, this document groups requirements into the end-to-end workflows that staff actually perform, making it easier to identify which workflows are complete, which are partially implemented, and which have not yet begun.
+This document provides a bidirectional trace between operational workflows and the requirements defined in the RTM. The signed Service Level Agreement v1.1 dated October 30, 2026 is the governing requirements baseline; all numbered FRs and NFRs are committed scope, while only FR-NTH items are optional. Unlike the RTM, which maps each requirement to its verification plan, this document groups requirements into the end-to-end workflows that staff actually perform, making it easier to identify which workflows are complete, which are partially implemented, and which have not yet begun.
 
-**How to maintain:** Update this document when (a) a workflow's steps, screens, or APIs change; (b) a PR that affects a workflow is merged; or (c) a GitHub issue related to a workflow is opened or closed. Keep the RTM as the authoritative source for requirement IDs and statuses; this document only references those IDs.
+**How to maintain:** Update this document when a workflow's steps, screens, or APIs change, or when a PR affecting a workflow is merged. Keep the RTM as the authoritative source for requirement IDs and statuses; this document only references those IDs.
 
 ---
 
@@ -17,7 +17,7 @@ This document provides a bidirectional trace between operational workflows and t
 
 | Workflow ID | Workflow | Main steps | Screens / API | Requirements (RTM IDs) | Status |
 |---|---|---|---|---|---|
-| WF-01 | Call-in and Nightly Guest List | Show nightly list with guest search; search returns similar names with one-click add; create name-only profile when no match; auto-count as call-in; record callers who did not receive a space. Signed-document upload and the "Rules signed" indicator are in PR #134. | Guest List (`/reservations`); reservation RPCs | FR-02, FR-03, FR-04, FR-05, NFR-02, NFR-03, NFR-21, NFR-22 | In progress |
+| WF-01 | Call-in and Nightly Guest List | Show nightly list with guest search; search returns similar names with one-click add; create name-only profile when no match; auto-count as call-in; record callers who did not receive a space. Signed-document upload and the "Rules signed" indicator were merged in PR #134. | Guest List (`/reservations`); reservation RPCs | FR-02, FR-03, FR-04, FR-05, NFR-02, NFR-03, NFR-21, NFR-22 | In progress |
 | WF-02 | Guest Profile Management | Search existing guests; create and edit profiles; view activity history; manage program memberships and emergency contacts; identify potential duplicates and merge profiles; delete a profile | Guest Profile page; guest search; shelter program participation APIs | FR-01, FR-02, FR-NTH-01 | Implemented — pending acceptance |
 | WF-03 | Two-Station Check-In | Front-entrance confirmation (entry authorization, profile link); storage-area confirmation (belongings deposited); display 0/2, 1/2, or Fully checked-in; flag discrepancy | `POST …/check-in/front-entrance`; `POST …/check-in/storage-area`; Guest List confirmation display | FR-08, NFR-02, NFR-21 | Implemented — pending acceptance |
 | WF-04 | Reservation Status and Notes | Record outcome; add stay notes; change status (No-show, Cancelled Early, Cancelled Late, Left Early, Left Late); release space without deleting entry; logical removal from list; see counts by status and vacant bins for the facility and each program. | Reservation status and update RPCs; Guest List notes panel; Remove action | FR-06, FR-07, NFR-08, NFR-09 | Implemented — pending acceptance |
@@ -114,10 +114,10 @@ This document provides a bidirectional trace between operational workflows and t
 
 ## Remaining features and workflows
 
-| Feature / workflow | Origin | Related WF | Next step |
+| Feature / workflow | Requirements / origin | Related WF | Next step |
 |---|---|---|---|
 | Guest Profile editing (more editable fields) | Issue #20; FR-01 | WF-02 | Profile foundation is merged; gather acceptance evidence and identify any remaining fields. |
-| Guest Search Buttons (Profile, Suspension, Third Party Verification Letter, Emergency Contacts, Survey, Merge, Delete) | Issue #21; FR-01, FR-19, FR-23, FR-28, FR-NTH-01 | WF-02, WF-08, WF-10 | All tabs exist except the verification letter, which is in PR #131 (issue #101). |
+| Guest Search Buttons (Profile, Suspension, Third Party Verification Letter, Emergency Contacts, Survey, Merge, Delete) | Issue #21; FR-01, FR-19, FR-23, FR-28, FR-NTH-01 | WF-02, WF-08, WF-10 | All tabs exist; the verification letter was merged in PR #131 (issue #101). |
 | Missing guest profile name fields (preferred, middle); search by any three names | Issue #22; FR-01, FR-02 | WF-02 | Preferred and middle names are delivered; verify the intended multi-name search acceptance case. |
 | Guest event attendance tracking per guest | Issue #23; FR-11, FR-12 | WF-09 | Activity recording and profile history are available; gather acceptance evidence. |
 | Log activity (Shower, Laundry, Movie, Art) via Guest List | Issue #24; FR-11 | WF-09 | Guest List attendance panel is available; gather acceptance evidence. |
@@ -125,7 +125,7 @@ This document provides a bidirectional trace between operational workflows and t
 | Storage bins available on the Guest List | Issue #26; FR-16 | WF-06 | Delivered; gather acceptance evidence for assignment, reassignment, and release behavior. |
 | Admin page + admin tools (suspension rules, basic configuration) | Issue #27; FR-13, FR-15, FR-20, FR-27, FR-36 | WF-08, WF-11, WF-12 | Facility settings, suspension rules, staff-role administration, program allocation, and recurring-event configuration are available. Storage-space lifecycle controls remain outstanding. |
 | Tablet layout support | Issues #30, #118; NFR-01, NFR-20 | WF-01, WF-03 | PR #135 makes controls finger-sized on touch screens and fixes the phone top bar; check on the shelter's iPads. |
-| FR-03: Attach signed documents; signed indicator | RTM FR-03; Milestone-1 Call-In; issues #74, #103 | WF-01 | PR #134: guest photo and rules-agreement upload on the profile, "Rules signed" badge on the Guest List. Needs the Supabase Storage bucket created by its migration. |
+| FR-03: Attach signed documents; signed indicator | RTM FR-03; Milestone-1 Call-In; issues #74, #103 | WF-01 | Merged in PR #134: guest photo and rules-agreement upload on the profile, "Rules signed" badge on the Guest List. Needs the Supabase Storage bucket created by its migration. |
 | FR-06: Record reservation outcome; see spaces available | RTM FR-06; Milestone-1 Emergency shelter | WF-04 | Guest List shows counts by status and vacant bins (facility total and per program); gather acceptance evidence. |
 | FR-09: Late arrivals; separate no-show processes | RTM FR-09; Milestone-1 No-Show Processing | WF-04, WF-05 | Late reasons and program check-in deadlines work. Still to build: warn or block before marking an approved-late or no-show-exempt guest as a no-show. |
 | FR-10: Configurable reservation rules for program participants | RTM FR-10; Milestone-1 Program-Specific Rules | WF-05, WF-11 | Check-in deadline and allocated bins are applied. `no_show_exempt` and `reserved_capacity` are stored but not applied yet. |

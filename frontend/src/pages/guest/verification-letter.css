@@ -1,0 +1,99 @@
+.verification-letter-panel__email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.verification-letter-panel__email input,
+.verification-letter__agency {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.25rem;
+  padding: 0.5rem 0.75rem;
+}
+.verification-letter__salutation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.verification-letter__salutation time {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.verification-letter-panel__email input {
+  width: min(100%, 22rem);
+}
+.verification-letter-panel__email button {
+  border-radius: 0.25rem;
+  background: #2563eb;
+  padding: 0.5rem 1rem;
+  color: white;
+}
+.verification-letter-panel__email button:disabled {
+  opacity: 0.5;
+}
+.verification-letter-panel__hint {
+  color: #4b5563;
+}
+.verification-letter-panel__error {
+  color: #b91c1c;
+}
+.verification-letter {
+  max-width: 48rem;
+  margin: 0 auto 1.5rem;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  padding: 2.5rem;
+  color: #111827;
+  line-height: 1.7;
+}
+.verification-letter > * + * {
+  margin-top: 1.25rem;
+}
+.verification-letter__logo {
+  display: block;
+  width: min(16rem, 100%);
+  height: auto;
+  margin: 0 auto 2rem;
+}
+.verification-letter__agency {
+  width: 14rem;
+  max-width: 100%;
+}
+.verification-letter__signature p + p {
+  margin-top: 1.5rem;
+}
+.verification-letter__stays h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.verification-letter__stays ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+@media print {
+  .verification-letter-print-root,
+  .verification-letter-print-root * {
+    visibility: visible;
+  }
+  .verification-letter-print-root {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+  .verification-letter {
+    max-width: none;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .verification-letter__stays {
+    break-before: page;
+  }
+  .verification-letter__agency {
+    border: 0;
+    padding: 0;
+  }
+}

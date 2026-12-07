@@ -1,8 +1,12 @@
 # Authentication and facility permissions
 
 Staff sign in with Supabase Auth. The browser sends the access token when it
-calls Supabase database functions. New staff accounts have no facility access
-until an administrator assigns roles on the Admin page.
+calls Supabase database functions.
+
+Supabase's API gateway verifies the access token before an RPC runs. The RPC
+then identifies the staff member from the verified token claims and rejects
+disabled accounts. New sign-ups receive no roles, so they cannot use a
+facility endpoint until an administrator has approved them.
 
 Database functions check permissions against facility-specific roles and
 per-user overrides. Direct table access is restricted by row-level security.
@@ -14,3 +18,14 @@ create a facility-local copy, leaving other facilities unchanged.
 The local seed grants the `admin@example.com` account administrator access at
 facility 1; see [local development](LOCAL_DEVELOPMENT.md). For deployment and
 auth email configuration, see [deployment](DEPLOYMENT.md).
+
+## RPC access boundary
+
+The browser cannot access application tables directly: every application table
+has row-level security enabled and no client-facing policies. Browser actions
+use `SECURITY DEFINER` RPCs with a fixed `search_path`. Facility operations
+check the caller's permission before reading or changing data. Endpoint functions
+are granted to the `authenticated` role. Internal `bvoa_*` helpers and trigger
+functions are not callable by client roles. The database-security checks in
+[`security_baseline.sql`](../supabase/tests/security_baseline.sql) enforce
+these rules in CI.
