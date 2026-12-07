@@ -204,7 +204,7 @@ export function BinReassignmentDialog({
   onConfirm,
 }: BinReassignmentProps) {
   const action = nextBinLabel === null ? "Unassign" : "Reassign";
-  const destination = nextBinLabel === null ? "Unassigned" : `Bin ${nextBinLabel}`;
+  const destination = nextBinLabel === null ? "None" : `Bin ${nextBinLabel}`;
   const isAssigningAfterRelease =
     reservation.assignedBinId === null &&
     (reservation.lastAssignedBinLabel !== null || reservation.lastBinWasUnassigned) &&
@@ -232,7 +232,7 @@ export function BinReassignmentDialog({
             <>
               Assign {destination}? Last assigned:{" "}
               {reservation.lastBinWasUnassigned
-                ? "Unassigned"
+                ? "None"
                 : `Bin ${reservation.lastAssignedBinLabel}`}{" "}
               will keep its current storage-bin status. {destination} will be marked as needing
               cleaning, and its last-used date will use this Guest List’s date (
@@ -240,7 +240,7 @@ export function BinReassignmentDialog({
             </>
           ) : isUnassigningAfterRelease ? (
             <>
-              Mark this guest as Unassigned? Last assigned: Bin {reservation.lastAssignedBinLabel}{" "}
+              Set this guest's bin to None? Last assigned: Bin {reservation.lastAssignedBinLabel}{" "}
               will keep its current storage-bin status and last-used date.
             </>
           ) : (

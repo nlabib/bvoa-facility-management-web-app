@@ -1,3 +1,4 @@
+import { formatDate } from "../lib/dates";
 import { rpc } from "../services/rpc";
 
 export interface Suspension {
@@ -80,11 +81,5 @@ export function getSuspensionRuleOptions(): Promise<SuspensionRuleOption[]> {
 /** "Dec 25, 2026" from a YYYY-MM-DD date, without time-zone shifts. */
 export function formatSuspensionDate(value: string | null): string {
   if (value === null) return "Indefinite";
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return formatDate(value);
 }

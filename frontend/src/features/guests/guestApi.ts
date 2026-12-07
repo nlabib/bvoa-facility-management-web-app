@@ -1,4 +1,5 @@
 import { facilityId, rpc } from "../../services/rpc";
+import { listGuestDocuments, removeGuestDocumentFiles } from "../../api/guestDocumentsApi";
 
 export interface Guest {
   id: number;
@@ -69,9 +70,11 @@ function toGuestPage(response: PageResponse<Guest>): GuestPage {
 }
 
 /** Lists guests, or searches them when a name is given; the API allows up to 100 per page. */
-export function getGuestPage(name: string | null, page: number, size: number): Promise<GuestPage> {
+export function getGuestPage(name: string | null, page: number, size: number, suspendedOnly = false): Promise<GuestPage> {
   const call =
-    name === null
+    suspendedOnly
+      ? rpc<PageResponse<Guest>>("search_suspended_guests", { p_name: name, p_page: page, p_size: size })
+      : name === null
       ? rpc<PageResponse<Guest>>("list_guests", {
           p_facility_id: facilityId,
           p_page: page,
@@ -123,8 +126,12 @@ export function updateGuest(id: number, guest: UpdateGuestInput): Promise<Guest>
   return rpc<Guest>("update_guest", { p_guest_id: id, p_guest: guest });
 }
 
-export function deleteGuest(id: number): Promise<void> {
-  return rpc<void>("delete_guest", { p_guest_id: id }).then(() => undefined);
+export async function deleteGuest(id: number): Promise<void> {
+  // The guest's document records are removed with the profile; remember the
+  // files first so they can be deleted from Storage too.
+  const documents = await listGuestDocuments(id).catch(() => []);
+  await rpc<void>("delete_guest", { p_guest_id: id });
+  await removeGuestDocumentFiles(documents).catch(() => undefined);
 }
 
 export function getPotentialDuplicates(id: number): Promise<Guest[]> {

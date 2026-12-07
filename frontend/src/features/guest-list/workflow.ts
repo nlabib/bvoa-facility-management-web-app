@@ -1,3 +1,5 @@
+import { formatDate } from "../../lib/dates";
+
 /**
  * The newest Guest List staff may open. A date's list opens at 12:00 PM
  * Eastern; until then the previous day's list stays current so staff can
@@ -56,8 +58,7 @@ const binClearingStatuses = new Set([
 ]);
 
 export function displayDate(value: string) {
-  const [year, month, day] = value.split("-");
-  return `${month}-${day}-${year}`;
+  return formatDate(value);
 }
 
 export function statusClearsBin(status: string) {

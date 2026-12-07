@@ -35,7 +35,7 @@ describe("currentCalendarDate", () => {
 describe("Guest List status helpers", () => {
   it("formats statuses and dates for display", () => {
     expect(formatStatus("CANCELLED_EARLY")).toBe("Cancelled-Early");
-    expect(displayDate("2026-10-31")).toBe("10-31-2026");
+    expect(displayDate("2026-10-31")).toBe("Oct 31, 2026");
     expect(formatLateArrivalReason("WORK")).toBe("Work");
     expect(formatLateArrivalReason(null)).toBe("—");
   });

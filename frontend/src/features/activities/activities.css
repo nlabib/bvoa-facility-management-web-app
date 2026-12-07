@@ -219,12 +219,16 @@
   text-decoration: underline;
 }
 .activity-attendance-unmark {
+  border: 1px solid #fca5a5;
+  background: #fff;
   padding: 0 0.75rem;
   color: #b91c1c;
+  font-weight: 600;
+  cursor: pointer;
 }
 .activity-attendance-unmark:hover {
   background: #fef2f2;
-  text-decoration: underline;
+  border-color: #b91c1c;
 }
 .activity-attendance-link:focus-visible {
   outline: 2px solid #2563eb;
@@ -235,5 +239,6 @@
   outline-offset: 2px;
 }
 .activity-attendance-unmark:disabled {
+  cursor: not-allowed;
   opacity: 0.5;
 }

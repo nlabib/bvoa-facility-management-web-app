@@ -1,16 +1,12 @@
--- The site now runs on Supabase and Vercel alone: the browser calls these
--- functions with supabase.rpc() instead of calling the Spring Boot API.
--- Each function is a direct translation of one API endpoint and performs the
--- same facility permission check first. Tables keep row-level security with
+-- The browser calls these functions with supabase.rpc(). Facility endpoints
+-- check permissions before accessing data. Tables keep row-level security with
 -- no policies, so data is reachable only through these functions.
 
 -- ====================================================================
 -- helpers
 -- ====================================================================
--- The browser calls these functions through Supabase (supabase.rpc). Every
--- table keeps row-level security on with no policies, so signed-in users can
--- reach data only through these SECURITY DEFINER functions, each of which
--- checks the caller's facility permissions first, exactly as the Java API did.
+-- Internal helpers support the permission checks and operations exposed by
+-- the SECURITY DEFINER functions.
 
 -- Errors carry an HTTP-like status in DETAIL so the frontend can keep its
 -- existing 400/403/404/409 handling: raise with bvoa_error(status, message).
@@ -68,8 +64,8 @@ BEGIN
 END;
 $$;
 
--- Same rule as FacilityPermissionService: a direct per-user override wins;
--- otherwise any enabled role assigned at the facility that carries the code.
+-- A direct per-user override takes precedence; otherwise, access is granted
+-- if an enabled role assigned at the facility carries the permission code.
 CREATE OR REPLACE FUNCTION bvoa_has_permission(p_facility_id bigint, p_code text)
 RETURNS boolean
 LANGUAGE plpgsql
