@@ -132,7 +132,8 @@ const guestProfileRoute = createRoute({
       | "Guest Survey"
       | "Emergency Contacts"
       | "Third Party Verification Letter"
-      | "Documents";
+      | "Documents"
+      | "Merge";
   } => ({
     from: search.from === "guest-list" ? "guest-list" : undefined,
     // Lets "Apply Suspension" buttons elsewhere open the profile on that tab.
@@ -140,8 +141,9 @@ const guestProfileRoute = createRoute({
       search.tab === "Suspension" ||
       search.tab === "Delete" ||
       search.tab === "Guest Survey" ||
-      search.tab === "Third Party Verification Letter" ||
+      search.tab === "Merge" ||
       search.tab === "Emergency Contacts" ||
+      search.tab === "Third Party Verification Letter" ||
       search.tab === "Documents"
         ? search.tab
         : undefined,
