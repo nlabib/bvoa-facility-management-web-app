@@ -30,3 +30,11 @@ export type SurveyPermissions = {
 };
 
 export const getSurveyPermissions = () => rpc<SurveyPermissions>("get_survey_permissions");
+
+/** Ids of the given guests who already have an intake survey here (answers are never included). */
+export const getIntakeSurveyStatus = (guestIds: number[]): Promise<number[]> =>
+  guestIds.length === 0
+    ? Promise.resolve([])
+    : rpc<number[]>("list_intake_survey_status", { p_guest_ids: guestIds });
+
+export const INTAKE_SURVEY_STATUS_QUERY_KEY = ["intake-survey-status"] as const;
