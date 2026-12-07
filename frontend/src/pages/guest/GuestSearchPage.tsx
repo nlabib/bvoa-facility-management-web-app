@@ -12,6 +12,7 @@ import "./guest-search.css";
 export default function GuestSearchPage() {
   const [searchInput, setSearchInput] = useState("");
   const [searchName, setSearchName] = useState<string | null>(null);
+  const [suspendedOnly, setSuspendedOnly] = useState(false);
 
   const { can } = usePermissions();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -20,7 +21,7 @@ export default function GuestSearchPage() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
 
-  const { data, isLoading, isError, isFetching, error } = useGuestPage(searchName, page, pageSize);
+  const { data, isLoading, isError, isFetching, error } = useGuestPage(searchName, page, pageSize, suspendedOnly);
 
   const guests = data?.guests ?? [];
   const firstGuestNumber = data && guests.length > 0 ? data.page * data.pageSize + 1 : 0;
@@ -83,7 +84,12 @@ export default function GuestSearchPage() {
 
       {/* Guest Results */}
       <div className="guest-search-page__results">
-        <h2 className="guest-search-page__heading">Guests</h2>
+        <div className="guest-search-page__results-header">
+          <h2 className="guest-search-page__heading">Guests</h2>
+          <button type="button" className="guest-search-page__filter-button" aria-pressed={suspendedOnly} onClick={() => { setSuspendedOnly((value) => !value); setPage(0); setExpandedGuestId(null); }}>
+            Suspended only
+          </button>
+        </div>
 
         {isLoading && <p className="guest-search-page__loading">Loading guests...</p>}
 

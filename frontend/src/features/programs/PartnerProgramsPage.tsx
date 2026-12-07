@@ -10,6 +10,7 @@ import {
   type ShelterProgram,
 } from "./programApi";
 import { getAdminAccess } from "../../api/adminAccessApi";
+import { formatTime } from "../../lib/dates";
 import { RoomActionsMenu } from "../../components/rooms/RoomActionsMenu";
 import {
   getStorageBinInventory,
@@ -468,7 +469,7 @@ export default function PartnerProgramsPage() {
                   <td className="programs-table__text">{program.binsOccupied}</td>
                   <td className="programs-table__text">
                     {program.checkInDeadline
-                      ? `${program.checkInDeadline.slice(0, 5)} local`
+                      ? `${formatTime(program.checkInDeadline)} Eastern`
                       : "No deadline"}
                   </td>
                   <td>

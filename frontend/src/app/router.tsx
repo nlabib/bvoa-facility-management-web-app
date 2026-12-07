@@ -123,6 +123,7 @@ const guestProfileTabLinks = [
   "Suspension",
   "Third Party Verification Letter",
   "Emergency Contacts",
+  "Documents",
   "Guest Survey",
   "Merge",
   "Delete",
