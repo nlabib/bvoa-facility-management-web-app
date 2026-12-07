@@ -619,3 +619,54 @@
 .admin-staff__dialog-legend--compact {
   margin-bottom: 0.25rem;
 }
+@media (max-width: 600px) {
+  .admin-page {
+    padding: 1rem;
+    min-width: 0;
+  }
+  .admin-page__stack,
+  .admin-config-form,
+  .admin-staff {
+    min-width: 0;
+  }
+  .admin-config-section,
+  .admin-staff__panel {
+    min-width: 0;
+    padding: 1rem;
+  }
+  .admin-config-rules,
+  .admin-config-rules tbody,
+  .admin-config-rules tr,
+  .admin-config-rules td {
+    display: block;
+    width: 100%;
+  }
+  .admin-config-rules thead {
+    display: none;
+  }
+  .admin-config-rules tr {
+    border-top: 1px solid #e5e7eb;
+    padding: 0.75rem 0;
+  }
+  .admin-config-rules td {
+    padding: 0.25rem 0;
+  }
+  .admin-config-suspension-length {
+    min-width: 0;
+  }
+  .admin-events__form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-staff__permission-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-staff__staff-email,
+  .admin-staff__role-code {
+    overflow-wrap: anywhere;
+  }
+  .admin-dialog,
+  .admin-staff-dialog {
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+}

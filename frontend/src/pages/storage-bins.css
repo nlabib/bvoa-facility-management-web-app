@@ -39,14 +39,21 @@
   margin-top: 0;
 }
 .storage-bins-page__print {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   cursor: pointer;
-  border: 1px solid #1d4ed8;
+  border: 1px solid #cbd5e1;
   border-radius: 0.25rem;
   background: #fff;
-  padding: 0.5rem 0.75rem;
-  color: #1d4ed8;
+  padding: 0.5rem 1rem;
+  color: #0f172a;
   font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 500;
+}
+.storage-bins-page__print:hover:not(:disabled) {
+  background: #f8fafc;
 }
 .storage-bins-page__print:disabled {
   cursor: not-allowed;

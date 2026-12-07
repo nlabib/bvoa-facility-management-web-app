@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { formatDate } from "../../lib/dates";
 import { rpc } from "../../services/rpc";
 
 type StayHistory = { lastStay: string | null; years: { year: number; count: number }[] };
@@ -16,7 +17,7 @@ export default function GuestStayHistory({ guestId }: { guestId: number }) {
     <div className="guest-profile-panel guest-history">
       <h2 className="guest-profile-panel__title">Visit History</h2>
       <p className="guest-history__summary">
-        <strong>Last stay:</strong> {data.lastStay ?? "No recorded stays"}
+        <strong>Last stay:</strong> {formatDate(data.lastStay, "No recorded stays")}
       </p>
       {data.years.length ? (
         <details>

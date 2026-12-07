@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getSurveyPermissions,
@@ -109,7 +109,7 @@ export default function GuestSurveyPanel({ guestId, onSaved }: Props) {
     setMessage("");
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!permissions?.canAdminister || saving) return;
 

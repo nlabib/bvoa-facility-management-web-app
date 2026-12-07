@@ -1,4 +1,4 @@
-import { rpc } from "../services/rpc";
+import { callFunction, rpc } from "../services/rpc";
 
 export type DailyReportingCount = {
   date: string;
@@ -8,7 +8,7 @@ export type DailyReportingCount = {
 };
 
 export type FacilityReportingSummary = {
-  facilityId: number;
+  facilityId: number | null;
   startDate: string;
   endDate: string;
   reservationCount: number;
@@ -54,8 +54,31 @@ export type SuspensionFollowUp = {
   guestsWithNoLaterStayByPeriodEnd: number;
 };
 
-export function getFacilityReportingSummary(startDate: string, endDate: string) {
+/**
+ * Loads the reporting summary for the session's facility, or for `facilityId`
+ * when given. The database function checks REPORT_VIEW at whichever facility
+ * is requested.
+ */
+export function getFacilityReportingSummary(
+  startDate: string,
+  endDate: string,
+  facilityId?: number,
+) {
   return rpc<FacilityReportingSummary>("get_facility_reporting_summary", {
+    p_start_date: startDate,
+    p_end_date: endDate,
+    ...(facilityId === undefined ? {} : { p_facility_id: facilityId }),
+  });
+}
+
+/**
+ * Loads one combined report for every facility where the caller has
+ * REPORT_VIEW. The database determines the accessible facilities; the
+ * browser never supplies a list to aggregate.
+ */
+export function getAllFacilitiesReportingSummary(startDate: string, endDate: string) {
+  return callFunction<FacilityReportingSummary>("get_facility_reporting_summary", {
+    p_facility_id: null,
     p_start_date: startDate,
     p_end_date: endDate,
   });

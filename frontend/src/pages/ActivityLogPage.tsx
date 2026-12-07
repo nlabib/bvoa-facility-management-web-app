@@ -18,6 +18,7 @@ import "../features/guest-list/guest-list.css";
 import { currentServiceDate } from "../features/guest-list/workflow";
 import { ActivityAttendanceTable } from "../features/activities/ActivityAttendanceTable";
 import { formatActivityGuestName } from "../features/activities/activityDisplay";
+import { formatDate } from "../lib/dates";
 import "../features/activities/activities.css";
 
 export default function ActivityLogPage() {
@@ -393,7 +394,7 @@ export default function ActivityLogPage() {
               className="guest-list-dialog-copy"
             >
               {attendanceConfirmation.guestName} is not recorded on the Guest List or as checked in
-              for {attendanceConfirmation.date}. Record attendance for{" "}
+              for {formatDate(attendanceConfirmation.date)}. Record attendance for{" "}
               {attendanceConfirmation.activity} anyway?
             </p>
             {record.isError && (

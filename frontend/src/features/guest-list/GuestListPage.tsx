@@ -13,12 +13,20 @@ import {
 import type { Reservation, ReservationInput } from "../../api/reservationApi";
 import { assignGuestToRoom, getRooms } from "../../api/roomApi";
 import { getAdminAccess } from "../../api/adminAccessApi";
+import { displayGuestListName } from "../../api/guestDisplay";
+import { Printer } from "lucide-react";
 import { updateRoomAssignmentCache } from "../../hooks/roomAssignmentCache";
 import { GuestListSearch } from "./GuestListSearch";
 import { GuestListAttendancePanel } from "./GuestListAttendancePanel";
 import { BinReassignmentDialog, RemoveGuestDialog, StatusChangeDialog } from "./GuestListDialogs";
 import { GuestListPrintTable, GuestListTable } from "./GuestListTable";
-import { currentServiceDate, displayDate, formatStatus, statusClearsBin, today } from "./workflow";
+import {
+  currentServiceDate,
+  displayDate,
+  formatStatus,
+  statusClearsBin,
+  today,
+} from "./workflow";
 import { useCreateGuest } from "../guests/useGuests";
 import { getActivitiesOn } from "../../api/activityApi";
 import { getSurveyPermissions } from "../../api/surveyApi";
@@ -165,11 +173,12 @@ export default function GuestListPage() {
   const sortedStatusCounts = [...statusCounts.entries()].sort(
     (first, second) => second[1] - first[1] || first[0].localeCompare(second[0]),
   );
-  const sortedReservations = [...reservations].sort((first, second) => {
-    const checkInOrder = (reservation: Reservation) =>
-      reservation.confirmationCount === 1 ? 0 : reservation.confirmationCount === 0 ? 1 : 2;
-    return checkInOrder(first) - checkInOrder(second);
-  });
+  const sortedReservations = [...reservations].sort((first, second) =>
+    displayGuestListName(first).localeCompare(displayGuestListName(second), "en", {
+      sensitivity: "base",
+      ignorePunctuation: true,
+    }),
+  );
   const visibleReservations =
     statusFilters.length === 0
       ? sortedReservations
@@ -232,7 +241,26 @@ export default function GuestListPage() {
       <GuestListPrintTable
         reservations={visibleReservations}
         activities={activities.data ?? []}
+        bins={binOptions}
         title={`Guest List for ${displayDate(serviceDate)}`}
+        binSummary={
+          bins.isPending
+            ? null
+            : bins.isError
+              ? null
+              : {
+                  vacant: binOptions.length - occupiedBins,
+                  total: binOptions.length,
+                  programs: [...programBinCounts.entries()]
+                    .sort((a, b) => a[1].name.localeCompare(b[1].name))
+                    .map(([id, counts]) => ({
+                      id,
+                      name: counts.name,
+                      vacant: counts.vacant,
+                      total: counts.occupied + counts.vacant,
+                    })),
+                }
+        }
       />
       <div className="guest-list-screen guest-list-grid">
         <div className="guest-list-toolbar">
@@ -243,6 +271,10 @@ export default function GuestListPage() {
             onClick={() => window.print()}
             className="guest-list-print-button"
           >
+            <Printer
+              size={16}
+              aria-hidden="true"
+            />
             {activities.isLoading ? "Loading event details…" : "Print list"}
           </button>
           <div className="guest-list-date-controls">
