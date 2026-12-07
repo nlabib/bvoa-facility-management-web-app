@@ -111,7 +111,7 @@ export default function GuestSearchResults({
                           className="guest-search-results__action"
                         >
                           Third Party Verification
-                        </button>
+                        </Link>
                         <Link
                           to="/guests/$guestId"
                           params={{ guestId: String(guest.id) }}

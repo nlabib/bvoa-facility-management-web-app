@@ -21,7 +21,7 @@ function SuspendedGuestPhoto({ guest }: { guest: Guest }) {
     enabled: photo !== undefined,
     staleTime: 5 * 60 * 1000,
   });
-  const src = photo ? photoUrl.data : guest.profilePhotoUrl || undefined;
+  const src = photo ? photoUrl.data : undefined;
   return src ? (
     <img
       className="dashboard-suspension-photo"

@@ -13,7 +13,7 @@ DECLARE
     v_source guests%ROWTYPE;
     v_target guests%ROWTYPE;
     v_clash date;
-    v_today date := (now() AT TIME ZONE 'America/New_York')::date;
+    v_today date := bvoa_current_service_date();
 BEGIN
     v_staff_id := bvoa_require_permission(p_facility_id, 'GUEST_UPDATE');
 

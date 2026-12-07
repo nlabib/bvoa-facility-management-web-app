@@ -7,7 +7,7 @@ import { guestDocumentsQueryKey } from "./guestDocumentsQuery";
 import "./guest-profile.css";
 import "./guest-documents.css";
 
-/** The uploaded photo, else the photo link saved on the profile, else nothing. */
+/** The uploaded photo, else nothing. */
 function GuestPhoto({ guest }: { guest: Guest }) {
   const documents = useQuery({
     queryKey: guestDocumentsQueryKey(guest.id),
@@ -20,7 +20,7 @@ function GuestPhoto({ guest }: { guest: Guest }) {
     enabled: photo !== undefined,
     staleTime: 5 * 60 * 1000,
   });
-  const src = photo ? photoUrl.data : guest.profilePhotoUrl || undefined;
+  const src = photo ? photoUrl.data : undefined;
   if (!src) return null;
   return (
     <img
