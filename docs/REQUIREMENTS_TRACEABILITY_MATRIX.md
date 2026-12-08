@@ -2,7 +2,7 @@
 
 **Project:** BVoA Facility Management Web App  
 **Version:** 1.1
-**Updated:** December 5, 2026
+**Updated:** December 8, 2026
 **Status convention:** `Planned — not verified` means the requirement is in the approved working baseline but has not yet been verified as delivered. `Implemented — pending acceptance` means code and targeted automated evidence exist, but release/feature acceptance remains outstanding.
 
 ## Purpose and scope
@@ -83,6 +83,33 @@ Every row below was re-checked against the code on `main` (commit `51e28fd`) rat
 | #137 End-to-end test of a night at the shelter | FR-02, FR-04, FR-05, FR-07, FR-08, FR-09, FR-16, FR-18, FR-28, FR-29, FR-31 |
 
 No requirement is marked `Accepted` yet: that needs the client (or the team acting for them) to run the acceptance tests and link the evidence, per the release-gate checklist at the end of this file.
+
+### Issue #143 — direct automated-evidence links (December 8, 2026)
+
+The verification column below names the relevant test for each requirement.
+This index supplies direct links to the evidence retained on `main`; it does
+not change a status to `Accepted`, which still requires a recorded acceptance
+run. The NFR and FR-NTH statuses were reviewed at the same time and remain
+unchanged where their acceptance or measurement evidence is still outstanding.
+
+| Requirement(s) | Automated evidence |
+| --- | --- |
+| FR-01, FR-02, FR-11, FR-12, FR-37; NFR-13 | [Guest security and activity SQL suite](../supabase/tests/guest_security_activity.sql) |
+| FR-03; NFR-22 | [Guest-documents SQL suite](../supabase/tests/guest_documents.sql) |
+| FR-04, FR-05, FR-07, FR-08, FR-20, FR-22, FR-36, FR-NTH-01, FR-NTH-10 | [Guest, reservation, staff, and configuration SQL suite](../supabase/tests/guest_reservation_staff_configuration.sql) |
+| FR-09, FR-10, FR-24, FR-26, FR-27 | [Program-deadline workflow SQL suite](../supabase/tests/program_deadline_workflow.sql) and [events/programs workflow SQL suite](../supabase/tests/workflow_events_and_programs.sql) |
+| FR-13, FR-25, FR-27, FR-NTH-02 | [Events/programs workflow SQL suite](../supabase/tests/workflow_events_and_programs.sql) |
+| FR-14, FR-37; NFR-13 | [Facility-RPC authorization SQL suite](../supabase/tests/facility_rpc_authorization.sql) |
+| FR-15 | [Storage-capacity SQL suite](../supabase/tests/storage_capacity_management.sql) and [room-assignment workflow SQL suite](../supabase/tests/room_assignment_workflow.sql) |
+| FR-16; NFR-08, NFR-11 | [Concurrent bin-assignment test script](../scripts/test-bin-concurrency.sh) |
+| FR-17 | [Common nightly-workflows SQL suite](../supabase/tests/common_nightly_workflows.sql) and [activity/suspension/bin SQL suite](../supabase/tests/guest_activity_suspension_bins.sql) |
+| FR-19, FR-23 | [Facility staff/suspension SQL suite](../supabase/tests/facility_staff_suspension.sql) |
+| FR-21, FR-22 | [Indefinite-suspension reservation SQL suite](../supabase/tests/indefinite_suspension_reservations.sql) |
+| FR-28 through FR-31 | [Survey-role workflow SQL suite](../supabase/tests/survey_role_workflow.sql) and [survey acceptance guide](Survey_Acceptance_Testing.md) |
+| FR-32 through FR-35 | [Facility-reporting totals SQL suite](../supabase/tests/facility_reporting_totals.sql) |
+| FR-36, FR-38; NFR-14 | [Staff-delegation SQL suite](../supabase/tests/staff_delegation.sql) and [staff-delegation ACL SQL suite](../supabase/tests/staff_delegation_acl.sql) |
+| NFR-17 | [Supabase gateway authentication test](../scripts/test-supabase-gateway.mjs) |
+| FR-NTH-04 | [Guest-list workflow unit test](../frontend/src/features/guest-list/workflow.test.ts) |
 
 ## Status values
 
