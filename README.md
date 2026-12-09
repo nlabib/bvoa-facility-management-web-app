@@ -34,9 +34,6 @@ The signed **Service Level Agreement v1.1** dated October 30, 2026 is the author
 - Vitest (frontend unit tests)
 - ESLint and TypeScript/Vite production builds
 
-### Database
-- Supabase (PostgreSQL)
-
 ## Project Structure
 
 ```text
@@ -54,6 +51,10 @@ project/
 **[docs/OPERATIONS_GUIDE.md](docs/OPERATIONS_GUIDE.md)**: local environment,
 configuration and secrets, CI and deploys, releases, health checks and logs,
 backups, incidents, and the [client handoff plan](docs/HANDOFF.md).
+
+**Looking for a document?** See the
+**[documentation index](docs/DOCUMENTATION_INDEX.md)**. Staff and volunteers
+should begin with the [staff user guide](docs/STAFF_USER_GUIDE.md).
 
 **[docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md)** walks through
 starting the whole app on your computer: the React frontend plus a local

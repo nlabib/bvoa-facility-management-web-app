@@ -1,2 +1,10 @@
+# Keep repository text files consistent across Windows, macOS, and Linux.
+* text=auto eol=lf
+
 # Bash parses a CR character as part of an option or command name on Windows.
 *.sh text eol=lf
+
+# Do not apply text normalization to documentation images.
+*.png binary
+*.jpg binary
+*.jpeg binary
