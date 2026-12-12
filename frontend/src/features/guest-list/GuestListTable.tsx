@@ -33,6 +33,7 @@ interface Props {
   roomsError: boolean;
   expandedId: number | null;
   binPending: boolean;
+  statusPending: boolean;
   onToggleExpanded: (id: number) => void;
   onEdit: (reservation: Reservation, input: Pick<ReservationInput, "lateArrivalReason">) => void;
   onBinChange: (reservation: Reservation, storageBinId: number | null) => void;
@@ -237,6 +238,7 @@ export function GuestListTable({
   roomsError,
   expandedId,
   binPending,
+  statusPending,
   onToggleExpanded,
   onEdit,
   onBinChange,
@@ -440,23 +442,37 @@ export function GuestListTable({
                   )}
                 </td>
                 <td>
-                  <select
-                    value={reservation.status}
-                    onChange={(event) => onStatusChange(reservation, event.target.value)}
-                    className="guest-list-select"
-                  >
-                    <option value={reservation.status}>{formatStatus(reservation.status)}</option>
-                    {selectableStatuses
-                      .filter((value) => value !== reservation.status)
-                      .map((value) => (
-                        <option
-                          key={value}
-                          value={value}
-                        >
-                          {formatStatus(value)}
-                        </option>
-                      ))}
-                  </select>
+                  {reservation.status === "CALLED_IN" ? (
+                    <button
+                      type="button"
+                      disabled={statusPending}
+                      onClick={() => onStatusChange(reservation, "CHECKED_IN")}
+                      className="guest-list-action-button"
+                      aria-label={`Check-in for ${reservation.requestedName}`}
+                    >
+                      Check-in
+                    </button>
+                  ) : (
+                    <select
+                      value={reservation.status}
+                      disabled={statusPending}
+                      onChange={(event) => onStatusChange(reservation, event.target.value)}
+                      className="guest-list-select"
+                      aria-label={`Status for ${reservation.requestedName}`}
+                    >
+                      <option value={reservation.status}>{formatStatus(reservation.status)}</option>
+                      {selectableStatuses
+                        .filter((value) => value !== reservation.status)
+                        .map((value) => (
+                          <option
+                            key={value}
+                            value={value}
+                          >
+                            {formatStatus(value)}
+                          </option>
+                        ))}
+                    </select>
+                  )}
                 </td>
                 <td>
                   <button
@@ -622,7 +638,11 @@ export function GuestListTable({
                             Merge
                           </Link>
                         ) : (
-                          <button disabled title="Merging needs a linked guest profile" className="ui-compact-button ui-compact-button--muted">
+                          <button
+                            disabled
+                            title="Merging needs a linked guest profile"
+                            className="ui-compact-button ui-compact-button--muted"
+                          >
                             Merge
                           </button>
                         )}

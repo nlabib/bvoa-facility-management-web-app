@@ -16,6 +16,7 @@ import { getAdminAccess } from "../../api/adminAccessApi";
 import { displayGuestListName } from "../../api/guestDisplay";
 import { Printer } from "lucide-react";
 import { updateRoomAssignmentCache } from "../../hooks/roomAssignmentCache";
+import { roomGenderAllows } from "../../lib/gender";
 import { GuestListSearch } from "./GuestListSearch";
 import { GuestListAttendancePanel } from "./GuestListAttendancePanel";
 import { BinReassignmentDialog, RemoveGuestDialog, StatusChangeDialog } from "./GuestListDialogs";
@@ -24,6 +25,7 @@ import {
   currentServiceDate,
   displayDate,
   formatStatus,
+  showsCheckInConfirmation,
   statusClearsBin,
   today,
 } from "./workflow";
@@ -81,6 +83,7 @@ export default function GuestListPage() {
     queryFn: getAdminAccess,
     retry: false,
   });
+  const canAssignRooms = access.data?.canConfigureFacility === true && serviceDate === latestDate;
   const surveyPermissions = useQuery({
     queryKey: ["survey-permissions"],
     queryFn: getSurveyPermissions,
@@ -101,11 +104,6 @@ export default function GuestListPage() {
       updateReservation(id, input),
     onSuccess: refresh,
   });
-  const status = useMutation({
-    mutationFn: ({ id, value }: { id: number; value: string }) =>
-      updateReservationStatus(id, value),
-    onSuccess: refreshReservationsAndBins,
-  });
   const bin = useMutation({
     mutationFn: ({ id, storageBinId }: { id: number; storageBinId: number | null }) =>
       updateReservationBin(id, storageBinId),
@@ -115,13 +113,15 @@ export default function GuestListPage() {
     mutationFn: ({ reservationId, roomId }: { reservationId: number; roomId: number | null }) =>
       assignGuestToRoom(reservationId, roomId),
     onSuccess: async (_data, variables) => {
-      const reservation = list.data?.find((item) => item.reservationId === variables.reservationId);
-      if (reservation?.checkedInGuestId !== null && reservation?.checkedInGuestId !== undefined) {
+      const reservation = queryClient
+        .getQueryData<Reservation[]>(queryKey)
+        ?.find((item) => item.reservationId === variables.reservationId);
+      if (reservation && reservation.checkedInGuestId !== null) {
         updateRoomAssignmentCache(queryClient, {
           reservationId: reservation.reservationId,
           guestId: reservation.checkedInGuestId,
           guestName: reservation.requestedName,
-          gender: null,
+          gender: reservation.checkedInGuestGender,
           status: reservation.status,
           serviceDate: reservation.serviceDate,
           previousRoomId: reservation.assignedRoomId,
@@ -135,6 +135,41 @@ export default function GuestListPage() {
         queryClient.invalidateQueries({ queryKey: ["room-assignment-candidates"] }),
         queryClient.invalidateQueries({ queryKey: ["guests"] }),
       ]);
+    },
+  });
+  const status = useMutation({
+    mutationFn: ({ id, value }: { id: number; value: string }) =>
+      updateReservationStatus(id, value),
+    onSuccess: async (_data, { id, value }) => {
+      if (!canAssignRooms || !showsCheckInConfirmation(value)) {
+        await refreshReservationsAndBins();
+        return;
+      }
+
+      const [updatedList, updatedRooms] = await Promise.all([
+        list.refetch(),
+        rooms.refetch(),
+        queryClient.invalidateQueries({ queryKey: ["storage-bins"] }),
+      ]);
+      if (!updatedList.isSuccess || !updatedRooms.isSuccess) return;
+
+      const reservation = updatedList.data.find((item) => item.reservationId === id);
+      if (
+        !reservation ||
+        !showsCheckInConfirmation(reservation.status) ||
+        reservation.checkedInGuestId === null ||
+        reservation.assignedRoomId !== null
+      )
+        return;
+
+      const availableRooms = updatedRooms.data.filter(
+        (option) =>
+          (option.capacity === null || option.occupancyCount < option.capacity) &&
+          roomGenderAllows(reservation.checkedInGuestGender, option.gender),
+      );
+      if (availableRooms.length === 1) {
+        room.mutate({ reservationId: id, roomId: availableRooms[0].id });
+      }
     },
   });
   const remove = useMutation({
@@ -390,18 +425,25 @@ export default function GuestListPage() {
                   {binAssignmentErrorMessage(bin.error)}
                 </p>
               )}
+              {status.isError && !statusChangeCandidate && (
+                <p
+                  role="alert"
+                  className="guest-list-error guest-list-error--before-table"
+                >
+                  Could not update the guest’s status.
+                </p>
+              )}
               <GuestListTable
                 reservations={visibleReservations}
                 bins={binOptions}
                 rooms={rooms.data ?? []}
-                canAssignRooms={
-                  access.data?.canConfigureFacility === true && serviceDate === latestDate
-                }
+                canAssignRooms={canAssignRooms}
                 canAdministerSurvey={surveyPermissions.data?.canAdminister === true}
-                roomPending={room.isPending || rooms.isPending}
+                roomPending={room.isPending || rooms.isPending || status.isPending}
                 roomsError={rooms.isError}
                 expandedId={expanded}
                 binPending={bin.isPending}
+                statusPending={status.isPending}
                 onToggleExpanded={(id) => setExpanded(expanded === id ? null : id)}
                 onEdit={(reservation, input) =>
                   edit.mutate({
@@ -430,7 +472,7 @@ export default function GuestListPage() {
                   role="alert"
                   className="guest-list-error guest-list-error--after-control"
                 >
-                  Could not assign the guest to the selected room.
+                  Could not assign the guest to the room.
                 </p>
               )}
             </>
