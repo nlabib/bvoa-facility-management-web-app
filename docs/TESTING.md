@@ -47,7 +47,7 @@ browser end-to-end or stakeholder acceptance coverage.
 | WF-02 Guest profiles | `guest_security_activity.sql`, `emergency_contact_edit_delete.sql`, `merge_guest_moves_all_records.sql`, `delete_merged_guests.sql` |
 | WF-03 Two-station check-in | `common_nightly_workflows.sql`, `guest_reservation_staff_configuration.sql` |
 | WF-04 Status and notes | `common_nightly_workflows.sql`, `guest_reservation_staff_configuration.sql` |
-| WF-05 No-show and late arrival | `common_nightly_workflows.sql`, `program_deadline_workflow.sql`; staff handle exemptions manually |
+| WF-05 No-show and late arrival | `common_nightly_workflows.sql`, `program_deadline_workflow.sql`; covers status RPC behavior and program hold release |
 | WF-06 Bin assignment | `common_nightly_workflows.sql`, `scripts/test-bin-concurrency.sh` |
 | WF-07 Linens | `common_nightly_workflows.sql`, `guest_activity_suspension_bins.sql` |
 | WF-08 Suspensions | `guest_activity_suspension_bins.sql`, `indefinite_suspension_reservations.sql` |
@@ -67,7 +67,10 @@ list, wash list and report with fictional mocked RPCs. Run `npm ci`,
 `npm run test:browser` from `frontend/`; CI runs the same checks. It does not
 prove full browser end-to-end behavior, real authentication, physical printing,
 or the unimplemented steps listed in the catalogue. The gateway script exercises
-real authentication separately. See [WORKFLOW_ACCEPTANCE_CHECKLIST.md](WORKFLOW_ACCEPTANCE_CHECKLIST.md)
+real authentication separately. The status-change browser scenario starts with
+a checked-in guest and covers the dropdown confirmation. The called-in
+**Check-in** button and automatic room assignment still need browser acceptance.
+See [WORKFLOW_ACCEPTANCE_CHECKLIST.md](WORKFLOW_ACCEPTANCE_CHECKLIST.md)
 for the pending stakeholder scenarios and sign-off.
 
 The SQL regression suite covers reporting totals, guest creation, activity

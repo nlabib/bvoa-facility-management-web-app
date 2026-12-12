@@ -21,9 +21,9 @@ record actual results and a decision after testing.
 | --- | --- | --- |
 | WF-01 Call-in | Search a returning guest, add them; create a name-only guest and add them; check the rules-signed indicator and the handling of a caller without space. | Pending |
 | WF-02 Profile | Search, edit and reopen a fictional profile; exercise contacts, program membership, duplicate merge and deletion with the confirmation dialogs. | Pending |
-| WF-03 Check-in | Use two staff stations for a guest: observe zero, one and two confirmations; verify discrepancy is understandable. | Pending |
-| WF-04 Status | Add notes; exercise cancellation, no-show and early/late departure; verify retained history and released resources. | Pending |
-| WF-05 Late arrivals | Record supported reasons, exercise the separate program deadline and verify staff can handle exemptions and no-shows manually. | Pending |
+| WF-03 Check-in | Use **Check-in** for a called-in guest, verify the front-entrance confirmation, then choose a bin or **None** and verify **Fully checked-in**. With room-assignment permission, verify automatic placement with one compatible room and manual selection when several qualify. | Pending |
+| WF-04 Status | Save notes, verify the dropdown on rows whose status is outside Called In, and exercise early/late departure and removal. Verify released bins and retained reservation history. | Pending. Called-in rows lack direct no-show and cancellation status actions. |
+| WF-05 Late arrivals | Record an approved late-arrival reason and verify the program deadline releases eligible holds without changing status. | Pending. A called-in guest cannot be marked as a no-show from the Guest List. |
 | WF-06 Bins | Verify least-recently-used ordering and clean tie-breaker; assign, reassign and release a bin, including a program-reserved bin. | Pending |
 | WF-07 Linens | Identify dirty bins, mark one and then available bins clean; preview the wash list and compare it with the screen. | Pending |
 | WF-08 Suspensions | Create, view and lift a suspension; confirm an ineligible reservation is rejected and the return date is clear. | Pending |

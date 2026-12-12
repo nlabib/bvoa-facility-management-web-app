@@ -30,24 +30,38 @@ Password-reset walkthrough screenshots are available in
 ## 2. Select the correct facility
 
 If the facility selector appears, choose the shelter location where you are
-working before viewing or changing any information. A role at one facility
-does not grant access at another. If the needed facility is absent, do not use
-another location as a substitute—contact an administrator.
+working before viewing or changing any information. The pages and actions you
+can use depend on your permissions at that facility. If your facility or a
+page you need is missing, contact an administrator.
+Administrators can check the [sidebar permission reference](AUTHENTICATION_AND_AUTHORIZATION.md#sidebar-visibility).
 
 ## 3. Daily guest and reservation workflow
 
-1. Search for the guest first to prevent duplicate profiles.
-2. If the guest is new, create only the information needed to begin the
-   interaction; complete the profile when the required details are available.
-3. Add or update the guest’s nightly-list/reservation record. Use notes for
-   operational context, not unnecessary sensitive detail.
-4. At arrival, complete the front-entrance confirmation. The storage-area
-   confirmation is separate and must also be recorded when that station is
-   complete.
-5. Assign a storage bin only after the guest is checked in. Reassign or
-   release it through the application rather than editing records elsewhere.
-6. Record cancellations, no-shows, early departures, or approved exceptions
-   on the reservation; do not delete history to represent a status change.
+1. Open **Guest List** and check the service date. The next list opens at
+   noon Eastern.
+2. In **Find or add a guest**, search by first, last, or preferred name. Use
+   **+** beside the matching profile. For a new guest, choose **Create profile
+   and add**. The guest starts as **Called In**.
+3. When the guest arrives at the front entrance, click **Check-in** in the
+   **Status** column. This records the first confirmation and changes the
+   status to **Checked In**.
+4. On the current Guest List, if you have room-assignment permission, the
+   app assigns an unassigned guest automatically when exactly one compatible
+   room has space. If several rooms qualify, use the **Room** dropdown. If
+   no room qualifies, the guest stays unassigned.
+5. At the storage area, choose a numbered bin in **Bin**, or select **None**
+   if the guest needs no bin. This records the second confirmation. Look
+   below the guest’s name for **Fully checked-in**.
+6. To record an approved late arrival, click the guest’s name, choose a
+   reason under **Approved late arrival**, then click **Save changes**. For
+   operational details, enter a note in **Notes** and click **Save**.
+
+The **Status** dropdown appears for every status except **Called In**. For
+a called-in guest who cancels or fails to arrive, you can record the outcome
+in **Notes**. The row offers no direct cancellation or no-show status action.
+Use **Remove** only when the entry should leave the Guest List. It records
+**Cancelled Early**, releases any assigned bin, and preserves the guest
+profile and underlying reservation.
 
 For the detailed reservation and check-in business rules, see
 [RESERVATIONS_AND_CHECKIN.md](RESERVATIONS_AND_CHECKIN.md).

@@ -80,8 +80,8 @@ variables, secrets, applying database migrations, rollback):
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Also see the
 [architecture diagram](docs/architecture/bvoa-architecture.png) and the
 [authentication and authorization guide](docs/AUTHENTICATION_AND_AUTHORIZATION.md).
-The reservation foundation and planned follow-on work for the nightly
-workflow, bin assignment, and two-station check-in are documented in
+The current nightly Guest List, two-station check-in, and room and bin
+assignment workflows are documented in
 [RESERVATIONS_AND_CHECKIN.md](docs/RESERVATIONS_AND_CHECKIN.md).
 
 ## Development Commands

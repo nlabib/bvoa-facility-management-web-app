@@ -19,6 +19,26 @@ The local seed grants the `admin@example.com` account administrator access at
 facility 1; see [local development](LOCAL_DEVELOPMENT.md). For deployment and
 auth email configuration, see [deployment](DEPLOYMENT.md).
 
+## Sidebar visibility
+
+The sidebar uses the staff member's effective permissions at the selected
+facility. Assign a role that includes the relevant permission, taking
+per-user overrides into account.
+
+| Sidebar item | Permission that shows the item |
+| --- | --- |
+| Dashboard | Available to signed-in staff in the facility workspace |
+| Guest List | `RESERVATION_READ` |
+| Storage Bins/Linens | `STORAGE_BIN_MANAGE` |
+| Rooms, Activities & Events, Search for Guests | `GUEST_READ` |
+| Programs | `RESERVATION_READ` or `PROGRAM_MANAGE` |
+| Reports | `REPORT_VIEW` |
+| Admin | `FACILITY_CONFIGURE` or `STAFF_ROLE_MANAGE` |
+
+Actions inside a page can require additional permissions. For example, the
+Guest List uses `RESERVATION_UPDATE` for check-in and `FACILITY_CONFIGURE`
+for room assignment. See the [Guest List RPC permission table](RESERVATIONS_AND_CHECKIN.md#supabase-rpcs-and-permissions).
+
 ## RPC access boundary
 
 The browser cannot access application tables directly: every application table
